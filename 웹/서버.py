@@ -39,7 +39,11 @@ from 웹.웹틀 import 웹환경  # noqa: E402
          "/lean": (os.path.join(정적, "lean.html"), "text/html; charset=utf-8"),
          "/static/lean.js": (os.path.join(정적, "lean.js"), "text/javascript; charset=utf-8"),
          "/static/lean-bridge.js": (os.path.join(정적, "lean-bridge.js"), "text/javascript; charset=utf-8"),
-         "/static/lean.css": (os.path.join(정적, "lean.css"), "text/css; charset=utf-8")}
+         "/static/lean.css": (os.path.join(정적, "lean.css"), "text/css; charset=utf-8"),
+         # 횡스크롤 성장 데모 (게임/규칙.py 를 JS 로 옮긴 판 — 게임/서버.py 가 서버 권위판)
+         "/game": (os.path.join(정적, "game.html"), "text/html; charset=utf-8"),
+         "/static/game.js": (os.path.join(정적, "game.js"), "text/javascript; charset=utf-8"),
+         "/static/game.css": (os.path.join(정적, "game.css"), "text/css; charset=utf-8")}
 
 
 # ═══ 실행기: 쓰기 액터 · 계산 일꾼 · 사건 처리 ═══
