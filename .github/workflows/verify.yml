@@ -17,6 +17,7 @@ jobs:
       - run: python test_공격.py
       - run: python test_통신.py && python test_게임.py
       - run: python test_털이.py
+      - run: python test_사차.py
       - run: python test_웹.py && python test_웹틀.py && python test_금고.py && python test_백엔드.py
       - run: cargo test --release --locked && ./target/release/oracle-verifier check
         working-directory: 오라클검증기/oracle-verifier

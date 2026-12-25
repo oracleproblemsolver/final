@@ -20,6 +20,7 @@ from 틀.결과 import 판정예외
 from 웹.저장소 import 저장소오류
 from 웹.경향감시 import 로그인경향
 from 웹.이중인증 import 이중인증저장
+from 웹.이메일함 import 이메일함
 
 # scrypt 매개변수 (OWASP 권장 짝 N=2^15, r=8, p=3 → 약 32MB · 2코어에서 한 번에 수십 ms). 해시 글에 함께 적어 두어 나중에 올려도 옛 해시를 읽는다
 _N, _R, _P = 2 ** 15, 8, 3
@@ -116,6 +117,12 @@ def 세션주체결정(r, 금고=None):
 
 
 # ── 가입 ────────────────────────────────────────────────────────────
+# _이메일함(db): 이 연결의 DB 파일에 딸린 이메일 열쇠 (웹/이메일함.py)
+def _이메일함(db):
+    파일 = db.execute("PRAGMA database_list").fetchone()[2]
+    return 이메일함.찾기(파일 or None)
+
+
 # 개인덩이(아이디, 이메일): 개인정보를 한 덩이 글로 (금고 넣기·지문 대조에 같은 문자열을 쓴다)
 def 개인덩이(아이디, 이메일):
     return f"{아이디}|{이메일}"
@@ -132,7 +139,10 @@ def 가입(db, 아이디, 이메일, 비밀번호, 주소="?", 역할="사용자
     h = 계산된 or 해시(비밀번호)
     try:
         with db:
-            c = db.execute("INSERT INTO 사용자 (아이디, 이메일, 비밀번호, 역할, 만든때) VALUES (?, ?, ?, ?, ?)", (아이디, 이메일, h, 역할, 지금))
+            함 = _이메일함(db)                                   # 이메일은 지문(찾기·중복) + 암호문(메일·표시)으로만 — 평문 칸 없음
+            지 = 함.지문(이메일)
+            c = db.execute("INSERT INTO 사용자 (아이디, 이메일, 이메일잠금, 비밀번호, 역할, 만든때) VALUES (?, ?, ?, ?, ?, ?)",
+                           (아이디, 지, 함.잠그기(이메일, 지), h, 역할, 지금))
     except sqlite3.IntegrityError:
         # 아이디인지 이메일인지 구분해 알려 준다 (가입 화면에서는 어느 쪽을 고칠지 알아야 하므로)
         if db.execute("SELECT 1 FROM 사용자 WHERE 아이디 = ?", (아이디,)).fetchone():
@@ -314,7 +324,7 @@ def 메일발송기():
 
 # 재설정요청(db, 이메일, 메일, 주소창): 있는 이메일이면 메일을 보낸다. 대답은 늘 같다
 def 재설정요청(db, 이메일, 메일, 기본주소):
-    r = db.execute("SELECT * FROM 사용자 WHERE 이메일 = ? AND 상태 = '정상'", (이메일,)).fetchone()
+    r = db.execute("SELECT * FROM 사용자 WHERE 이메일 = ? AND 상태 = '정상'", (_이메일함(db).지문(이메일),)).fetchone()   # 지문으로 찾고, 보낼 때만 풀어 씀
     if r is None:
         return
     토큰 = secrets.token_urlsafe(32)

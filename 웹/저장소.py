@@ -12,6 +12,8 @@ import os
 import sqlite3
 import time
 
+from 웹 import 이메일함 as 이메일함모듈
+
 여기 = os.path.dirname(os.path.abspath(__file__))
 기본경로 = os.path.join(여기, "웹.db")
 # 스키마 판본 (표 모양이 바뀌면 올린다 — 옛 DB 를 열면 안내하고 멈춘다)
@@ -24,7 +26,8 @@ CREATE TABLE IF NOT EXISTS 판본정보 (판본 INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS 사용자 (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     아이디      TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    이메일      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    이메일      TEXT NOT NULL UNIQUE COLLATE NOCASE,          -- 지문 e1$HMAC(이메일) — 평문 아님 (웹/이메일함.py)
+    이메일잠금  BLOB,                                -- AES-GCM(이메일), 열쇠는 DB 밖 — 메일 보내기 · 화면 표시
     비밀번호    TEXT NOT NULL,                       -- scrypt$N$r$p$소금$해시 (원문은 어디에도 남기지 않음)
     역할        TEXT NOT NULL DEFAULT '사용자' CHECK (역할 IN ('사용자', '관리자')),
     상태        TEXT NOT NULL DEFAULT '정상' CHECK (상태 IN ('정상', '정지')),
@@ -210,7 +213,7 @@ class 저장소오류(Exception):
 # 열기(경로): DB 를 열고 표를 만든다. 외래 키 검사를 켠다 (SQLite 는 기본으로 꺼져 있음)
 def 열기(경로=None):
     db = sqlite3.connect(경로 or 기본경로, check_same_thread=False)
-    db.row_factory = sqlite3.Row
+    db.row_factory = 이메일함모듈.행공장(경로 or 기본경로)      # r["이메일"] 은 읽을 때만 풀림 (DB 에는 지문 + 암호문)
     db.execute("PRAGMA foreign_keys = ON")
     # 옛 판본(표 모양이 다른) DB 인지 먼저 본다
     옛 = db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '팔'").fetchone()
@@ -218,6 +221,8 @@ def 열기(경로=None):
     if 옛 and not 표판본:
         db.close()
         raise RuntimeError(f"옛 판본 웹 DB 입니다 ({경로 or 기본경로}). 지우고 다시 켜면 새로 만듭니다.")
+    if db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '사용자'").fetchone():
+        이메일함모듈.이전(db, 경로 or 기본경로)                  # 옛 DB: 이메일잠금 칸 더하기 + 평문 이메일 → 지문 + 암호문 (스키마보다 먼저)
     db.executescript(_스키마)
     r = db.execute("SELECT 판본 FROM 판본정보").fetchone()
     if r is None:
@@ -232,7 +237,7 @@ def 열기(경로=None):
 # 읽기연결(경로): 읽기만 하는 연결 (웹틀의 '읽기풀' 일꾼마다 하나). query_only 라 실수로 쓰려 하면 오류가 난다.
 def 읽기연결(경로=None):
     db = sqlite3.connect(경로 or 기본경로, check_same_thread=False)
-    db.row_factory = sqlite3.Row
+    db.row_factory = 이메일함모듈.행공장(경로 or 기본경로)
     db.execute("PRAGMA foreign_keys = ON")
     db.execute("PRAGMA busy_timeout = 5000")
     db.execute("PRAGMA query_only = ON")

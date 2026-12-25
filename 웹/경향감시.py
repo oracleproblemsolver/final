@@ -33,14 +33,17 @@ class 로그인경향:
             return "이상"
         return "정상"
 
-    # 측정(db, 지금): 이번 분의 실패 수, 지난 창의 분당 실패 수 목록
+    # 측정(db, 지금): 지난 60초(미끄럼 창)의 실패 수, 그 앞 창분 동안 '지금부터 k 분 전' 칸마다의 실패 수 목록
+    #   예전에는 달력 분(23:33:00–23:33:59)으로 셌다 → 분이 바뀌는 순간 지금값이 0 에서 다시 시작해, 공격이 분 경계를 넘으면
+    #   매 분 초반에는 '이상' 을 못 봤다 (test_공격 분산 대입이 가끔 뚫림). 지금을 기준으로 거꾸로 잘라 경계를 없앴다.
     def 측정(나, db, 지금):
-        분 = int(지금 // 60)
-        칸들 = dict(db.execute("SELECT CAST(시각 / 60 AS INTEGER) AS 분, COUNT(*) FROM 로그인시도 WHERE 성공 = 0 AND 시각 > ? GROUP BY 분",
-                               ((분 - 나.창분) * 60,)).fetchall())
+        지금값 = db.execute("SELECT COUNT(*) FROM 로그인시도 WHERE 성공 = 0 AND 시각 > ? AND 시각 <= ?", (지금 - 60, 지금)).fetchone()[0]
+        칸들 = dict(db.execute("SELECT CAST((? - 시각) / 60 AS INTEGER) AS 전, COUNT(*) FROM 로그인시도 "
+                               "WHERE 성공 = 0 AND 시각 > ? AND 시각 <= ? GROUP BY 전",
+                               (지금, 지금 - 60 * (나.창분 + 1), 지금 - 60)).fetchall())
         처음 = db.execute("SELECT MIN(시각) FROM 로그인시도").fetchone()[0]
-        시작분 = max(분 - 나.창분, int(처음 // 60) if 처음 else 분)
-        return 칸들.get(분, 0), [칸들.get(m, 0) for m in range(시작분, 분)]
+        가능분 = min(나.창분, int((지금 - 처음) // 60)) if 처음 else 0
+        return 지금값, [칸들.get(k, 0) for k in range(1, 가능분 + 1)]
 
     # 상태(db, 지금): 5초에 한 번만 재고 기억한다 (db 마다 따로)
     def 상태(나, db, 지금=None):

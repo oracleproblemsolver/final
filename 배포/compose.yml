@@ -23,6 +23,7 @@ services:
     environment:
       판정틀_이중인증열쇠: /keys/이중인증.열쇠
       판정틀_금고열쇠: /keys/열쇠.json
+      판정틀_이메일열쇠: /keys/이메일.열쇠
     volumes: ["data:/data", "keys:/keys"]
     networks: { inside: { ipv4_address: 172.30.0.3 } }
     read_only: true

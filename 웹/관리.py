@@ -65,8 +65,8 @@ def main(인자=None, db경로=None):
             print("관리자로 지정했습니다" if n else "그런 아이디가 없습니다 — 먼저 화면에서 가입하세요")
             return n == 1
         if 인자[:1] == ["사용자"]:
-            for r in db.execute("SELECT id, 아이디, 이메일, 역할, 상태, 요금제 FROM 사용자 ORDER BY id"):
-                print(dict(r))
+            for r in db.execute("SELECT id, 아이디, 이메일, 이메일잠금, 역할, 상태, 요금제 FROM 사용자 ORDER BY id"):
+                print({k: r[k] for k in ("id", "아이디", "이메일", "역할", "상태", "요금제")})   # 이메일은 행 공장이 풀어 줌
             return True
         if 인자[:1] == ["요금제"] and len(인자) == 3 and 인자[2] in 구독.요금제들:
             with db:

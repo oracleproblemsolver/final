@@ -60,7 +60,7 @@ def 분류시험(분석):
 def 일단(폴더, 원문, a):
     도 = 털이분석(폴더)
     db바이트 = 도.바이트(도.db파일들())
-    for 이름 in ("비밀번호", "세션 쿠키", "이중 인증 비밀", "복구 코드"):
+    for 이름 in ("비밀번호", "세션 쿠키", "이중 인증 비밀", "복구 코드", "이메일"):
         검사(f"1단 DB 만: {이름} 원문이 DB 파일(본·-wal·-shm) 어디에도 없음", 원문[이름].encode() not in db바이트)
     with sqlite3.connect(os.path.join(폴더, "w.db")) as db:
         토큰해시 = db.execute("SELECT 토큰해시 FROM 세션").fetchone()[0]
@@ -76,6 +76,15 @@ def 일단(폴더, 원문, a):
     검사("1단 DB 만: 무작위 10글자 비밀번호는 코어 하나로 우주 나이보다 오래 걸림", 비용["무작위10년"] > 1.4e10, f"{비용['무작위10년']:.2g}년")
     검사("1단 DB 만: 흔한 비밀번호는 가입 때 막힘 (사전 공격의 몫을 줄임)", 손님(a).가입("victim2")[0] == 201 and
         손님(a)("POST", "/api/auth/signup", {"아이디": "victim3", "이메일": "v3@x.kr", "비밀번호": "password123"})[0] in (400, 422))
+    with sqlite3.connect(os.path.join(폴더, "w.db")) as db:
+        메일칸 = db.execute("SELECT 이메일, 이메일잠금 FROM 사용자 WHERE 아이디 = 'victim1'").fetchone()
+        남통 = db.execute("SELECT 이메일잠금 FROM 사용자 WHERE 아이디 = 'victim2'").fetchone()[0]
+    검사("1단 DB 만: 이메일 칸은 지문(e1$…)과 암호문뿐", 메일칸[0].startswith("e1$") and "@" not in 메일칸[0] and isinstance(메일칸[1], bytes))
+    검사("1단 DB 만: 대소문자만 바꾼 같은 이메일로는 가입 못 함 (지문이 같음)",
+        손님(a)("POST", "/api/auth/signup", {"아이디": "victim9", "이메일": "VICTIM1@X.KR ", "비밀번호": 비번})[0] == 409)
+    from 웹.이메일함 import 이메일함
+    함 = 이메일함.찾기(os.path.join(폴더, "w.db"))
+    검사("1단: 다른 사람의 이메일 암호문을 이 행으로 옮겨 붙이면 안 풀림 (덧붙임 = 지문)", 함.열기(남통, 메일칸[0]) is None and 함.열기(메일칸[1], 메일칸[0]) == 원문["이메일"])
     무늬 = 도.위험무늬(db바이트)
     검사("1단 DB 만: 카드 번호(룬 검사)·주민등록번호·개인 열쇠 무늬가 DB 에 없음", not 무늬, str(무늬))
 
@@ -90,6 +99,12 @@ def 이단_기본배치(폴더, 원문):
         풀림 == 원문["이중 인증 비밀"] and any("이중인증.열쇠" in x for x in 도.배치경고()), str(도.배치경고()))
     금고바이트 = 도.바이트(도.금고파일들())
     검사("2단: 금고 파일(색인·조각·장부)에 이메일 원문이 없음", 원문["이메일"].encode() not in 금고바이트)
+    from 웹.이메일함 import 이메일함
+    with sqlite3.connect(os.path.join(폴더, "w.db")) as db:
+        지, 통 = db.execute("SELECT 이메일, 이메일잠금 FROM 사용자 WHERE 아이디='victim1'").fetchone()
+    폴더함 = 이메일함(os.path.join(폴더, "금고", "이메일.열쇠"))
+    검사("2단 기본 배치: 이메일 열쇠가 폴더 안이면 이메일이 풀린다 — 보고서가 경고함",
+        폴더함.열기(통, 지) == 원문["이메일"] and any("이메일.열쇠" in x for x in 도.배치경고()))
     g = G.기본금고(os.path.join(폴더, "금고"))
     key = sqlite3.connect(os.path.join(폴더, "w.db")).execute("SELECT 금고key FROM 사용자 WHERE 아이디='victim1'").fetchone()[0]
     관 = G.금고관리(g)
@@ -113,14 +128,15 @@ def 이단_분리배치(원문없음):
     os.chmod(밖, 0o700)
     os.environ["판정틀_이중인증열쇠"] = os.path.join(밖, "이중인증.열쇠")
     os.environ["판정틀_금고열쇠"] = os.path.join(밖, "열쇠.json")          # 배포/compose.yml 과 같은 배치 (keys 볼륨)
+    os.environ["판정틀_이메일열쇠"] = os.path.join(밖, "이메일.열쇠")
     try:
         s, a = 켜기(폴더)                                                  # 예전에는 여기서 자가시험이 진짜 열쇠 자리를 건드려 실패했다
         _, 원문 = 피해자(a)
         s.shutdown(); s.server_close()  # noqa: E702
     finally:
-        del os.environ["판정틀_이중인증열쇠"], os.environ["판정틀_금고열쇠"]
+        del os.environ["판정틀_이중인증열쇠"], os.environ["판정틀_금고열쇠"], os.environ["판정틀_이메일열쇠"]
     검사("2단 분리 배치: 두 열쇠(이중인증 · 금고)를 데이터 폴더 밖에 두고도 서버가 켜짐 (자가시험 통과)",
-        sorted(os.listdir(밖)) == ["열쇠.json", "이중인증.열쇠"]
+        sorted(os.listdir(밖)) == ["열쇠.json", "이메일.열쇠", "이중인증.열쇠"]
         and not os.path.exists(os.path.join(폴더, "금고", "이중인증.열쇠")) and not os.path.exists(os.path.join(폴더, "금고", "열쇠.json")))
     도 = 털이분석(폴더)
     with sqlite3.connect(os.path.join(폴더, "w.db")) as db:
@@ -128,8 +144,10 @@ def 이단_분리배치(원문없음):
     폴더바이트 = 도.바이트(도.모든파일())
     검사("2단 분리 배치: 폴더를 통째로 가져가도 TOTP 비밀 원문이 없고, 폴더 안 어떤 파일을 열쇠로 써도 안 풀림",
         원문["이중 인증 비밀"].encode() not in 폴더바이트 and all(도.열쇠파일로열기(통, 1, p) is None for p in 도.모든파일()))
-    검사("2단 분리 배치: 보고서에 열쇠 경고가 없음", not any("이중인증.열쇠" in x or "열쇠.json" in x for x in
-                                                 털이분석(폴더, 이중인증열쇠=os.path.join(밖, "이중인증.열쇠")).배치경고()))
+    검사("2단 분리 배치: 폴더 어디에도 이메일 원문이 없음 (금고 · DB · 로그 포함)", 원문["이메일"].encode() not in 폴더바이트)
+    경고 = 털이분석(폴더, 이중인증열쇠=os.path.join(밖, "이중인증.열쇠")).배치경고()
+    검사("2단 분리 배치: 보고서에 열쇠 경고가 없고 이메일 열쇠도 폴더 밖",
+        not any("열쇠" in x and "증표" not in x for x in 경고) and not os.path.exists(os.path.join(폴더, "금고", "이메일.열쇠")), str(경고))
     shutil.rmtree(폴더, ignore_errors=True)
     shutil.rmtree(밖, ignore_errors=True)
 
@@ -151,6 +169,37 @@ def 보관시험(폴더):
     검사("최소 보관: 보관 규칙이 '남는 것' 의 운영 기록 칸을 모두 덮음", not 최소보관.덮지못한(털이분석.분류표), str(최소보관.덮지못한(털이분석.분류표)))
 
 
+def 이전시험():
+    """평문 이메일이 든 옛 DB 를 열면 지문 + 암호문으로 바뀌고, 로그인 · 재설정 찾기 · 표시가 그대로 된다"""
+    from 웹 import 계정 as 계
+    from 웹 import 저장소 as 저
+    폴더 = tempfile.mkdtemp()
+    p = os.path.join(폴더, "옛.db")
+    db = 저.열기(p)
+    db.execute("ALTER TABLE 사용자 DROP COLUMN 이메일잠금")
+    db.execute("INSERT INTO 사용자 (아이디, 이메일, 비밀번호, 만든때) VALUES ('oldie1', 'Old@Mail.kr', ?, 0)", (계.해시(비번),))
+    db.commit()
+    db.close()
+    전 = open(p, "rb").read()
+    db = 저.열기(p)
+    db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    db.execute("VACUUM")
+    후 = b"".join(open(x, "rb").read() for x in (p, p + "-wal") if os.path.exists(x))
+    r = db.execute("SELECT * FROM 사용자 WHERE 아이디='oldie1'").fetchone()
+    보냄 = []
+
+    class 메일:
+        def 보내기(self, 받는이, 제목, 본문):
+            보냄.append(받는이)
+    계.재설정요청(db, "old@mail.kr", 메일(), "http://x")
+    검사("이전: 옛 DB 의 평문 이메일이 지문 + 암호문으로 바뀌고 원문 바이트가 사라짐",
+        b"Old@Mail.kr" in 전 and b"Old@Mail.kr" not in 후 and r["이메일"] == "Old@Mail.kr", f"표시={r['이메일']}")
+    검사("이전: 바뀐 뒤에도 재설정은 이메일로 찾아 원래 주소로 보냄 (대소문자 무관)", 보냄 == ["Old@Mail.kr"], str(보냄))
+    검사("이전: 다시 열어도 한 번만 바뀜", __import__("웹.이메일함", fromlist=["이전"]).이전(db, p) == 0)
+    db.close()
+    shutil.rmtree(폴더, ignore_errors=True)
+
+
 def 보고서시험(폴더):
     보 = 털이분석(폴더).보고()
     검사("보고서: 단계별(1단·2단·3단) 표와 남는 것·배치 경고가 있음",
@@ -166,6 +215,7 @@ if __name__ == "__main__":
         일단(폴더, 원문, a)
         보관시험(폴더)
         보고서시험(폴더)
+        이전시험()
     finally:
         s.shutdown()
         s.server_close()

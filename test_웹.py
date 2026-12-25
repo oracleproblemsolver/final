@@ -186,15 +186,23 @@ def main():
         검사(f"/api/me: 내 정보와 구독 정보 ({나['사용자']['아이디']}, {나['구독']['요금제']})", 나["사용자"]["아이디"] == "alice_01" and 나["구독"]["요금제"] == "무료")
         # 개인정보 금고 바인딩: 가입이 개인정보를 금고에 넣고(금고key), 세션은 개인정보 지문이 맞을 때만 유지
         지문행 = db.execute("SELECT 금고key, 개인지문 FROM 사용자 WHERE 아이디='alice_01'").fetchone()
+        # 이메일은 지문 + 암호문으로만 저장된다 (웹/이메일함.py). 개인정보를 몰래 바꾸는 것 = 열쇠를 가진 내부자가 암호문을 바꿔치기
+        from 웹.이메일함 import 이메일함
+        메일지문, 원래통 = db.execute("SELECT 이메일, 이메일잠금 FROM 사용자 WHERE 아이디='alice_01'").fetchone()
         with db:
-            db.execute("UPDATE 사용자 SET 이메일='tampered@example.com' WHERE 아이디='alice_01'")   # 개인정보 몰래 바꾸기
+            db.execute("UPDATE 사용자 SET 이메일잠금=? WHERE 아이디='alice_01'",
+                       (이메일함.찾기(db경로).잠그기("tampered@example.com", 메일지문),))                 # 개인정보 몰래 바꾸기
         변조me = 가.값("GET", "/api/me")                                                            # 세션 끊김 → 사용자 없음
         보호변조 = 가.상태("POST", "/api/arms", {"이름": "x"})     # 세션 없음 → 인증이 먼저라 401
         with db:
-            db.execute("UPDATE 사용자 SET 이메일='alice@example.com' WHERE 아이디='alice_01'")       # 되돌리면
+            db.execute("UPDATE 사용자 SET 이메일잠금=? WHERE 아이디='alice_01'", (b"\0" * 40,))     # 쓰레기 암호문 → 풀리지 않음
+        쓰레기me = 가.값("GET", "/api/me")
+        with db:
+            db.execute("UPDATE 사용자 SET 이메일잠금=? WHERE 아이디='alice_01'", (원래통,))           # 되돌리면
         복구me = 가.값("GET", "/api/me")                                                            # 같은 쿠키로 다시 유지
         검사(f"가입이 개인정보를 금고에 넣음(금고key·지문 있음) · 개인정보를 몰래 바꾸면 지문이 어긋나 세션 끊김(me 사용자={변조me.get('사용자')}, 보호자원 {보호변조}) · 되돌리면 같은 쿠키로 다시 유지({복구me.get('사용자', {}).get('아이디') if 복구me.get('사용자') else None})",
-             지문행[0] and 지문행[1] and 변조me.get("사용자") is None and 보호변조 == 401 and (복구me.get("사용자") or {}).get("아이디") == "alice_01")
+             지문행[0] and 지문행[1] and 변조me.get("사용자") is None and 보호변조 == 401 and 쓰레기me.get("사용자") is None
+             and (복구me.get("사용자") or {}).get("아이디") == "alice_01" and 복구me["사용자"]["이메일"] == "alice@example.com")
 
         # 로그인 · 로그아웃 · 잠금
         밥 = 손()
