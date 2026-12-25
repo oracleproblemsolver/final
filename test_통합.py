@@ -112,6 +112,8 @@ def 명제표시험():
             all([x.명제, x.해석법, x.적용법, x.응용법, x.보안적용, x.부족한점]))
         검사(f"명제표: {x.이름} — 명제마다 지위가 정해진 말", all(지 in 표.명제표.지위들 for _, 지 in x.명제))
         검사(f"명제표: {x.이름} — 원문 문서가 실제로 있음", os.path.isfile(os.path.join(뿌리, x.문서)))
+        검사(f"명제표: {x.이름} — 코드 선택(유리한 계산법)과 최근(2026-12 검토) 칸이 있음", x.코드선택 and x.최근
+            and all({"방향", "까닭", "이 저장소"} <= set(c) for c in x.코드선택))
     없는개념 = [(x.이름, c) for x in 난제들 for c in x.개념 if c not in 표.개념.정의]
     검사("개념: 난제가 쓰는 개념은 모두 한 곳(개념.정의)에 정의됨", not 없는개념, str(없는개념))
     안쓰는 = [c for c in 표.개념.정의 if not 표.개념.쓰는곳(c)]
@@ -161,6 +163,16 @@ def 파편시험():
     from 연구.파편 import 파편들
     from 연구.명제표 import 명제표
     결과들 = 파편들.모두()
+    뿌리 = os.path.dirname(os.path.abspath(__file__))
+    리만 = next(x for x in 명제표.난제들() if x.이름 == "리만 가설")
+    검사("명제표: 리만 가설은 2026-11 이후 '외부 형식 증명' 으로 (미해결이라 적지 않음, 클레이 판정 전)",
+        리만.상태.startswith("검토 중") and any(지 == "외부 형식 증명" and "리만 가설" in m for m, 지 in 리만.명제)
+        and not any(m == "리만 가설" and 지 == "미해결" for m, 지 in 리만.명제))
+    검사("명제표 · README: 리만 8장 '부동소수점 산술평균' 이 명제와 루트 README 에 있음",
+        sum("부동소수점 산술평균" in m for m, _ in 리만.명제) == 2 and "부동소수점 산술평균" in open(os.path.join(뿌리, "README.md"), encoding="utf-8").read())
+    from 웹.연구실 import 연구실
+    검사("연구 화면: 여섯 난제 주제에 '유리한 코드 생성' 실행이 있음",
+        sum("유리한 코드 생성" in t().모든실행() for t in 연구실.주제들) == 6)
     미해결 = [x.이름 for x in 명제표.난제들() if x.상태 != "해결됨"]
     검사("파편: 풀리지 않은 여섯 문제 × 세 관점 = 18개", sorted((r["문제"], r["관점"]) for r in 결과들)
         == sorted((n, v) for n in 미해결 for v in ("수치해석", "선형대수", "산술 텐서 기하")))

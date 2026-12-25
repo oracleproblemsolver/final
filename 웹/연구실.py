@@ -41,7 +41,8 @@ class 연구주제:
         return 글
 
     def 모든실행(나):
-        return {**나.실행들, **({"세 방향 파편": None} if 나.난제 else {}), "통계적 경향": None}
+        생성 = {"유리한 코드 생성": None} if 나.경향키 in ("리만", "BSD", "PNP", "나비에스톡스", "양밀스", "호지") else {}
+        return {**나.실행들, **({"세 방향 파편": None} if 나.난제 else {}), "통계적 경향": None, **생성}
 
 
 class 리만(연구주제):
@@ -131,6 +132,11 @@ class 연구실:
             명령 = [sys.executable, "-B", "연구/파편.py", t.난제]
             파일들 = {"연구/파편.py": os.path.join(뿌리, "연구", "파편.py"), "연구/경향.py": os.path.join(뿌리, "연구", "경향.py"),
                     "틀/통계.py": os.path.join(뿌리, "틀", "통계.py")}
+        elif 자료["실행"] == "유리한 코드 생성":                              # 경향 → 전략 → 코드 → 판정 (생성/, 규칙 백엔드 — 가둠 안은 망이 없다)
+            명령 = [sys.executable, "-B", "생성/생성기.py", t.경향키, "--가둠안"]
+            파일들 = {f"생성/{f}": os.path.join(뿌리, "생성", f) for f in ("__init__.py", "생성기.py", "경향읽기.py", "전략.py", "코드틀.py", "백엔드.py", "판정.py")}
+            파일들.update({"연구/경향.py": os.path.join(뿌리, "연구", "경향.py"), "틀/통계.py": os.path.join(뿌리, "틀", "통계.py"),
+                        "틀/판정뼈대.py": os.path.join(뿌리, "틀", "판정뼈대.py")})
         elif 자료["실행"] == "통계적 경향":
             명령 = [sys.executable, "-B", "연구/경향.py", t.경향키]
             파일들 = {"연구/경향.py": os.path.join(뿌리, "연구", "경향.py"), "틀/통계.py": os.path.join(뿌리, "틀", "통계.py")}

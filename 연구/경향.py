@@ -470,15 +470,269 @@ class 연관불균형감쇠(경향검사):
         return 구간, f"라이트–피셔, 개체 {나.개체:,}, r = {나.r}, {나.반복}회 반복, 부트스트랩 {나.다시뽑기}회"
 
 
+# ═══ 2026-12 검토로 더한 검사 — 문제가 말하는 경향 쪽으로 (연구/검토_밀레니엄.md) ═══
+# ── 리만 8장: 부동소수점 산술평균 ──
+class 부동소수합오차(경향검사):
+    명제 = "부동소수점 산술평균(리만 8장): float32 순진한 누적합의 상대 오차는 √N 으로 자란다 (차수 1/2)"
+    출처 = "리만 README 2.5 · 부록 8장"
+    이론 = 0.5
+    너비한도 = 0.3
+    크기들, 반복 = [2 ** k for k in range(10, 21, 2)], 12
+    씨앗 = 8
+
+    # 오차(x, 방법): 순진(앞에서부터 한 칸씩 — 점화식 합 += x) 또는 쌍별(numpy 기본) 의 float32 합과 정확한 합(fsum)의 상대 차
+    @staticmethod
+    def 오차(x, 방법):
+        참 = math.fsum(x.astype(np.float64))
+        값 = float(np.cumsum(x, dtype=np.float32)[-1]) if 방법 == "순진" else float(np.sum(x, dtype=np.float32))
+        return abs(값 - 참) / abs(참)
+
+    def 측정(나, 방법="순진"):
+        R = np.random.default_rng(나.씨앗)
+        xs, ys = [], []
+        for N in 나.크기들:
+            e = [나.오차(R.random(N, dtype=np.float32), 방법) for _ in range(나.반복)]
+            xs.append(math.log(N))
+            ys.append(math.log(math.sqrt(np.mean(np.square(e))) + 1e-30))
+        return 통계.회귀(xs, ys), (f"균등 난수, N = 2¹⁰ … 2²⁰, 크기마다 {나.반복}회 RMS. 원래 문서의 측정 N^0.510 을 구간으로 다시 잼. "
+                                 "유리한 코드: 정확 평균(두 자리 분해) · 쌍별합 · 보정합")
+
+
+class 쌍별합오차(부동소수합오차):
+    명제 = "같은 자료를 쌍별합(numpy 기본)으로 더하면 오차 차수가 거의 0 — 합하는 순서(코드)를 바꾸면 경향이 바뀐다"
+    이론 = None
+
+    def 측정(나):
+        return super().측정("쌍별")
+
+
+# ── BSD: 해석적 계수를 L 함수의 미분값으로 직접 (오일러 곱 성장률 대신) ──
+class L미분:
+    """타원곡선 L(E,s) 의 s = 1 에서의 r 계 미분 — 버흘러–그로스 꼴 급수 L^(r)(E,1) = 2·r!·Σ a_n/n · G_r(2πn/√N).
+    G_r(x) = 1/(r−1)! ∫₁^∞ e^(−xy) (log y)^(r−1) dy/y 를 y = e^s 로 바꿔 가우스–르장드르로 (상대 오차 1e-13 수준).
+    부호 w 는 세타 급수의 대칭 g(1/t) = w·t²·g(t) 로 수치로 정한다 — 계수를 미리 알려 주지 않는다."""
+    # ── 전역상수 (default) ──
+    마디, 무게 = np.polynomial.legendre.leggauss(160)
+
+    @staticmethod
+    def 소수(n):
+        s = np.ones(n + 1, bool)
+        s[:2] = False
+        for i in range(2, int(n ** 0.5) + 1):
+            if s[i]:
+                s[i * i::i] = False
+        return np.flatnonzero(s).tolist()
+
+    # a_p = p − (아핀 점 수) — 좋은 소수 · 곱셈적 · 덧셈적 환원 모두 같은 식 (최소 바이어슈트라스 모형)
+    @staticmethod
+    def ap(a, p):
+        a1, a2, a3, a4, a6 = a
+        if p == 2:
+            return 2 - sum(1 for x in range(2) for y in range(2) if (y * y + a1 * x * y + a3 * y - (x ** 3 + a2 * x * x + a4 * x + a6)) % 2 == 0)
+        셈 = 0
+        for x in range(p):
+            D = (4 * (x ** 3 + a2 * x * x + a4 * x + a6) + (a1 * x + a3) ** 2) % p
+            셈 += 1 if D == 0 else (2 if pow(D, (p - 1) // 2, p) == 1 else 0)
+        return p - 셈
+
+    @classmethod
+    def 계수열(cls, a, N, M):
+        P = cls.소수(M)
+        작은 = list(range(M + 1))
+        for p in P:
+            for m in range(p * p, M + 1, p):
+                if 작은[m] == m:
+                    작은[m] = p
+        거듭 = {}
+        for p in P:
+            v, q = [1, cls.ap(a, p)], p
+            while q * p <= M:                                            # 점화식 a_(p^k) = a_p·a_(p^(k−1)) − p·a_(p^(k−2)) (나쁜 소수는 p 항 없음)
+                v.append(v[1] * v[-1] - (0 if N % p == 0 else p) * v[-2])
+                q *= p
+            거듭[p] = v
+        an = [0, 1] + [0] * (M - 1)
+        for n in range(2, M + 1):
+            p, m, k = 작은[n], n, 0
+            while m % p == 0:
+                m //= p
+                k += 1
+            an[n] = 거듭[p][k] * an[m]
+        return an
+
+    @classmethod
+    def G(cls, r, x):
+        if r == 0:
+            return math.exp(-x)
+        S = max(1.0, math.log(60.0 / x))
+        s = (cls.마디 + 1) * S / 2
+        return float((cls.무게 * np.exp(-x * np.exp(s)) * s ** (r - 1)).sum()) * S / 2 / math.factorial(r - 1)
+
+    # 계수(a, N): (해석적 계수, 첫 0 아닌 L^(r)(1)/r!, 부호 w, 쓴 항 수)
+    @classmethod
+    def 계수(cls, a, N, 최대계수=4, 문턱=1e-8):
+        M = int(12 * math.sqrt(N)) + 40                                   # e^(−2πM/√N) < 1e-30
+        an = cls.계수열(a, N, M)
+        g = lambda t: sum(an[n] * math.exp(-2 * math.pi * n * t / math.sqrt(N)) for n in range(1, M + 1))  # noqa: E731
+        w = round(g(1 / 1.1) / (1.1 ** 2 * g(1.1)))
+        x = 2 * math.pi / math.sqrt(N)
+        for r in range(0, 최대계수 + 1):
+            if (-1) ** r != w:
+                continue
+            값 = 2 * math.factorial(r) * sum(an[n] / n * cls.G(r, x * n) for n in range(1, M + 1))
+            if abs(값) > 문턱:
+                return r, 값 / math.factorial(r), w, M
+        return None, 0.0, w, M
+
+
+class 해석적계수(경향검사):
+    이름, 모형, 도체, 이론 = "", (), 1, 0.0
+    출처 = "BSD README 1 · 연구/검토_밀레니엄.md (BSD — 코드 선택)"
+
+    @property
+    def 명제(나):
+        return f"{나.이름}: L(E,s) 의 s = 1 미분값으로 읽은 해석적 계수 = {int(나.이론)} (오일러 곱 성장률보다 유리한 길)"
+
+    def 측정(나):
+        r, 첫값, w, M = L미분.계수(나.모형, 나.도체)
+        r = -1 if r is None else r
+        return {"추정": r, "하한": r, "상한": r, "표본": M}, (
+            f"부호 w = {w:+d} (세타 대칭으로 수치 결정), 항 {M}개, L^(r)(1)/r! = {첫값:.10f}. "
+            "오일러 곱 Π N_p/p 는 log log 속도라 p ≤ 2만에서 계수 3 을 못 가렸다 — 같은 곡선을 항 1천 개 안에서 가른다")
+
+
+class 해석적계수0(해석적계수):
+    이름, 모형, 도체, 이론 = "11a1", (0, -1, 1, -10, -20), 11, 0.0
+
+
+class 해석적계수1(해석적계수):
+    이름, 모형, 도체, 이론 = "37a1", (0, 0, 1, -1, 0), 37, 1.0
+
+
+class 해석적계수2(해석적계수):
+    이름, 모형, 도체, 이론 = "389a1", (0, 1, 1, -2, 0), 389, 2.0
+
+
+class 해석적계수3(해석적계수):
+    이름, 모형, 도체, 이론 = "5077a1", (0, 0, 1, -7, 6), 5077, 3.0
+
+
+# ── P vs NP: 구조가 있으면 찾기가 다항이 된다 (과결정 MQ 의 선형화) ──
+class 과결정선형화(경향검사):
+    명제 = "식이 단항식 수 n(n+1)/2 보다 많은 GF(2) 이차 연립은 선형화 + 가우스 소거로 다항 시간에 풀린다 (무작위 MQ 의 기울기 1 과 대조)"
+    출처 = "칼럼 8장 · 연구/검토_밀레니엄.md (P vs NP — 코드 선택)"
+    크기들, 반복 = (6, 8, 10, 12, 14, 16), 4
+    씨앗 = 5
+
+    @staticmethod
+    def 풀기(n, 식들):
+        """식들: (이차항 행렬 Q 상삼각, 일차항 b, 상수 c) — x_i² = x_i 이므로 단항식은 x_i x_j (i<j) 와 x_i. 해: 비트 배열 또는 None, 연산 수"""
+        자리 = [(i, j) for i in range(n) for j in range(i + 1, n)]
+        열 = len(자리) + n
+        A = np.zeros((len(식들), 열 + 1), dtype=np.uint8)
+        for e, (Q, b, c) in enumerate(식들):
+            for k, (i, j) in enumerate(자리):
+                A[e, k] = (Q[i, j] + Q[j, i]) & 1
+            A[e, len(자리):열] = (b + np.diag(Q)) & 1
+            A[e, 열] = c
+        연산, 행 = 0, 0
+        중심 = []
+        for k in range(열):
+            있음 = np.flatnonzero(A[행:, k]) + 행
+            if not len(있음):
+                continue
+            A[[행, 있음[0]]] = A[[있음[0], 행]]
+            지울 = np.flatnonzero(A[:, k])
+            지울 = 지울[지울 != 행]
+            A[지울] ^= A[행]
+            연산 += len(지울) * (열 + 1)
+            중심.append(k)
+            행 += 1
+            if 행 == len(식들):
+                break
+        if len(중심) < 열:
+            return None, 연산
+        x = A[:len(중심), 열][np.argsort(중심)][len(자리):]
+        return x.astype(np.int64), 연산
+
+    def 측정(나):
+        R = np.random.default_rng(나.씨앗)
+        xs, ys, 맞음, 모두 = [], [], 0, 0
+        for n in 나.크기들:
+            m = n * (n + 1) // 2 + n
+            연산들 = []
+            for _ in range(나.반복):
+                비밀 = R.integers(0, 2, n)
+                식들 = []
+                for _ in range(m):
+                    Q = np.triu(R.integers(0, 2, (n, n)), 1)
+                    b = R.integers(0, 2, n)
+                    식들.append((Q, b, int((비밀 @ Q @ 비밀 + b @ 비밀) % 2)))
+                해, 연산 = 나.풀기(n, 식들)
+                맞음 += 해 is not None and bool((해 == 비밀).all())
+                모두 += 1
+                연산들.append(max(연산, 1))
+            xs.append(math.log2(n))
+            ys.append(math.log2(np.mean(연산들)))
+        return 통계.회귀(xs, ys), (f"식 m = n(n+1)/2 + n 개, 해를 심은 무작위 사례 {모두}개 중 {맞음}개를 정확히 되찾음. "
+                                 "log₂(연산) 이 log₂ n 에 대해 직선 → 다항 (기울기 = 차수). 찾기의 어려움은 문제 전체가 아니라 사례의 구조에 달렸다 — 하한이 아님")
+
+
+# ── 나비에–스톡스: 붕괴 쪽 지표 (BKM) 와 해상도 ──
+class BKM지표(경향검사):
+    명제 = "BKM 판정: ∫₀ᵀ ‖ω‖∞ dt 가 유한하면 [0, T] 에서 붕괴 없음 — 같은 계산을 두 해상도로 해 차이를 본다"
+    출처 = "나비에–스톡스 README 9 · 연구/검토_밀레니엄.md (나비에–스톡스 — 코드 선택)"
+    Re, T, dt = 400, 3.0, 0.005
+    해상도들 = (16, 24)
+
+    @classmethod
+    def 돌리기(cls, N):
+        ν = 1 / cls.Re
+        k1 = np.fft.fftfreq(N, 1 / N)
+        K = np.meshgrid(k1, k1, k1, indexing="ij")
+        k2 = K[0] ** 2 + K[1] ** 2 + K[2] ** 2
+        k2[0, 0, 0] = 1
+        거름 = (np.abs(K[0]) < N / 3) & (np.abs(K[1]) < N / 3) & (np.abs(K[2]) < N / 3)
+        x = np.arange(N) * 2 * np.pi / N
+        X, Y, Z = np.meshgrid(x, x, x, indexing="ij")
+        u = [np.fft.fftn(np.sin(X) * np.cos(Y) * np.cos(Z)), np.fft.fftn(-np.cos(X) * np.sin(Y) * np.cos(Z)), np.zeros((N, N, N), complex)]
+        말림 = lambda u: [np.fft.ifftn(1j * (K[(i + 1) % 3] * u[(i + 2) % 3] - K[(i + 2) % 3] * u[(i + 1) % 3])).real for i in range(3)]  # noqa: E731
+
+        def 우변(u):
+            ur = [np.fft.ifftn(c).real for c in u]
+            w = 말림(u)
+            n = [np.fft.fftn(ur[(i + 1) % 3] * w[(i + 2) % 3] - ur[(i + 2) % 3] * w[(i + 1) % 3]) * 거름 for i in range(3)]
+            사영 = sum(K[i] * n[i] for i in range(3)) / k2
+            return [n[i] - K[i] * 사영 - ν * k2 * u[i] for i in range(3)]
+        적분, 최대 = 0.0, 0.0
+        for _ in range(int(cls.T / cls.dt)):
+            a = 우변(u)
+            b = 우변([u[i] + cls.dt / 2 * a[i] for i in range(3)])
+            u = [u[i] + cls.dt * b[i] for i in range(3)]
+            w = 말림(u)
+            ω = float(np.sqrt(w[0] ** 2 + w[1] ** 2 + w[2] ** 2).max())
+            적분 += ω * cls.dt
+            최대 = max(최대, ω)
+        return 적분, 최대
+
+    def 측정(나):
+        값 = {N: 나.돌리기(N) for N in 나.해상도들}
+        a, b = (값[N][0] for N in 나.해상도들)
+        차이 = abs(a - b) / b
+        return {"추정": 차이, "표본": len(나.해상도들)}, (
+            f"테일러–그린 Re = {나.Re}, T = {나.T}. ∫‖ω‖∞dt = {a:.4f} (N={나.해상도들[0]}) · {b:.4f} (N={나.해상도들[1]}), 해상도 차 {차이:.1%}. "
+            "추정은 해상도 차. 붕괴를 주장하려면 이 차가 줄어드는 해상도에서 ‖ω‖∞ ~ (T*−t)^(−1) 을 보여야 한다 — 유리한 코드: 자기유사 좌표 · 고정밀 PINN/뉴턴 · 구간 산술")
+
+
 # ═══ 실행: 주제 → 검사 클래스들 ═══
 class 경향실행:
     주제들 = {
-        "리만": (삼각형비용차수, 소수셈쇤펠트, 소수셈오차성장),
-        "BSD": (하세한계, 사토테이트모멘트, 사토테이트분포, 계수0곡선, 계수1곡선, 계수2곡선, 계수3곡선),
+        "리만": (삼각형비용차수, 소수셈쇤펠트, 소수셈오차성장, 부동소수합오차, 쌍별합오차),
+        "BSD": (하세한계, 사토테이트모멘트, 사토테이트분포, 계수0곡선, 계수1곡선, 계수2곡선, 계수3곡선,
+                해석적계수0, 해석적계수1, 해석적계수2, 해석적계수3),
         "호지": (페르마곡면h11, 호지중심극한),
         "양밀스": (윌슨고리, 간극읽기, 바이어슈트라스구간),
-        "나비에스톡스": (에너지부등식, 엔스트로피성장),
-        "PNP": (이차연립탐색,),
+        "나비에스톡스": (에너지부등식, 엔스트로피성장, BKM지표),
+        "PNP": (이차연립탐색, 과결정선형화),
         "칼럼": (연관불균형감쇠,),
     }
 
