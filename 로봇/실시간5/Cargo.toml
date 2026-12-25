@@ -1,0 +1,13 @@
+[package]
+name = "rt_check5"
+version = "0.1.0"
+edition = "2021"
+description = "판정틀 5계 안전 판단의 세 번째 계산 채널 (std 만) — 파이썬 모델5 · C 커널5 와 같은 판단을 Rust 로"
+
+[dependencies]
+
+[profile.release]
+opt-level = 2
+debug = false
+panic = "abort"
+overflow-checks = true

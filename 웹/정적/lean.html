@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lean 편집기">
+<meta name="theme-color" content="#1e1f24">
+<title>Lean 편집기</title>
+<link rel="stylesheet" href="/static/lean.css">
+<meta name="pangjeong-token" content="{{토큰}}">
+<link rel="icon" href="data:,">
+</head>
+<body class="no-outline no-info">
+<header>
+  <span class="title" id="title">untitled.lean</span>
+  <a class="btn" href="/">← 판정틀</a>
+  <button id="bNew">새 파일</button>
+  <button id="bJudge">판정기</button>
+  <label class="btn">열기<input type="file" id="fileIn" accept=".lean,.txt,text/plain" hidden></label>
+  <button id="bSave">저장</button>
+  <button id="bCopy" class="hide-sm">복사</button>
+  <button id="bOutline">개요</button>
+  <button id="bCheck" class="primary">검사</button>
+  <button id="bInfo">정보</button>
+  <span class="spacer"></span>
+  <button id="bWrap" class="hide-sm">줄바꿈</button>
+  <button id="bSmaller">A−</button>
+  <button id="bBigger">A+</button>
+  <button id="bTheme">테마</button>
+  <button id="bHelp">?</button>
+</header>
+<main>
+  <nav id="outline"><h3>선언 목록</h3><div id="olist"></div></nav>
+  <div id="wrap">
+    <div id="gutter" class="code"></div>
+    <div id="area">
+      <div id="marks"></div>
+      <pre id="hl" class="code" aria-hidden="true"></pre>
+      <textarea id="ta" class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+      <div id="hint"></div>
+    </div>
+  </div>
+  <aside id="info">
+    <div id="verdict" class="muted">아직 검사하지 않았습니다</div>
+    <section id="setup" hidden></section>
+    <section class="nat"><h4>커서 위치의 증명 목표</h4><div id="goals" class="muted">검사 후 커서를 증명 안에 두면 목표(⊢)가 보입니다.</div></section>
+    <section class="nat"><h4>메시지</h4><div id="dlist" class="muted">없음</div></section>
+  </aside>
+</main>
+<div id="symbar"></div>
+<footer><span id="pos">1:1</span><span id="stat"></span><span class="spacer"></span><span id="mode"></span></footer>
+<div id="toast"></div>
+<div id="ask" data-style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:30">
+  <div data-style="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;max-width:360px;width:90vw;font-size:14px">
+    <div id="askMsg" data-style="margin-bottom:14px"></div>
+    <div data-style="display:flex;gap:8px;justify-content:flex-end"><button id="askNo">취소</button><button id="askYes" data-style="border-color:var(--accent);color:var(--accent)">계속</button></div>
+  </div></div>
+<div id="help"><div class="box">
+  <b>Lean 편집기 사용법</b><br>
+  · <b>\</b> 뒤에 약어를 입력하고 <b>스페이스</b>나 <b>Tab</b>을 누르면 유니코드 기호로 바뀝니다 (예: <code>\to</code> → →).<br>
+  · 아래 기호 막대를 눌러도 바로 입력됩니다 (모바일용).<br>
+  · claude.ai 웹 화면에서 <b>저장</b>을 누르면 .lean 파일로 내려받습니다. 내려받기가 안 되는 환경이면 전체 코드를 클립보드에 복사합니다.<br>
+  · <b>Ctrl/⌘+S</b> 저장, <b>Ctrl/⌘+O</b> 열기, <b>Tab</b> 들여쓰기(2칸), <b>Shift+Tab</b> 내어쓰기.<br>
+  · 작성 중인 내용은 이 기기에 자동 보관됩니다.<br>
+  · <b>검사</b>: PC 앱에서는 Lean이 직접 증명을 검사해 오류 줄, 커서 위치의 증명 목표, sorry 여부를 보여 주고 통과/실패를 판정합니다. 휴대폰·웹에서는 공식 Lean 웹 검사기로 코드를 넘깁니다.<br><br>
+  <b>약어 목록</b><table id="abbrTable"></table>
+  <br><button id="helpClose">닫기</button>
+</div></div>
+
+<script src="/static/lean-bridge.js"></script>
+<script src="/static/lean.js"></script>
+</body>
+</html>

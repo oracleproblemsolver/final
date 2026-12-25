@@ -1,0 +1,33 @@
+# [초보 안내] 입구+증인(gateway) — 넣기와 증인 공동 서명만 하는 작은 전용 프로세스.
+#   열쇠 C 와 증인 비밀열쇠를 이 호스트/계정에만 둔다. 서비스(웹/백엔드)에는 공개키만 둔다 (배치_방화벽.md).
+#   사용자 입력·웹 스택을 여기 두지 않는다 — 면적을 작게 유지하는 것이 방화벽의 핵심.
+#   /etc/systemd/system/ 에 두고:  sudo systemctl daemon-reload && sudo systemctl enable --now 판정틀-입구
+[Unit]
+Description=판정틀 예외 금고 입구+증인 (넣기·공동 서명 전용)
+After=network.target
+
+[Service]
+Type=simple
+# 서비스 계정과 '다른' 전용 계정 (서비스가 이 파일들에 접근 못 하게)
+User=판정틀입구
+WorkingDirectory=/srv/판정틀
+# 입구 데몬: 서비스(A)에서 오는 넣기 요청만 받아 금고.넣기 를 수행한다 (예시 — 실제 넣기 수신 루프는 배치에 맞게)
+ExecStart=/usr/bin/python3 -m 보안.입구 --듣기 127.0.0.1:9443 --폴더 /srv/금고 --색인 /srv/금고/색인.db
+Restart=always
+RestartSec=5
+# 열쇠 C·증인 비밀열쇠·증인 머리 로그는 여기에만
+Environment=판정틀_금고열쇠=/srv/금고/열쇠.json
+Environment=판정틀_증인=/srv/금고/증인.json
+Environment=판정틀_증인머리=/srv/금고/증인머리.log
+# 조각은 서로 다른 마운트로, 쓰기는 이 입구만
+Environment=판정틀_금고조각=/mnt/조각1/조각.db:/mnt/조각2/조각.db:/mnt/조각3/조각.db
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/금고 /mnt/조각1 /mnt/조각2 /mnt/조각3
+PrivateTmp=yes
+# 입구는 밖으로 나갈 일이 없다 — 들어오는 넣기 요청만 받는다
+IPAddressAllow=127.0.0.1
+IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,35 @@
+# cd 배포 && docker compose up -d --build
+# 앱은 인터넷에 직접 닿지 않는다: 바깥 → edge(nginx) → inside(밖으로 못 나가는 안쪽 망) → app
+# 토스·SMTP 를 쓰려면 app 이 밖으로 나가야 한다. 그때만 inside 의 internal 을 false 로 바꾸고 .env 에 키를 넣는다.
+name: pangjeong
+services:
+  edge:
+    image: nginx:stable-alpine
+    user: "101"
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    ports: ["80:8080", "443:8443"]
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro", "./certs:/certs:ro"]
+    networks: { outside: {}, inside: { ipv4_address: 172.30.0.2 } }
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    depends_on: [app]
+  app:
+    build: { context: .., dockerfile: 배포/Dockerfile }
+    env_file: [{ path: .env, required: false }]
+    volumes: ["data:/data"]
+    networks: { inside: { ipv4_address: 172.30.0.3 } }
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 400
+    mem_limit: 4g
+    cpus: 2
+    restart: unless-stopped
+networks:
+  outside: {}
+  inside: { internal: true, ipam: { config: [{ subnet: 172.30.0.0/24 }] } }
+volumes: { data: {} }

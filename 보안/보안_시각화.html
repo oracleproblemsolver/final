@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예외 금고 — 판정틀</title>
+<meta name="claude:search" content="판정틀 예외 금고를 소개하는 한 장짜리 제품 소개 웹사이트. 상단 히어로와 세 기둥(기밀·무결성·가용성), 넣기·열기 흐름, 증표 수만큼 권한, 배치 방화벽 네 구역을 깔끔한 섹션으로 보여 주고, 맨 아래에 설계 착상과 출처를 적어 둔다. 보안 모듈 랜딩 페이지.">
+<style>
+  :root{
+    --bg:#0b0d12; --bg2:#0f131b; --card:#141924; --card2:#1a2130; --line:#232c3b;
+    --ink:#eef2f8; --dim:#9aa6b8; --dim2:#6b7788;
+    --acc:#5b9cff; --acc2:#7be0c0; --acc3:#b98bff; --glow:rgba(91,156,255,.14);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 system-ui,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+  /* nav */
+  nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+    background:rgba(11,13,18,.72);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+  .brand{font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+  .brand .dot{width:11px;height:11px;border-radius:3px;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 14px var(--glow)}
+  nav .links{margin-left:auto;display:flex;gap:20px;font-size:14px;color:var(--dim)}
+  nav .links a:hover{color:var(--ink)}
+  @media(max-width:640px){nav .links{display:none}}
+  /* hero */
+  .hero{position:relative;padding:92px 0 70px;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-40% 30% auto -10%;height:520px;
+    background:radial-gradient(60% 60% at 30% 30%,var(--glow),transparent 70%);pointer-events:none}
+  .eyebrow{display:inline-block;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--acc2);border:1px solid var(--line);border-radius:999px;padding:5px 13px;background:var(--card)}
+  .hero h1{font-size:clamp(34px,6vw,58px);line-height:1.04;letter-spacing:-.02em;margin:20px 0 14px;font-weight:850}
+  .hero h1 em{font-style:normal;background:linear-gradient(120deg,var(--acc),var(--acc2) 60%,var(--acc3));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{font-size:clamp(16px,2.2vw,20px);color:var(--dim);max-width:640px;margin:0}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+  .btn{font-size:14.5px;font-weight:600;border-radius:10px;padding:11px 18px;border:1px solid var(--line);background:var(--card)}
+  .btn.p{background:linear-gradient(135deg,var(--acc),#3f7fe0);border-color:transparent;color:#fff;box-shadow:0 8px 30px var(--glow)}
+  .stats{display:flex;gap:30px;flex-wrap:wrap;margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}
+  .stat .n{font-size:26px;font-weight:800;letter-spacing:-.01em}
+  .stat .l{font-size:13px;color:var(--dim)}
+  .stat .n b{background:linear-gradient(120deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  /* sections */
+  section{padding:58px 0;border-top:1px solid var(--line)}
+  .kicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin:0 0 8px}
+  h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.015em;margin:0 0 10px;font-weight:800}
+  .sec-lead{color:var(--dim);max-width:680px;margin:0 0 26px}
+  .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:760px){.pillars{grid-template-columns:1fr}}
+  .pillar{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;position:relative}
+  .pillar .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;margin-bottom:14px;
+    background:var(--card2);border:1px solid var(--line)}
+  .pillar h3{margin:0 0 6px;font-size:17px}
+  .pillar p{margin:0;color:var(--dim);font-size:14.5px}
+  .pillar .tag{position:absolute;top:18px;right:18px;font-size:11px;color:var(--dim2);font-weight:700}
+  /* flow */
+  .flow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.flow{grid-template-columns:1fr}}
+  .flowcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .flowcard h3{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:9px}
+  .flowcard h3 .b{font-size:11px;font-weight:700;color:var(--bg);background:var(--acc2);border-radius:6px;padding:2px 8px}
+  .flowcard h3 .b.in{background:var(--acc)}
+  .steps{list-style:none;margin:0;padding:0;counter-reset:s}
+  .steps li{counter-increment:s;position:relative;padding:9px 0 9px 36px;border-top:1px dashed var(--line);font-size:14px}
+  .steps li:first-child{border-top:0}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:23px;height:23px;border-radius:7px;
+    display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--acc2);background:var(--card2);border:1px solid var(--line)}
+  .steps li b{color:var(--ink)}
+  /* tiers */
+  .tiers{display:grid;gap:10px}
+  .tier{display:grid;grid-template-columns:120px 1fr;gap:0;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .tier .lv{background:var(--card2);padding:15px 16px;font-weight:800;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line)}
+  .tier .lv small{font-weight:500;color:var(--dim);font-size:11.5px}
+  .tier .bd{padding:14px 16px;font-size:14.5px}
+  .tier .bd .open{color:var(--acc2)}
+  .tier .bd .exp{color:var(--dim2);font-size:12.5px}
+  .barbar{display:flex;height:7px;border-radius:4px;overflow:hidden;margin-top:9px;background:var(--card2)}
+  .barbar i{display:block;height:100%}
+  /* firewall */
+  .zones{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:relative}
+  @media(max-width:860px){.zones{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.zones{grid-template-columns:1fr}}
+  .zone{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .zone .z{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--acc);margin-bottom:8px}
+  .zone h3{margin:0 0 10px;font-size:15px}
+  .zone ul{margin:0;padding:0;list-style:none;font-size:12.8px;color:var(--dim)}
+  .zone li{padding:3px 0}
+  .zone li.y::before{content:"✔ ";color:var(--acc2)}
+  .zone li.n::before{content:"✕ ";color:#ff8a8a}
+  .flowline{text-align:center;color:var(--dim2);font-size:13px;margin:18px 0 0}
+  .flowline b{color:var(--acc2)}
+  /* footer / credits */
+  footer{border-top:1px solid var(--line);background:var(--bg2);padding:54px 0 40px;margin-top:10px}
+  .credits{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+  @media(max-width:760px){.credits{grid-template-columns:1fr}}
+  footer h4{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+  footer ul{margin:0;padding:0;list-style:none}
+  footer li{padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--dim)}
+  footer li:first-child{border-top:0}
+  footer li b{color:var(--ink);font-weight:600}
+  .src li{font-size:12.8px}
+  .src code{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11.5px;color:var(--acc2)}
+  .foot-end{margin-top:34px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim2);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .by{color:var(--dim)}
+  .by b{color:var(--acc2)}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <span class="brand"><span class="dot"></span>예외 금고</span>
+  <span class="links">
+    <a href="#how">지키는 법</a>
+    <a href="#flow">넣기·열기</a>
+    <a href="#tiers">증표 권한</a>
+    <a href="#firewall">방화벽</a>
+    <a href="#credits">설계·출처</a>
+  </span>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow">판정틀 · 예외 금고</span>
+  <h1>터진 예외를<br><em>열쇠 없이 못 여는 금고</em>에 넣는다</h1>
+  <p class="lead">try/except 가 받은 예외를 DB key → 조각난 value 로 보관하고, 복호화 열쇠는 사람에게 나눠 준다. 서버를 통째로 가져가도, 관리인 증표가 모이기 전엔 아무도 못 연다.</p>
+  <div class="cta">
+    <a class="btn p" href="#how">어떻게 지키나 →</a>
+    <a class="btn" href="#firewall">배치 방화벽</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n"><b>3-of-5</b></div><div class="l">관리인 증표로만 열림</div></div>
+    <div class="stat"><div class="n"><b>2겹</b></div><div class="l">공개열쇠 AEAD 잠금 + 조각</div></div>
+    <div class="stat"><div class="n"><b>59</b></div><div class="l">통과한 보안 시험 항목</div></div>
+    <div class="stat"><div class="n"><b>4구역</b></div><div class="l">서비스·입구·조각·관리 분리</div></div>
+  </div>
+</div></header>
+
+<section id="how"><div class="wrap">
+  <p class="kicker">세 기둥</p>
+  <h2>무엇이 무엇을 지키나</h2>
+  <p class="sec-lead">공격이 노리는 축으로 나누면 간단하다. 기밀은 사람이 나눠 쥔 열쇠가, 무결성은 서버 밖의 증인이, 가용성은 호스트 격리가 지킨다.</p>
+  <div class="pillars">
+    <div class="pillar"><span class="tag">기밀</span>
+      <div class="ic">🔑</div><h3>S — 관리인 증표</h3>
+      <p>복호화 열쇠 S 는 어디에도 저장하지 않고 샤미르 조각으로 사람에게 나눈다. 서버 전체를 가져가도 증표 k 개 없이는 내용을 못 본다.</p></div>
+    <div class="pillar"><span class="tag">무결성</span>
+      <div class="ic">🖊️</div><h3>C + 증인</h3>
+      <p>장부 블록마다 서비스 밖 다른 호스트의 증인이 한 번 더 서명한다. 서버의 열쇠 C 만으론 장부를 고쳐도 드러난다.</p></div>
+    <div class="pillar"><span class="tag">가용성</span>
+      <div class="ic">🧱</div><h3>격리</h3>
+      <p>조각 저장소와 입구를 서비스에서 떼어 네 구역으로 나눈다. 서비스가 털려도 조각에 손대거나 금고를 잠글 수 없다.</p></div>
+  </div>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <p class="kicker">동작</p>
+  <h2>넣기와 열기</h2>
+  <p class="sec-lead">넣기는 서버가 사람 없이, 공개열쇠로만. 열기는 관리인이 증표를 들고 관리 기계에서. 열쇠의 비밀한 쪽은 넣는 서버에 없다.</p>
+  <div class="flow">
+    <div class="flowcard">
+      <h3><span class="b in">넣기</span> 서버 혼자</h3>
+      <ol class="steps">
+        <li><b>except</b> 가 예외를 받는다 (관문: 엔진·웹·로봇)</li>
+        <li><b>key</b> = 상속 경로의 HMAC 지문 : 사건 번호</li>
+        <li><b>value</b> 를 AES-GCM → ChaCha20 두 겹으로 잠근다</li>
+        <li>샤미르 <b>k-of-n 조각</b>으로 나눠 저장소 n곳에</li>
+        <li>장부 블록 + <b>증인 공동 서명</b></li>
+      </ol>
+    </div>
+    <div class="flowcard">
+      <h3><span class="b">열기</span> 사람이</h3>
+      <ol class="steps">
+        <li><b>검문</b>: 잠김 → 크레딧 → 요청자 → 사유 → 증표 수</li>
+        <li>증표 k 개로 <b>S 되살림</b> (샤미르 합치기)</li>
+        <li>S + 패턴 봉인 → 그 시대 <b>A·B 비밀열쇠</b></li>
+        <li>합치기 직전 <b>지킴이 재점검</b></li>
+        <li>두 겹 풀고 → RSA 대조 → 갈래 지문 확인</li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section id="tiers"><div class="wrap">
+  <p class="kicker">가용성</p>
+  <h2>가진 증표만큼 열린다</h2>
+  <p class="sec-lead">키를 전부 모아야만 열리는 게 아니다. 낸 진짜 증표 수만큼 단계가 열리고, 손이 닿지 않는 칸은 ‘세션만료’로 돌아온다. value 를 단계별로 따로 잠갔기 때문에 흉내가 아니라 실제로 잠겨 있다.</p>
+  <div class="tiers">
+    <div class="tier"><div class="lv">증표 1<small>단계 1</small></div>
+      <div class="bd"><span class="open">종류 · 경로 · 상태코드</span> · <span class="exp">본문·자료·맥락·원인 = 세션만료</span>
+        <div class="barbar"><i style="width:25%;background:var(--acc2)"></i><i style="width:75%;background:var(--card2)"></i></div></div></div>
+    <div class="tier"><div class="lv">증표 2<small>단계 2</small></div>
+      <div class="bd"><span class="open">+ 본문(항목·사유)</span> · <span class="exp">자료·맥락·원인 = 세션만료</span>
+        <div class="barbar"><i style="width:55%;background:var(--acc2)"></i><i style="width:45%;background:var(--card2)"></i></div></div></div>
+    <div class="tier"><div class="lv">증표 3 <small>= k, 전부</small></div>
+      <div class="bd"><span class="open">+ 자료 · 맥락 · 원인까지 전부</span> · 잊기 · 재봉인
+        <div class="barbar"><i style="width:100%;background:linear-gradient(90deg,var(--acc2),var(--acc))"></i></div></div></div>
+    <div class="tier"><div class="lv">증표 4</div>
+      <div class="bd">+ 교체(시간대 앞당기기)</div></div>
+  </div>
+</div></section>
+
+<section id="firewall"><div class="wrap">
+  <p class="kicker">배치</p>
+  <h2>방화벽 — 네 구역으로 떼기</h2>
+  <p class="sec-lead">열쇠 C(무결성)와 조각 쓰기(가용성)를 서비스에서 떼어 내면, 서비스가 통째로 털려도 할 수 있는 게 없다. 단방향으로 A→B 넣기만 열고 나머지 경로를 끊는다.</p>
+  <div class="zones">
+    <div class="zone"><div class="z">구역 A</div><h3>서비스</h3>
+      <ul><li class="y">공개열쇠 · 색인 DB</li><li class="n">열쇠 C · 증인키</li><li class="n">S · 조각 쓰기</li></ul></div>
+    <div class="zone"><div class="z">구역 B</div><h3>입구 + 증인</h3>
+      <ul><li class="y">열쇠 C · 증인 비밀열쇠</li><li class="y">넣기·공동 서명 전용</li><li class="n">사용자 입력·웹</li></ul></div>
+    <div class="zone"><div class="z">구역 C</div><h3>조각 저장소</h3>
+      <ul><li class="y">value 조각 n곳</li><li class="y">서로 다른 호스트</li><li class="n">서비스 접근</li></ul></div>
+    <div class="zone"><div class="z">구역 D</div><h3>관리 (오프라인)</h3>
+      <ul><li class="y">열람 때만 관리인 k명</li><li class="y">지킴이가 감시</li><li class="n">평소 네트워크</li></ul></div>
+  </div>
+  <p class="flowline">사용자 → <b>A 서비스</b> → <b>B 입구</b> → <b>C 조각</b> · 관리인 → <b>D 관리</b>에서 열람 &nbsp;|&nbsp; 서비스에서 조각·증인키로 가는 길은 없다</p>
+</div></section>
+
+<!-- ───────── 바닥: 설계와 출처 ───────── -->
+<footer id="credits"><div class="wrap">
+  <div class="credits">
+    <div>
+      <h4>설계 · 착상</h4>
+      <ul>
+        <li><b>try/except → DB key·value 상속</b> 구조 — 상속 경로를 key, 내용을 value 로 (안성주, 판정 v3 의 예외목록 key→value 를 보안으로 넓힘)</li>
+        <li><b>value 를 쪼개 분산 보관</b>, 복호화 열쇠 S 를 사람에게 조각으로 (안성주)</li>
+        <li><b>무인 리눅스 관리자(지킴이)</b> — 경보→차단 / 통과→시간 크레딧 (안성주)</li>
+        <li><b>가진 증표만큼 권한</b>, 모자란 칸은 세션만료 (안성주)</li>
+        <li><b>방화벽 격리</b>로 C 보유자·DoS 없애기 (안성주 지적 → 증인 공동 서명·네 구역으로 구현)</li>
+        <li><span style="color:var(--dim2)">구현·조립·취약점 리뷰·보강 — Claude</span></li>
+      </ul>
+    </div>
+    <div class="src">
+      <h4>출처 · 쓰인 표준 부품</h4>
+      <ul>
+        <li>이중 잠금 AEAD · 열쇠 유도 · 도장 — <code>S60</code> NIST SP 800-38D · RFC 8439 · RFC 5869 · RFC 2104</li>
+        <li>k-of-n 비밀 나눔 — <code>S61</code> A. Shamir, CACM 1979</li>
+        <li>블라인드 인덱스 · 참조 번호 — <code>S62</code> CipherSweet · OWASP</li>
+        <li>공개열쇠 이중 잠금 · 해시 사슬 장부 — <code>S63</code> RFC 7748 · RFC 9180 · Haber &amp; Stornetta 1991</li>
+        <li>RSA-PSS 서명 · 증인 Ed25519 — RFC 8017 · RFC 8032</li>
+        <li style="color:var(--dim2)">암호 부품은 직접 만들지 않고 전부 표준 라이브러리 사용</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-end">
+    <span class="by">착상·설계 <b>안성주</b> · 구현·리뷰 Claude · 표준 부품은 위 출처</span>
+    <span>자세한 취약점 리뷰·시험은 <b>README</b> 와 <code style="color:var(--dim)">보안/</code> 참고</span>
+  </div>
+</div></footer>
+
+</body>
+</html>

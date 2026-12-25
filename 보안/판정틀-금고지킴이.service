@@ -1,0 +1,24 @@
+# [초보 안내] 무인 리눅스 관리자(지킴이)를 systemd 로 늘 띄워 두는 설정 예시.
+#   /etc/systemd/system/ 에 두고:  sudo systemctl daemon-reload && sudo systemctl enable --now 판정틀-금고지킴이
+#   지킴이는 60 초마다 금고 폴더를 훑어(ls) 경보면 차단(잠금 + 크레딧 취소 + 금고/경보 파일), 통과면 600 초짜리 시간 크레딧을 금고/크레딧 에 쓴다.
+#   관리 명령(python -m 보안.금고 … 열기 …)은 그 크레딧 파일을 읽어 쓴다 — 크레딧이 없으면 관리인 증표가 있어도 못 연다.
+[Unit]
+Description=판정틀 예외 금고 지킴이 (무인 관리자)
+After=network.target
+
+[Service]
+Type=simple
+# 금고 파일의 주인과 같은 전용 계정으로 (root 아님)
+User=pangjeong
+WorkingDirectory=/srv/판정틀
+ExecStart=/usr/bin/python3 -m 보안.금고 --폴더 /srv/판정틀/웹/금고 --색인 /srv/판정틀/웹/웹.db 지킴이 --주기 60 --크레딧초 600 --운영
+Restart=always
+RestartSec=5
+# 지킴이가 볼 필요 없는 것은 막는다
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/판정틀/웹/금고 /srv/판정틀/웹
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

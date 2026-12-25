@@ -1,0 +1,21 @@
+[package]
+name = "rt_monitor"
+version = "0.1.0"
+edition = "2021"
+description = "판정틀 2계·5계 안전 계층의 실시간 감시기 (std 만, C 커널2·3·5 를 FFI 로 이중 채널)"
+build = "build.rs"
+
+[dependencies]
+# 5계 판단의 Rust 채널 (같은 저장소의 로봇/실시간5)
+rt_check5 = { path = "../실시간5" }
+
+[profile.release]
+opt-level = 2
+debug = false
+panic = "abort"
+overflow-checks = true
+
+# 시험(변이 시험 포함)은 dev 프로필로 빌드된다 — 5계 채널 크레이트만 최적화해 5계 황금 시험을 빠르게 (감시기 자체는 그대로)
+[profile.dev.package.rt_check5]
+opt-level = 2
+overflow-checks = true

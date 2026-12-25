@@ -1,0 +1,6 @@
+cryptography
+mpmath
+numpy
+scipy
+sympy
+waitress
