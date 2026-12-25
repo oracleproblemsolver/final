@@ -17,7 +17,7 @@ WORKDIR /srv/app
 COPY . .
 COPY --from=java /b/린/준비됨 린/준비됨
 COPY --from=rust /b/target/release/oracle-verifier /srv/oracle-verifier
-RUN rm -rf 린/LeanAndroid/app/src/main/assets 보관 && useradd -r -u 10001 pj && mkdir /data && chown pj /data
+RUN rm -rf 린/LeanAndroid/app/src/main/assets 보관 && useradd -r -u 10001 pj && mkdir /data /keys && chown pj /data /keys && chmod 700 /keys
 ENV LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 판정틀_오라클=/srv/oracle-verifier
 USER 10001
 CMD ["python", "-m", "웹.서버", "--host", "0.0.0.0", "--db", "/data/웹.db", "--public", "svc.example", "--trusted-proxy", "172.30.0.2"]

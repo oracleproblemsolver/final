@@ -19,7 +19,11 @@ services:
   app:
     build: { context: .., dockerfile: 배포/Dockerfile }
     env_file: [{ path: .env, required: false }]
-    volumes: ["data:/data"]
+    # 털려도 가져갈 게 없게: 열쇠는 데이터 볼륨과 다른 볼륨에 둔다 (data 볼륨만 새면 TOTP 비밀 · 금고 지문 열쇠가 따라가지 않음 — 웹/털이.py)
+    environment:
+      판정틀_이중인증열쇠: /keys/이중인증.열쇠
+      판정틀_금고열쇠: /keys/열쇠.json
+    volumes: ["data:/data", "keys:/keys"]
     networks: { inside: { ipv4_address: 172.30.0.3 } }
     read_only: true
     tmpfs: ["/tmp:size=512m,mode=1777"]
@@ -32,4 +36,4 @@ services:
 networks:
   outside: {}
   inside: { internal: true, ipam: { config: [{ subnet: 172.30.0.0/24 }] } }
-volumes: { data: {} }
+volumes: { data: {}, keys: {} }

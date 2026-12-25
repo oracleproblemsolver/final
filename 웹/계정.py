@@ -128,6 +128,7 @@ def 가입(db, 아이디, 이메일, 비밀번호, 주소="?", 역할="사용자
         raise 저장소오류(429, "가입 시도가 너무 많습니다 — 한 시간 뒤에 다시 해 주세요")
     with db:
         db.execute("INSERT INTO 가입시도 (주소, 시각) VALUES (?, ?)", (주소, 지금))
+        db.execute("DELETE FROM 가입시도 WHERE 시각 < ?", (지금 - 3600,))   # 최소 보관: 한도를 셀 한 시간만 IP 를 둔다 (웹/털이.py)
     h = 계산된 or 해시(비밀번호)
     try:
         with db:

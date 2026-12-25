@@ -1586,10 +1586,12 @@ class _연결:
 # 기본금고(폴더): 폴더 아래 열쇠.json(0600)·조각1~3. 열쇠 파일이 없으면 새로 만들고, 관리인 증표를 폴더의 '증표_처음.txt'(0600)에
 #   한 번 적는다 — 운영에서는 이 파일의 증표를 관리인들에게 나눠 주고 파일을 지워야 한다 (README). 환경변수로 경로를 따로 둘 수 있다:
 #   판정틀_금고열쇠(열쇠 파일), 판정틀_금고조각(조각 폴더들을 ':' 로).
-def 기본금고(폴더, k=2, n=3, 색인경로=None, 운영=False, 관리인=5, 증표k=3, 패턴폴더=None, 시대길이=3600.0, 증인=True):
+def 기본금고(폴더, k=2, n=3, 색인경로=None, 운영=False, 관리인=5, 증표k=3, 패턴폴더=None, 시대길이=3600.0, 증인=True, 환경=True):
+    # 환경=False: 환경변수 경로를 보지 않고 모두 폴더 안에 둔다 (자가시험의 임시 금고 — 진짜 열쇠 자리를 건드리지 않게)
+    환 = os.environ if 환경 else {}
     os.makedirs(폴더, mode=0o700, exist_ok=True)
-    열쇠 = os.environ.get("판정틀_금고열쇠") or os.path.join(폴더, "열쇠.json")
-    조각폴더들 = (os.environ.get("판정틀_금고조각") or "").split(":") if os.environ.get("판정틀_금고조각") else \
+    열쇠 = 환.get("판정틀_금고열쇠") or os.path.join(폴더, "열쇠.json")
+    조각폴더들 = (환.get("판정틀_금고조각") or "").split(":") if 환.get("판정틀_금고조각") else \
         [os.path.join(폴더, f"조각{i}") for i in range(1, n + 1)]
     if not os.path.exists(열쇠):
         _, 증표 = 금고만들기(열쇠, 관리인, 증표k, 패턴폴더)
@@ -1605,8 +1607,8 @@ def 기본금고(폴더, k=2, n=3, 색인경로=None, 운영=False, 관리인=5,
     #   열쇠 파일의 증인공개로 검증만 한다.
     증인키 = 증인머리 = None
     if 증인:
-        증인키 = os.environ.get("판정틀_증인") or os.path.join(폴더, "증인.json")
-        증인머리 = os.environ.get("판정틀_증인머리") or os.path.join(폴더, "증인머리.log")
+        증인키 = 환.get("판정틀_증인") or os.path.join(폴더, "증인.json")
+        증인머리 = 환.get("판정틀_증인머리") or os.path.join(폴더, "증인머리.log")
     return 금고(색인경로 or os.path.join(폴더, "색인.db"), [os.path.join(p, "조각.db") for p in 조각폴더들], 열쇠, k, 운영,
               패턴폴더=패턴폴더, 시대길이=시대길이, 증인키=증인키, 증인머리=증인머리)
 
@@ -1620,7 +1622,7 @@ def 자가시험(진짜금고=None):
     문제 = []
     d = tempfile.mkdtemp(prefix="금고자가시험_")
     try:
-        g = 기본금고(d)                                          # 임시 금고 (증인·조각·증표 모두 새로)
+        g = 기본금고(d, 환경=False)                              # 임시 금고 (증인·조각·증표 모두 새로, 환경변수 경로 무시)
         증표 = [l for l in open(os.path.join(d, "증표_처음.txt"), encoding="utf-8").read().splitlines()
                if l.startswith("판정틀S")]
         key = g.넣기(틀.칸오류("자가시험", "부팅"), {"표식": "자가시험"}, 원인=ValueError("왕복 확인"))
