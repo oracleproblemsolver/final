@@ -1,0 +1,52 @@
+# 분할 배치 — 보안/배치_방화벽.md 의 구역을 컨테이너 · 망 · 볼륨으로 나눈다.  cd 배포/분할 && python 실험.py
+#   구역 A 서비스(app)    : 웹. 열쇠 C · 증인 비밀열쇠 · 조각이 없다. 금고는 입구에게 '넣기 · 지문 · 점검' 만 부탁한다.
+#   구역 B 입구(gateway)  : 금고(열쇠 C · 증인) — vault 망에서 app 하고만 말한다. 바깥 · edge 와는 망이 없다.
+#   구역 C 조각 3곳       : shard1·2·3 볼륨 — gateway 에만 꽂힌다. app 에는 아예 없다.
+#   edge                  : nginx(TLS · 속도 제한) — 바깥에 열린 유일한 것. app 하고만 inside 망.
+#   망은 모두 internal (밖으로 못 나감) — outside 만 바깥, 거기엔 edge 와 공격자뿐.
+name: pjsplit
+x-hardened: &hardened
+  image: pj-app:split
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 400
+services:
+  edge:
+    <<: *hardened
+    command: ["nginx", "-c", "/srv/app/배포/nginx.conf", "-g", "daemon off;"]
+    tmpfs: ["/tmp:mode=1777", "/var/lib/nginx:mode=1777", "/var/log/nginx:mode=1777", "/run:mode=1777"]
+    volumes: ["./certs:/certs:ro"]
+    ports: ["127.0.0.1:18443:8443", "127.0.0.1:18080:8080"]
+    networks: { outside: {}, inside: { ipv4_address: 172.31.1.2 } }
+    depends_on: [app]
+  app:
+    <<: *hardened
+    command: ["python3", "-m", "웹.서버", "--host", "0.0.0.0", "--db", "/data/웹.db", "--public", "svc.example", "--trusted-proxy", "172.31.1.2"]
+    environment:
+      판정틀_금고입구: gateway:9443
+      판정틀_이중인증열쇠: /keys/이중인증.열쇠
+      판정틀_이메일열쇠: /keys/이메일.열쇠
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    volumes: ["data:/data", "keys:/keys"]
+    networks: { inside: { ipv4_address: 172.31.1.3 }, vault: {} }
+    depends_on: [gateway]
+  gateway:
+    <<: *hardened
+    command: ["python3", "-m", "보안.입구", "--듣기", "0.0.0.0:9443", "--폴더", "/vault"]
+    environment:
+      판정틀_금고조각: /shard1:/shard2:/shard3
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    volumes: ["vault:/vault", "shard1:/shard1", "shard2:/shard2", "shard3:/shard3"]
+    networks: { vault: {} }
+  attacker:
+    <<: *hardened
+    profiles: ["실험"]
+    command: ["sleep", "infinity"]
+    tmpfs: ["/tmp:mode=1777"]
+    networks: { outside: {} }
+networks:
+  outside: {}
+  inside: { internal: true, ipam: { config: [{ subnet: 172.31.1.0/24 }] } }
+  vault: { internal: true }
+volumes: { data: {}, keys: {}, vault: {}, shard1: {}, shard2: {}, shard3: {} }

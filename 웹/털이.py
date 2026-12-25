@@ -269,5 +269,6 @@ if __name__ == "__main__":
     # python -m 웹.털이 <데이터 폴더> — 도둑이 이 폴더를 가져가면 무엇을 쥐는지 보고 (읽기만 함)
     import json
     import sys
-    print(json.dumps(털이분석(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)) + "/..").보고(),
+    print(json.dumps(털이분석(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)) + "/..",
+                          sys.argv[2] if len(sys.argv) > 2 else "w.db").보고(),
                      ensure_ascii=False, indent=1))

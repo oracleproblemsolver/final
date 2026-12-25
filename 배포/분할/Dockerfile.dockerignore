@@ -1,0 +1,13 @@
+# 분할 이미지 전용 (BuildKit 은 Dockerfile 옆의 <이름>.dockerignore 를 먼저 쓴다).
+# 공식 Dockerfile 과 달리 이미 빌드된 오라클 바이너리와 린 데이터를 그대로 넣는다 (이미지 안에서 cargo · JDK 빌드를 하지 않음).
+**/__pycache__
+.git
+보관
+실패기록
+배포/certs
+배포/분할/certs
+배포/.env
+웹/*.db*
+웹/금고
+**/target
+!오라클검증기/oracle-verifier/target/release/oracle-verifier

@@ -28,7 +28,7 @@ class 사차지도:
     # ── 전역상수 (default) ──
     칸이름 = ("for", "if", "try", "except", "칸 밖")
     빼는길 = ("보관", "다른틀", "__pycache__", "target", "준비됨", "node_modules", ".git", "인증자료", "실패기록")
-    재구성범위 = ("게임/", "통신/", "웹/털이.py", "웹/이메일함.py", "웹/경향감시.py", "틀/판정뼈대.py", "도구/사차지도.py")
+    재구성범위 = ("게임/", "통신/", "웹/털이.py", "웹/이메일함.py", "웹/경향감시.py", "웹/원격금고.py", "틀/판정뼈대.py", "도구/사차지도.py", "배포/")
     _if함수 = {"filter", "any", "all", "sorted", "min", "max"}
     _try함수 = {"sum", "reduce"}
     _except무늬 = re.compile(r"거부|raises|막힘|_실패|assertRaises")
