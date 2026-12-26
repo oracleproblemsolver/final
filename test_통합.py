@@ -206,7 +206,9 @@ def 경향시험():
     r = 가둠.가둠().실행([sys.executable, "-I", "연구/경향.py", "all", "--json"], 초=150, 읽기=가둠.가둠.파이썬경로(),
                      파일들={"연구/경향.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "연구", "경향.py"),
                           "틀/통계.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "틀", "통계.py"),
-                          "연구/텐서/시그마텐서.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "연구", "텐서", "시그마텐서.py")}, 메모리=3 << 30)
+                          "연구/텐서/시그마텐서.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "연구", "텐서", "시그마텐서.py"),
+                          "연구/텐서/오일러교대.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "연구", "텐서", "오일러교대.py"),
+                          "틀/판정뼈대.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "틀", "판정뼈대.py")}, 메모리=3 << 30)
     import json
     모두 = json.loads(r.출력.strip().splitlines()[-1]) if r.코드 == 0 else {}
     검사("경향: 여덟 주제 모두 가둠 안에서 돎 (텐서 포함)", sorted(모두) == sorted(["리만", "BSD", "호지", "양밀스", "나비에스톡스", "PNP", "칼럼", "텐서"]),
