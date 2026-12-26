@@ -52,7 +52,7 @@ def 가둠시험():
 
 def 연구시험():
     목 = 연구실.연구실().목록()
-    검사("연구: 주제 일곱 개 (P≠NP 포함), 모두 문서가 있음", len(목) == 7 and all(len(연구실.연구실().문서(x["번호"])["문서"]) > 1000 for x in 목),
+    검사("연구: 주제 여덟 개 (P≠NP · 텐서 포함), 모두 문서가 있음", len(목) == 8 and all(len(연구실.연구실().문서(x["번호"])["문서"]) > 1000 for x in 목),
         str([x["이름"] for x in 목]))
     검사("연구: 없는 주제·실행은 거부", 거부하나(lambda: 연구실.연구실().준비(99, "빠른")) and 거부하나(lambda: 연구실.연구실().준비(1, "; rm -rf /")))
     for x in 목:
@@ -112,6 +112,8 @@ def 명제표시험():
             all([x.명제, x.해석법, x.적용법, x.응용법, x.보안적용, x.부족한점]))
         검사(f"명제표: {x.이름} — 명제마다 지위가 정해진 말", all(지 in 표.명제표.지위들 for _, 지 in x.명제))
         검사(f"명제표: {x.이름} — 원문 문서가 실제로 있음", os.path.isfile(os.path.join(뿌리, x.문서)))
+        검사(f"명제표: {x.이름} — 같이 쓰는 뜻(선형대수 × 산술 텐서 기하: 매핑 · 계산 · 남는 것) 칸이 있음",
+            set(x.함께) == {"산술 텐서 기하", "선형대수", "남는 것"} and all(len(v) > 20 for v in x.함께.values()))
         검사(f"명제표: {x.이름} — 코드 선택(유리한 계산법)과 최근(2026-12 검토) 칸이 있음", x.코드선택 and x.최근
             and all({"방향", "까닭", "이 저장소"} <= set(c) for c in x.코드선택))
     없는개념 = [(x.이름, c) for x in 난제들 for c in x.개념 if c not in 표.개념.정의]
@@ -203,10 +205,11 @@ def 경향시험():
     검사("통계: 로버스트z 는 공격 몇 번에 기준이 안 끌려감", 통계.로버스트z(50, [3, 4, 5, 4, 3, 200, 4]) > 10)
     r = 가둠.가둠().실행([sys.executable, "-I", "연구/경향.py", "all", "--json"], 초=150, 읽기=가둠.가둠.파이썬경로(),
                      파일들={"연구/경향.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "연구", "경향.py"),
-                          "틀/통계.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "틀", "통계.py")}, 메모리=3 << 30)
+                          "틀/통계.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "틀", "통계.py"),
+                          "연구/텐서/시그마텐서.py": os.path.join(os.path.dirname(os.path.abspath(__file__)), "연구", "텐서", "시그마텐서.py")}, 메모리=3 << 30)
     import json
     모두 = json.loads(r.출력.strip().splitlines()[-1]) if r.코드 == 0 else {}
-    검사("경향: 일곱 주제 모두 가둠 안에서 돎", sorted(모두) == sorted(["리만", "BSD", "호지", "양밀스", "나비에스톡스", "PNP", "칼럼"]),
+    검사("경향: 여덟 주제 모두 가둠 안에서 돎 (텐서 포함)", sorted(모두) == sorted(["리만", "BSD", "호지", "양밀스", "나비에스톡스", "PNP", "칼럼", "텐서"]),
         f"{r.걸린초}초 {r.오류[-200:]}")
     어긋 = [(k, x["명제"][:30]) for k, v in 모두.items() for x in v if x["판정"] in ("어긋남",)]
     검사("경향: 어긋난 명제 없음 (있으면 문서나 검사를 고칠 것)", 모두 and not 어긋, str(어긋))
