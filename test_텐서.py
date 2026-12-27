@@ -97,7 +97,40 @@ def 오일러시험():
     검사("오일러: 앨리어싱 오차 |c̃ₙ − cₙ| ≤ 꼬리 Σ_(|m|≥M/2)|cₘ| ≤ 2/(M/2 − 1/2) (망원 합)", a["앨리어싱"] <= a["꼬리"] <= a["적분한계"], str(a))
 
 
+def 행렬식시험():
+    from 연구.텐서 import 무한행렬식 as 무
+    from 틀.판정뼈대 import 판정뼈대
+    검사("행렬식: ζ(2n) 을 오일러 공식 (−1)^(n+1) B₂ₙ (2π)^(2n) / (2 (2n)!) 로 — ζ(2) = π²/6, ζ(4) = π⁴/90",
+        abs(무.제타짝(1) - __import__("math").pi ** 2 / 6) < 1e-15 and abs(무.제타짝(2) - __import__("math").pi ** 4 / 90) < 1e-15)
+    for z in (0.25, 0.5, 1.0):
+        검사(f"행렬식: det(I + zD), D = diag(1/k²) 의 닫힌식 sinh(π√z)/(π√z) = Π(1 + z/k²) — 잘린 곱 N = 10⁵ 의 log 와 1e-5 안 (z = {z})",
+            abs(무.닫힌값(무.행렬식구조체(z)) - __import__("math").log(무.잘린곱(z, 100000))) < 1e-5)
+    검사("행렬식: 판정틀 = 구조체 + 람다 파편 + 판정뼈대 상속", issubclass(무.무한행렬식판정, 판정뼈대)
+        and all(isinstance(무.무한행렬식판정.__dict__[k], staticmethod) for k in 판정뼈대.칸들))
+    판 = 무.무한행렬식판정()
+    줄 = [판.돌리기(무.행렬식구조체(z), n) for z in (0.1, 0.25, 0.5, 0.75, 1.0) for n in (1, 2, 3, 5, 8, 13, 21, 34)]
+    검사("행렬식: log det(I + zD) 의 교대 부분합 (부호 e^{iπ(n−1)}) 이 대칭 구간 [log det − bₙ₊₁, log det + bₙ₊₁] 안 — 40곳",
+        all(r.판정 == "구간 안" for r in 줄), str([(r.n, r.판정) for r in 줄 if r.판정 != "구간 안"][:3]))
+    틀린 = 무.무한행렬식판정(미분연산자=lambda g, L: g.z * 무.제타짝(L + 1) / 무.제타짝(L) * L / (L + 1))
+    검사("행렬식: e^{iπ} 를 빼면 log det 가 아니라 다른 값으로 가서 '어긋남'", 틀린.돌리기(무.행렬식구조체(1.0), 20).판정 == "어긋남")
+    검사("행렬식: z > 1 은 범위밖 (bₙ = zⁿζ(2n)/n 이 줄지 않아 교대 정리가 서지 않음)", 판.돌리기(무.행렬식구조체(1.5), 10).판정 == "범위밖")
+    꼬 = 무.꼬리구간(0.5, 50)
+    검사("행렬식: 잘린 곱의 꼬리 |log det − log det_N| ≤ z/N (적분 ∫_N^∞ z/x² dx) — 무한차원을 적분 부등식으로", 꼬["오차"] <= 꼬["적분한계"], str(꼬))
+    순 = 무.순열합()
+    검사("행렬식: det = Σ_σ e^{iπ·inv(σ)} Π a_(i,σ(i)) 가 numpy 행렬식과 같음 (n = 2 … 7)", 순["행렬식오차"] < 1e-9)
+    검사("행렬식: 같은 Σ 에서 e^{iπ·inv(σ)} 만 빼면 퍼머넌트 — 라이저 공식과 같음", 순["퍼머넌트오차"] < 1e-9)
+    검사("행렬식: 소거(n³ 꼴)는 다항, 라이저(2ⁿ·n 꼴)는 지수 — 연산 수의 로그 기울기가 갈림", 순["소거기울기"] < 0.5 < 순["라이저기울기"],
+        f"log₂ 연산 수 / n: 소거 {순['소거기울기']:.3f}, 라이저 {순['라이저기울기']:.3f}")
+    글 = open(os.path.join(뿌리, "연구", "텐서", "에필로그.md"), encoding="utf-8").read()
+    검사("에필로그: '해석학의 결론은 없다' 와 장벽 셋 · 발리언트 · 행렬식 복잡도 하한을 적음",
+        all(x in 글 for x in ("해석학의 결론은 없다", "상대화", "자연 증명", "대수화", "발리언트", "n²/2", "e^{iπ·inv(σ)}")))
+    루 = open(os.path.join(뿌리, "README.md"), encoding="utf-8").read()
+    검사("README: 끝에 에필로그 절이 있음", "## 에필로그 — 무한차원 행렬식과 P vs NP 의 한계" in 루)
+
+
 def 실행시험():
+    r3 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "무한행렬식.py")], capture_output=True, text=True, timeout=300)
+    검사("실행: 명령줄 무한행렬식.py 가 끝까지 돌고 네 절을 찍음", r3.returncode == 0 and all(f"[{i}]" in r3.stdout for i in range(1, 5)), r3.stderr[-300:])
     r2 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "오일러교대.py")], capture_output=True, text=True, timeout=300)
     검사("실행: 명령줄 오일러교대.py 가 끝까지 돌고 세 절을 찍음", r2.returncode == 0 and all(f"[{i}]" in r2.stdout for i in range(1, 4)), r2.stderr[-300:])
     r = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "시그마텐서.py")], capture_output=True, text=True, timeout=300)
@@ -108,13 +141,13 @@ def 실행시험():
     from 웹.연구실 import 연구실
     목 = 연구실().목록()
     검사("연구 화면: '텐서 — 시그마 · 헤시안 · 불확정' 주제가 있고 '오일러 교대' 실행이 있음",
-        any(x["이름"].startswith("텐서") and "오일러 교대" in x["실행"] for x in 목))
+        any(x["이름"].startswith("텐서") and "오일러 교대" in x["실행"] and "무한 행렬식" in x["실행"] for x in 목))
     글 = open(os.path.join(뿌리, "README.md"), encoding="utf-8").read()
     검사("README: 시그마 · 헤시안 · 불확정 절과 '선형대수와 산술 텐서 기하를 같이 쓰는 뜻' 이 있음",
         "## 시그마 · 헤시안 텐서 · 불확정" in 글 and "같이 쓰는 뜻" in 글 and "### 무한차원을 오일러 항등식으로 가두기" in 글)
 
 
 if __name__ == "__main__":
-    시그마시험(); 헤시안시험(); 불확정시험(); 함께쓰기시험(); 오일러시험(); 실행시험()  # noqa: E702
+    시그마시험(); 헤시안시험(); 불확정시험(); 함께쓰기시험(); 오일러시험(); 행렬식시험(); 실행시험()  # noqa: E702
     print(f"\n{sum(결과)}/{len(결과)} 통과")
     sys.exit(0 if all(결과) else 1)
