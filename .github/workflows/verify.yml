@@ -22,6 +22,7 @@ jobs:
       - run: python test_텐서.py
       - run: python test_과부하.py
       - run: python test_나비에차수.py
+      - run: python test_고차원.py
       - run: pip install cfn-lint pyyaml && python test_분할.py
       - run: python test_웹.py && python test_웹틀.py && python test_금고.py && python test_백엔드.py
       - run: cargo test --release --locked && ./target/release/oracle-verifier check
