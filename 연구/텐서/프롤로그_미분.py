@@ -37,6 +37,17 @@ class 이항미분:
         a, b = Fraction(a), Fraction(b)
         return ((a + b) ** n - a ** n) / b
 
+    # 종속변수: 차수별 전개 (a+b)^n = Σ nCr a^{n−r} b^r 를 (계수, a지수, b지수) 목록과 1a+1b 꼴 문자열로
+    def 차수별전개(나, n):
+        윗첨 = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+        항들 = [(나.nCr(n, r), n - r, r) for r in range(n + 1)]
+
+        def 조각(c, i, j):
+            a부 = "" if i == 0 else ("a" if i == 1 else "a" + str(i).translate(윗첨))
+            b부 = "" if j == 0 else ("b" if j == 1 else "b" + str(j).translate(윗첨))
+            return f"{c}{a부}{b부}"
+        return 항들, " + ".join(조각(*t) for t in 항들)
+
     # 종속변수: b → 0 에서 남는 계수 nC1·a^{n−1} = n·a^{n−1}
     def 극한계수(나, a, n):
         return 나.nCr(n, 1) * Fraction(a) ** (n - 1)
@@ -125,9 +136,9 @@ class 소인수분해:
 class 실행:
     def 돌리기(나):
         b = 이항미분()
-        print("[1] 자연수 ℕ — 미분의 알맹이는 이항계수 nCr (극한 아님)")
+        print("[1] 자연수 ℕ — 미분의 알맹이는 이항계수 nCr (극한 아님). 차수별 연산:")
         for n in range(1, 6):
-            print(f"    (a+b)^{n} 계수 {[b.nCr(n, r) for r in range(n + 1)]}  → 변화율에서 b→0 이면 nC1·a^(n−1) = {n}·a^{n - 1} 만 남음")
+            print(f"    (a+b)^{n} = {b.차수별전개(n)[1]}  → 변화율에서 b→0 이면 b¹ 계수 nC1·a^(n−1) = {n}·a^{n - 1} 만 남음")
         print(f"    a=3/2, n=7: (변화율 − 극한) 이 줄어드는 비 {[round(x, 3) for x in b.비율수렴(Fraction(3, 2), 7)]} → 10 (b¹ 계수만 남음)")
         조 = 조립제법()
         계수 = [0, 0, 0, 0, 0, 0, 0, 1]                           # x^7

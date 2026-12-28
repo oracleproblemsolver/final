@@ -143,6 +143,10 @@ def 프롤로그시험():
         all(b.극한계수(F(3, 2), n) == n * F(3, 2) ** (n - 1) for n in range(1, 9)))
     검사("프롤로그 ℕ: 변화율 − 극한계수 = Σ_{r≥2} nCr a^(n−r) b^(r−1) (유한요소가 가두는 고차 나머지)",
         all(b.변화율(F(3, 2), 7, F(1, 10 ** e)) - b.극한계수(F(3, 2), 7) == b.남은고차(F(3, 2), 7, F(1, 10 ** e)) for e in range(1, 5)))
+    항, 글 = b.차수별전개(4)
+    검사("프롤로그 ℕ: 차수별 연산 (a+b)^4 = 1a⁴+4a³b+6a²b²+4ab³+1b⁴ (nCr·a^(n−r)·b^r)",
+        [c for c, i, j in 항] == [1, 4, 6, 4, 1] and 글 == "1a⁴ + 4a³b + 6a²b² + 4ab³ + 1b⁴"
+        and b.차수별전개(1)[1] == "1a + 1b")
     비 = b.비율수렴(F(3, 2), 7)
     검사("프롤로그 ℕ: a=3/2, n=7 에서 (변화율−극한) 이 줄어드는 비 11.06·10.10·10.01·10.001 → 10",
         [round(x, 2) for x in 비] == [11.06, 10.10, 10.01, 10.00] and all(abs(비[i + 1] - 10) < abs(비[i] - 10) for i in range(len(비) - 1)))
@@ -163,9 +167,40 @@ def 프롤로그시험():
         소.이항지수(10, 4, 2) == sum(1 for i in range(6) if (4 >> i & 1) + (6 >> i & 1) + (((4 & ((1 << i) - 1)) + (6 & ((1 << i) - 1))) >> i & 1) >= 2) or 소.이항지수(10, 4, 2) >= 0)
 
 
+def 대수기하시험():
+    from fractions import Fraction as F
+    from 연구.텐서 import 대수기하 as 대
+    g = 대.대수기하방어()
+    이차 = [15, -8, 1]                                            # (x−3)(x−5)
+    검사("대수기하 ①: 인수정리 — r = f(a), a 가 근이면 r=0 (x−a)|f, 아니면 r≠0 로 실패를 정확히 덮음",
+        g.영점인가(이차, 3) and g.영점인가(이차, 5) and not g.영점인가(이차, 4) and g.잔차(이차, 4) == -1)
+    x7 = [0, 0, 0, 0, 0, 0, 0, 1]
+    검사("대수기하 ②: jet 절단 결함 계수 [c₂…c₇] = nCj·a^(7−j) (유한요소 나머지의 대수기하)",
+        g.절단결함계수(x7, F(3, 2), 1) == [math.comb(7, j) * F(3, 2) ** (7 - j) for j in range(2, 8)])
+    for x in (F(2), F(0), F(5, 2)):
+        d = g.절단결함(x7, F(3, 2), 1, x)
+        검사(f"대수기하 ②: 결함 = f(x) − 1차 테일러 (정확), |결함| ≤ Σ|c_j|h^j (x={x})",
+            d["결함"] == d["정확"] and abs(d["결함"]) <= d["상계"])
+    A, B = [[1, 1], [0, 1]], [[1, 0], [1, 1]]
+    m = g.곱셈성(A, B)
+    검사("대수기하 ③: det(AB)=detA·detB (det 은 사상 → P), perm(AB)≠permA·permB (→ #P) — P vs NP 방어",
+        m["det곱"] and not m["perm곱"] and m["perm(AB)"] == 3 and m["permA·permB"] == 1)
+    import random as _r
+    _r.seed(11)
+    det늘 = all(대.대수기하방어().곱셈성([[_r.randint(-3, 3) for _ in range(3)] for _ in range(3)],
+                                        [[_r.randint(-3, 3) for _ in range(3)] for _ in range(3)])["det곱"] for _ in range(20))
+    검사("대수기하 ③: 무작위 3×3 20쌍에서 det 곱셈성은 늘 성립 (GL_n→k^* 사상)", det늘)
+    검사("대수기하 ④: Spec ℤ — nCr = Π p^{v_p} 가 math.comb 와 일치 (값매김 divisor)", g.약수(20, 6)["맞음"])
+    글2 = open(os.path.join(뿌리, "연구", "텐서", "에필로그.md"), encoding="utf-8").read()
+    검사("에필로그: 대수기하 방어 관점이 한계 절에 있음 (인수정리·jet·det(AB)·Spec ℤ)",
+        "대수기하" in 글2 and all(x in 글2 for x in ("인수정리", "jet", "det(AB)", "Spec ℤ")))
+
+
 def 실행시험():
     r4 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "프롤로그_미분.py")], capture_output=True, text=True, timeout=120)
     검사("실행: 명령줄 프롤로그_미분.py 가 끝까지 돌고 네 절을 찍음", r4.returncode == 0 and all(f"[{i}]" in r4.stdout for i in range(1, 5)), r4.stderr[-300:])
+    r5 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "대수기하.py")], capture_output=True, text=True, timeout=120)
+    검사("실행: 명령줄 대수기하.py 가 끝까지 돌고 네 절을 찍음", r5.returncode == 0 and all(f"[{i}]" in r5.stdout for i in range(1, 5)), r5.stderr[-300:])
     r3 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "무한행렬식.py")], capture_output=True, text=True, timeout=300)
     검사("실행: 명령줄 무한행렬식.py 가 끝까지 돌고 네 절을 찍음", r3.returncode == 0 and all(f"[{i}]" in r3.stdout for i in range(1, 5)), r3.stderr[-300:])
     r2 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "오일러교대.py")], capture_output=True, text=True, timeout=300)
@@ -188,6 +223,6 @@ def 실행시험():
 
 
 if __name__ == "__main__":
-    프롤로그시험(); 시그마시험(); 헤시안시험(); 불확정시험(); 함께쓰기시험(); 오일러시험(); 행렬식시험(); 실행시험()  # noqa: E702
+    프롤로그시험(); 대수기하시험(); 시그마시험(); 헤시안시험(); 불확정시험(); 함께쓰기시험(); 오일러시험(); 행렬식시험(); 실행시험()  # noqa: E702
     print(f"\n{sum(결과)}/{len(결과)} 통과")
     sys.exit(0 if all(결과) else 1)
