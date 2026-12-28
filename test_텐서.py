@@ -129,7 +129,7 @@ def 행렬식시험():
     검사("README: 에필로그 절과 한계 명시·재구성 문장이 있음", "## 에필로그 — 무한차원 행렬식과 P vs NP 의 한계" in 루
         and "이 한계를 명시한다." in 루 and "이 재구성은 남는다." in 루)
     검사("README: '한계를 덮는 수식' 절 — 일곱 한계마다 방어 부등식(본문 관점에서만)",
-        "## 한계를 덮는 수식 — 실패한 실험을 부등식 구간으로 방어한다" in 루
+        "## 한계: 대수기하적으로 맞는 실패한 데이터" in 루
         and all(x in 루 for x in ("nCr", "η(s)", "프레드홀름", "R\\* = K/T_max", "m = −log(λ₁/λ₀) ≥ 0", "암달", "유한요소로 U − L")))
     검사("README: 도입 서곡 — '증명 못 하는 건 등식이 아니라 부등식 구간에 가둔다' 와 읽는 길",
         "증명 못 하는 건 등식이 아니라 부등식 구간에 가둔다" in 루 and "프롤로그(미분)" in 루)
@@ -147,6 +147,9 @@ def 프롤로그시험():
     검사("프롤로그 ℕ: 차수별 연산 (a+b)^4 = 1a⁴+4a³b+6a²b²+4ab³+1b⁴ (nCr·a^(n−r)·b^r)",
         [c for c, i, j in 항] == [1, 4, 6, 4, 1] and 글 == "1a⁴ + 4a³b + 6a²b² + 4ab³ + 1b⁴"
         and b.차수별전개(1)[1] == "1a + 1b")
+    검사("프롤로그 ℝ(편미분): 공간 2계 중심차분 계수 = 부호교대 이항 [1, −2, 1] (∂²/∂x² 근사)", b.이계차분계수() == [1, -2, 1])
+    검사("프롤로그 ℝ(편미분): (f(a+h)−2f(a)+f(a−h))/h² 가 f''(a) — f=x⁴, a=1, h=1/10 → 12 + 2h² = 601/50 (정확)",
+        b.이계차분(lambda x: x ** 4, 1, F(1, 10)) == F(601, 50))
     비 = b.비율수렴(F(3, 2), 7)
     검사("프롤로그 ℕ: a=3/2, n=7 에서 (변화율−극한) 이 줄어드는 비 11.06·10.10·10.01·10.001 → 10",
         [round(x, 2) for x in 비] == [11.06, 10.10, 10.01, 10.00] and all(abs(비[i + 1] - 10) < abs(비[i] - 10) for i in range(len(비) - 1)))
@@ -169,7 +172,9 @@ def 프롤로그시험():
 
 def 대수기하시험():
     from fractions import Fraction as F
-    from 연구.텐서 import 대수기하 as 대
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.join(뿌리, "로봇"))
+    import 대수기하 as 대
     g = 대.대수기하방어()
     이차 = [15, -8, 1]                                            # (x−3)(x−5)
     검사("대수기하 ①: 인수정리 — r = f(a), a 가 근이면 r=0 (x−a)|f, 아니면 r≠0 로 실패를 정확히 덮음",
@@ -191,16 +196,21 @@ def 대수기하시험():
                                         [[_r.randint(-3, 3) for _ in range(3)] for _ in range(3)])["det곱"] for _ in range(20))
     검사("대수기하 ③: 무작위 3×3 20쌍에서 det 곱셈성은 늘 성립 (GL_n→k^* 사상)", det늘)
     검사("대수기하 ④: Spec ℤ — nCr = Π p^{v_p} 가 math.comb 와 일치 (값매김 divisor)", g.약수(20, 6)["맞음"])
+    k = 대.극배치()
+    검사("대수기하 ⑤(제어공학): 특성다항식 det(xI−A) = x²−tr·x+det (파데예프–르베리에, 정확)",
+        k.특성다항식([[0, 1], [F(-1, 4), F(1, 2)]]) == [F(1), F(-1, 2), F(1, 4)])
+    검사("대수기하 ⑤: 닫힌 고리 안정 ⟺ 모든 극 |λ| ≤ 1 — 실패(불안정)는 단위원 밖 극이라는 정확한 데이터",
+        k.안정([[0, 1], [F(-1, 4), F(1, 2)]]) and not k.안정([[0, 1], [-2, F(5, 2)]]))
     글2 = open(os.path.join(뿌리, "연구", "텐서", "에필로그.md"), encoding="utf-8").read()
     검사("에필로그: 대수기하 방어 관점이 한계 절에 있음 (인수정리·jet·det(AB)·Spec ℤ)",
-        "대수기하" in 글2 and all(x in 글2 for x in ("인수정리", "jet", "det(AB)", "Spec ℤ")))
+        "대수기하" in 글2 and all(x in 글2 for x in ("인수정리", "jet", "det(AB)", "Spec ℤ", "제어공학")))
 
 
 def 실행시험():
     r4 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "프롤로그_미분.py")], capture_output=True, text=True, timeout=120)
     검사("실행: 명령줄 프롤로그_미분.py 가 끝까지 돌고 네 절을 찍음", r4.returncode == 0 and all(f"[{i}]" in r4.stdout for i in range(1, 5)), r4.stderr[-300:])
-    r5 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "대수기하.py")], capture_output=True, text=True, timeout=120)
-    검사("실행: 명령줄 대수기하.py 가 끝까지 돌고 네 절을 찍음", r5.returncode == 0 and all(f"[{i}]" in r5.stdout for i in range(1, 5)), r5.stderr[-300:])
+    r5 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "로봇", "대수기하.py")], capture_output=True, text=True, timeout=120)
+    검사("실행: 명령줄 대수기하.py 가 끝까지 돌고 다섯 절(제어공학 포함)을 찍음", r5.returncode == 0 and all(f"[{i}]" in r5.stdout for i in range(1, 6)), r5.stderr[-300:])
     r3 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "무한행렬식.py")], capture_output=True, text=True, timeout=300)
     검사("실행: 명령줄 무한행렬식.py 가 끝까지 돌고 네 절을 찍음", r3.returncode == 0 and all(f"[{i}]" in r3.stdout for i in range(1, 5)), r3.stderr[-300:])
     r2 = subprocess.run([sys.executable, "-B", os.path.join(뿌리, "연구", "텐서", "오일러교대.py")], capture_output=True, text=True, timeout=300)

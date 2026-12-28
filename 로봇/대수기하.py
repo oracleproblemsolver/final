@@ -13,14 +13,16 @@
 #
 #   한 줄: 한계를 덮는 부등식의 양끝은 모두 정확한 대수 대상(나머지 r · jet 결함 · 사상 구조 · divisor)이다. 그래서 방어 수식이 대수기하적으로 맞다.
 # 순서: 전역상수(default · 미분연산자) → 매개변수(초기조건) → 비교(비교자료형) → 종속변수(상속함수) → return
-"""대수기하 — 대수기하방어: 인수정리(영점)·jet 절단 결함·행렬식 곱셈성·Spec ℤ divisor 로 한계를 정확한 대수 대상으로 덮는다."""
+# 로봇 맥락(제어공학): 실패한 데이터는 수치해석·선형대수·산술 텐서 기하의 개념이 아니라 대수기하의 개념이다 — 그래서 제어공학으로 로봇에 쓰인다.
+#   닫힌 고리 x[k+1] = A x[k] 의 안정성은 특성다항식 det(xI − A) 의 극(= 대수기하의 영점)이 단위원 안에 있는가로 읽고, 실기 오차는 인증 상계(로봇/모델.py)로 정확히 가둔다.
+"""대수기하 — 대수기하방어(인수정리·jet·행렬식 곱셈성·Spec ℤ) + 극배치(특성다항식의 극으로 안정성) — 실패한 데이터를 제어공학으로 로봇에."""
 import itertools
 import math
 import os
 import sys
 from fractions import Fraction
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "연구", "텐서"))
 import 프롤로그_미분 as 프  # noqa: E402
 
 
@@ -82,7 +84,36 @@ class 대수기하방어:
         return 프.소인수분해().이항소인수(n, r)
 
 
-# ═══ 실행: 네 절을 찍는다 (메인은 객체를 돌리기만) ═══
+# ═══ ⑤ 제어공학: 닫힌 고리의 극(특성다항식의 영점) 으로 안정성을 읽는다 (대수기하 개념이 로봇에) ═══
+class 극배치:
+    # ── 전역상수 (default) ──
+    여유 = 1e-9
+
+    # 종속변수: 특성다항식 det(xI − A) 의 계수 [1, a₁, …, a_n] (파데예프–르베리에, 정확한 유리수)
+    def 특성다항식(나, A):
+        n = len(A)
+        A = [[Fraction(x) for x in 행] for 행 in A]
+        M = [[Fraction(i == j) for j in range(n)] for i in range(n)]      # M₀ = I
+        계수 = [Fraction(1)]
+        for k in range(1, n + 1):
+            AM = 대수기하방어.곱(A, M)
+            a = -sum(AM[i][i] for i in range(n)) / k                      # a_k = −tr(A M_{k−1})/k
+            계수.append(a)
+            M = [[AM[i][j] + (a if i == j else 0) for j in range(n)] for i in range(n)]
+        return 계수
+
+    # 비교 (비교자료형): 극 = 특성다항식의 뿌리 (numpy, 정확 다항식의 수치 읽기)
+    def 극(나, A):
+        import numpy as np
+        return list(np.roots([float(c) for c in 나.특성다항식(A)]))
+
+    # return: 안정 (모든 극이 단위원 안) — 실패(불안정)는 단위원 밖 극이라는 정확한 데이터
+    def 안정(나, A):
+        극들 = 나.극(A)
+        return max((abs(z) for z in 극들), default=0.0) <= 1 + 나.여유
+
+
+# ═══ 실행: 다섯 절을 찍는다 (메인은 객체를 돌리기만) ═══
 class 실행:
     def 돌리기(나):
         g = 대수기하방어()
@@ -104,7 +135,13 @@ class 실행:
         s = g.약수(20, 6)
         print("[4] Spec ℤ — nCr 의 소수점 divisor (값매김, 정확)")
         print(f"    20C6 = {s['값']} = " + " · ".join(f"{p}^{e}" for p, e in s['지수'].items()) + f"  맞음 {s['맞음']}")
-        print("    한계를 덮는 부등식의 양끝은 모두 정확한 대수 대상이다 — 그래서 방어 수식이 대수기하적으로 맞다.")
+        k = 극배치()
+        안정A = [[0, 1], [Fraction(-1, 4), Fraction(1, 2)]]
+        불안정A = [[0, 1], [-2, Fraction(5, 2)]]
+        print("[5] 제어공학 — 닫힌 고리의 극(특성다항식의 영점)으로 안정성 (대수기하 개념이 로봇에)")
+        print(f"    안정 A: 특성다항식 {[str(c) for c in k.특성다항식(안정A)]}, |극| 최대 {max(abs(z) for z in k.극(안정A)):.3f} → 안정 {k.안정(안정A)}")
+        print(f"    불안정 A: 특성다항식 {[str(c) for c in k.특성다항식(불안정A)]}, |극| 최대 {max(abs(z) for z in k.극(불안정A)):.3f} → 안정 {k.안정(불안정A)} (단위원 밖 극 = 실패 데이터)")
+        print("    실패한 데이터는 대수기하의 개념(영점·극·나머지)이고, 그래서 제어공학으로 로봇에 쓰인다 — 해석이지 증명이 아니다.")
 
 
 if __name__ == "__main__":
