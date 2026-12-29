@@ -8,19 +8,19 @@
 
 <table>
 <tr>
-<td width="33%" align="center"><b>소개</b><br><img src="문서/화면/home.png" alt="소개 화면"></td>
-<td width="33%" align="center"><b>데이터 참·거짓 판별</b><br><img src="문서/화면/data.png" alt="CSV 업로드 판별"></td>
-<td width="33%" align="center"><b>즉석 판별</b><br><img src="문서/화면/check.png" alt="값+범위 즉석 판별"></td>
+<td width="33%" align="center"><b>소개</b><br><img src="문서/화면/home.png" alt="소개 화면" width="100%"></td>
+<td width="33%" align="center"><b>데이터 참·거짓 판별</b><br><img src="문서/화면/data.png" alt="CSV 업로드 판별" width="100%"></td>
+<td width="33%" align="center"><b>즉석 판별</b><br><img src="문서/화면/check.png" alt="값+범위 즉석 판별" width="100%"></td>
 </tr>
 <tr>
-<td align="center"><b>판정기 결과 (백엔드 검증기)</b><br><img src="문서/화면/verifier.png" alt="오라클 검증기 결과"></td>
-<td align="center"><b>게임 판정</b><br><img src="문서/화면/gamecheck.png" alt="게임 코드 판정"></td>
-<td align="center"><b>미니게임</b><br><img src="문서/화면/play.png" alt="구간에 가두기 미니게임"></td>
+<td align="center"><b>판정기 결과 (백엔드 검증기)</b><br><img src="문서/화면/verifier.png" alt="오라클 검증기 결과" width="100%"></td>
+<td align="center"><b>게임 판정</b><br><img src="문서/화면/gamecheck.png" alt="게임 코드 판정" width="100%"></td>
+<td align="center"><b>미니게임</b><br><img src="문서/화면/play.png" alt="구간에 가두기 미니게임" width="100%"></td>
 </tr>
 <tr>
-<td align="center"><b>판정뱅크 — 결제</b><br><img src="문서/화면/bank-pay.png" alt="환율 결제·크레딧·포인트 면제"></td>
-<td align="center"><b>판정뱅크 — 식별번호·포함증명</b><br><img src="문서/화면/bank-id.png" alt="식별번호 Merkle 포함증명 곡선점"></td>
-<td align="center"><b>기록 (통계)</b><br><img src="문서/화면/collection.png" alt="활동 기록과 판정 분포"></td>
+<td align="center"><b>판정뱅크 — 결제</b><br><img src="문서/화면/bank-pay.png" alt="환율 결제·크레딧·포인트 면제" width="100%"></td>
+<td align="center"><b>판정뱅크 — 식별번호·포함증명</b><br><img src="문서/화면/bank-id.png" alt="식별번호 Merkle 포함증명 곡선점" width="100%"></td>
+<td align="center"><b>기록 (통계)</b><br><img src="문서/화면/collection.png" alt="활동 기록과 판정 분포" width="100%"></td>
 </tr>
 </table>
 
