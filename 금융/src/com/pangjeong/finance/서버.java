@@ -41,7 +41,17 @@ public class 서버 {
         s.createContext("/api/크레딧상품보기", ex -> 인증(ex, 은.크레딧상품보기(제이슨.읽기(몸(ex)).get("상품번호"))));
         s.createContext("/api/크레딧상품내림", ex -> 처리(ex, b -> 은.크레딧상품내림(토큰(ex), 제이슨.읽기(몸(ex)).get("상품번호"))));
         s.createContext("/api/크레딧상품사기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧상품사기(토큰(ex), m.get("상품번호"), 롱(m,"값")); }));
-        s.createContext("/api/확인서발급", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.확인서(토큰(ex), m.get("지문"), m.get("요약"), 롱(m,"줄수"))); });   // 바깥에서는 못 부른다 (index.mjs 가 서버 계산 뒤에만)
+        s.createContext("/api/확인서발급", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.확인서(토큰(ex), m.get("지문"), m.get("요약"), 롱(m,"줄수"), m.get("열쇠"), 롱(m,"통과"), 롱(m,"전체"))); });   // 바깥에서는 못 부른다 (index.mjs 가 서버 계산 뒤에만)
+        s.createContext("/api/게시판", ex -> { if(옵션(ex)) return; var m=제이슨.읽기(몸(ex)); 보냄(ex,200,은.게시판목록(토큰(ex), m.get("정렬"), Math.max(1,롱(m,"쪽")))); });
+        s.createContext("/api/글보기", ex -> { if(옵션(ex)) return; String r=은.글보기(토큰(ex), 제이슨.읽기(몸(ex)).get("번호")); 보냄(ex, r==null?404:200, r==null?제이슨.쓰기("성공","false","말","없는 글입니다."):r); });
+        s.createContext("/api/내게시", ex -> { if(옵션(ex)) return; String r=은.내게시(토큰(ex)); 보냄(ex, r==null?401:200, r==null?제이슨.쓰기("성공","false","말","로그인 필요"):r); });
+        s.createContext("/api/글쓰기", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 많음(ex,"글",은행.글쓰기한도)? 천천히 : 은.글쓰기(토큰(ex), m.get("번호"), m.get("제목"), m.get("본문"), m.get("실험"))); });
+        s.createContext("/api/글지움", ex -> 처리(ex, b -> 은.글지움(토큰(ex), 제이슨.읽기(몸(ex)).get("번호"))));
+        s.createContext("/api/글신고", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 많음(ex,"신고",은행.댓글한도)? 천천히 : 은.글신고(토큰(ex), m.get("번호")); }));
+        s.createContext("/api/글응원", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.글응원(토큰(ex), m.get("번호"), 롱(m,"값")); }));
+        s.createContext("/api/댓글쓰기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 많음(ex,"댓글",은행.댓글한도)? 천천히 : 은.댓글쓰기(토큰(ex), m.get("번호"), m.get("본문")); }));
+        s.createContext("/api/댓글지움", ex -> 처리(ex, b -> 은.댓글지움(토큰(ex), 제이슨.읽기(몸(ex)).get("번호"))));
+        s.createContext("/api/별명", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 많음(ex,"별명",은행.글쓰기한도)? 천천히 : 은.별명짓기(토큰(ex), m.get("이름")); }));
         s.createContext("/api/확인서확인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); if(!은.횟수.세기("확인",주소(ex),은행.확인한도,System.currentTimeMillis())) return new 은행.결과(false,"확인이 너무 많음 — 한 시간 뒤 다시"); boolean ok=은.확인서맞나(m.get("지문"),m.get("요약"),m.get("때"),m.get("서명")); return new 은행.결과(ok, ok?"이 서버가 발급한 확인서가 맞습니다.":"맞지 않는 확인서입니다."); }));
         s.createContext("/api/주문", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, !은.횟수.세기("주문",주소(ex),은행.주문한도,System.currentTimeMillis())? new 은행.결과(false,"주문이 너무 많음 — 한 시간 뒤 다시") : 은.주문(m.get("상품번호"), m.get("휴대폰"), 뿌리(ex))); });
         s.createContext("/api/주문상태", ex -> 처리(ex, b -> 은.주문상태(제이슨.읽기(몸(ex)).get("주문번호"))));
@@ -69,6 +79,8 @@ public class 서버 {
         보냄(ex, 200, b.append("}").toString());
     }
 
+    static final 은행.결과 천천히 = new 은행.결과(false,"너무 자주 했습니다. 한 시간 뒤 다시 해 주세요.");
+    static boolean 많음(HttpExchange ex, String 일, int 한도){ return !은.횟수.세기(일, 주소(ex), 한도, System.currentTimeMillis()); }
     interface 핸들 { 은행.결과 하다(HttpExchange ex) throws IOException; }
     static void 처리(HttpExchange ex, 핸들 h) throws IOException {
         if (옵션(ex)) return;

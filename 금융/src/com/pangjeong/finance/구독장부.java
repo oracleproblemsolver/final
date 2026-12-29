@@ -94,6 +94,8 @@ public class 구독장부 {
         더(주는, c, -값, 뜻+" 보냄"); 더(받는, 칸(받는), 값-떼, 뜻+" 받음 (수수료 "+떼+" 뺌)"); 칸 우 = 칸(운영); if (실제()) 우.크레딧 += 떼; else 우.모의 += 떼; 저장(); return null;
     }
     public synchronized String 보내기(String 주는, String 받는, long 값) { return 이체(주는, 받는, 값, "크레딧"); }
+    public synchronized String 응원(String 주는, String 받는, long 값) { return 이체(주는, 받는, 값, "게시판 응원"); }
+    public synchronized String 요금제(String 계좌) { return 칸(계좌).요금제; }
     public synchronized String 출금(String 계좌, long 값) {
         if (실제()) return "현금 출금은 등록이 필요한 업무라 열지 않았습니다."; 칸 c = 칸(계좌); if (값 < 1 || 값 > 거래최대) return "출금할 크레딧을 확인하세요."; if (잔(c) < 값) return "크레딧이 모자랍니다 (잔액 "+잔(c)+").";
         더(계좌, c, -값, "출금 "+(값*원당크레딧)+"원"); 저장(); return null;

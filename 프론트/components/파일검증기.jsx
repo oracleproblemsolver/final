@@ -9,12 +9,12 @@ import { 불러, 저장 } from "@/lib/브릿지";
 import { 숫, 퍼 } from "@/lib/보임";
 import { 구독자 } from "@/lib/내구독";
 import { 지켜봄 } from "@/lib/세션";
+import { 공정예 } from "@/lib/일괄안내";
 import 서버확인 from "./서버확인";
 import 경향판 from "./경향판";
 import 올림 from "./올림";
 import s from "./도구.module.css";
 
-const 공정예 = "시각,두께,온도,압력,하한,상한\n" + Array.from({ length: 48 }, (_, i) => { const t = 0.012 * i + 0.09 * Math.sin(i * 2.4) + 0.05 * Math.sin(i * 5.1); return [i + 1, (10 + t).toFixed(3), (180 + 9 * t + 0.4 * Math.sin(i * 1.7)).toFixed(1), (2.5 + 0.1 * Math.cos(i * 3.3)).toFixed(2), 9.5, 10.5].join(","); }).join("\n");
 const 보기들 = [{ 이름: "공정 두께 48줄", csv: 공정예 }];
 const 칸 = (이름, 값, 색) => <div className={s.칸} key={이름}><span>{이름}</span><b className={색}>{값}</b></div>;
 

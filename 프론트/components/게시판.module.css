@@ -1,0 +1,13 @@
+.목록 { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.글 { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 18px; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.글:hover, .글:focus-visible { border-color: #4f46e5; box-shadow: 0 8px 20px rgba(15,23,42,.09); }
+.윗줄 { background: linear-gradient(100deg, #fffbeb, #fff 60%); border-color: #fde68a; }
+.등 { font-size: 20px; font-weight: 700; color: #64748b; text-align: center; font-variant-numeric: tabular-nums; } .윗줄 .등 { font-size: 34px; line-height: 1; }
+.가운데 { min-width: 0; } .가운데 b { display: block; font-size: 17px; color: #1e293b; overflow-wrap: anywhere; } .가운데 small { color: #64748b; font-size: 13px; }
+.점 { text-align: right; } .점 b { display: block; font-size: 24px; color: #15803d; font-variant-numeric: tabular-nums; line-height: 1.1; } .점 small { color: #64748b; font-size: 12px; }
+.큰제목 { font-size: 24px !important; overflow-wrap: anywhere; }
+.본문 { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.75; margin: 14px 0 20px; }
+.표들 { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .표 { display: flex; gap: 10px; align-items: baseline; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 999px; padding: 7px 14px; color: #14532d; font-size: 14px; } .표 b { font-variant-numeric: tabular-nums; } .표 small { font-weight: 400; color: #4b7a5b; }
+.고르기 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; } .고르기 label { display: flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; font-size: 14.5px; cursor: pointer; } .고르기 input { width: auto !important; } .고르기 span { flex: 1; min-width: 0; } .고르기 b { color: #15803d; font-variant-numeric: tabular-nums; }
+.댓글 { border-top: 1px solid #eef2f6; padding: 10px 0; } .댓글 p { margin: 0; overflow-wrap: anywhere; } .작은 { border: 0; background: none; color: #64748b; text-decoration: underline; cursor: pointer; font: inherit; font-size: 12.5px; padding: 0 4px; }
+@media (max-width: 560px) { .글 { grid-template-columns: 38px 1fr auto; padding: 12px; gap: 10px; } .윗줄 .등 { font-size: 27px; } .점 b { font-size: 20px; } }

@@ -29,12 +29,12 @@ public class 은행 {
     final SecureRandom 난수 = new SecureRandom();
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
-    final 로그인제한 제한; final 예금전표 전표; public final 직판 직판; public final 구독장부 구독; final 횟수제한 횟수;
-    static final int 세션한도 = 5, 개설한도 = 5, 주문한도 = 20, 확인한도 = 60, 계좌한도 = 1200;
+    final 로그인제한 제한; final 예금전표 전표; public final 직판 직판; public final 구독장부 구독; public final 게시판 게시; final 횟수제한 횟수;
+    static final int 세션한도 = 5, 개설한도 = 5, 주문한도 = 20, 확인한도 = 60, 글쓰기한도 = 20, 댓글한도 = 30, 계좌한도 = 1200;
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 구독 = new 구독장부(s.폴더()); 횟수 = new 횟수제한(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 구독 = new 구독장부(s.폴더()); 게시 = new 게시판(s.폴더()); 횟수 = new 횟수제한(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -103,8 +103,24 @@ public class 은행 {
     public 결과 크레딧상품사기(String 토큰, String 번호, long 본값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.사기(a,번호,본값),"샀습니다."); }
     public boolean 페이앱통보(String 글){ boolean ok=직판.통보(글); if(ok){ 직판.주문 o=직판.주문보기(직판.풀기(글).get("var1")); if(o!=null) { 구독.반영(o.번호(),o.상태()); if(!o.상품().equals("구독")) 구독.판매반영(o.번호(),o.계좌(),o.가격(),o.상태()); } } return ok; }
 
+    // ── 게시판 : 서버 검증을 통과한 항목이 많은 글일수록 위에 ──
+    private static final 결과 손님 = new 결과(false,"로그인 필요");
+    private int 글한도(String a){ return 게시판.글한도.get(구독.요금제(a)); }
+    public String 게시판목록(String 토큰, String 정렬, long 쪽){ return 게시.목록(누구(토큰),정렬,쪽); }
+    public String 글보기(String 토큰, String 번호){ return 게시.보기(누구(토큰),번호); }
+    public String 내게시(String 토큰){ String a=누구(토큰); return a==null? null : 게시.내것(a,글한도(a)); }
+    public 결과 글쓰기(String 토큰, String 번호, String 제목, String 본문, String 실험){ String a=누구(토큰); if(a==null) return 손님; String[] r=게시.쓰기(a,번호,"g-"+새토큰().substring(0,12),제목,본문,실험,글한도(a)); return r[0]==null? new 결과(false,r[1]) : new 결과(true,"올렸습니다.",Map.of("번호",r[0])); }
+    public 결과 글지움(String 토큰, String 번호){ String a=누구(토큰); boolean ok=a!=null && 게시.지움(a,번호); return new 결과(ok, ok?"글을 지웠습니다.":"지울 수 없는 글입니다."); }
+    public 결과 글신고(String 토큰, String 번호){ String a=누구(토큰); return a==null? 손님 : 맺(게시.신고(a,번호),"신고했습니다."); }
+    public 결과 글응원(String 토큰, String 번호, long 값){ String a=누구(토큰); if(a==null) return 손님; String 쓴=게시.글쓴이(a,번호); if(쓴==null) return new 결과(false,"없는 글입니다."); String 말=구독.응원(a,쓴,값); if(말==null) 게시.응원됨(번호,값); return 맺(말,"응원을 보냈습니다."); }
+    public 결과 댓글쓰기(String 토큰, String 글, String 본문){ String a=누구(토큰); return a==null? 손님 : 맺(게시.댓글쓰기(a,글,"d-"+새토큰().substring(0,12),본문),"댓글을 달았습니다."); }
+    public 결과 댓글지움(String 토큰, String 번호){ String a=누구(토큰); boolean ok=a!=null && 게시.댓글지움(a,번호); return new 결과(ok, ok?"댓글을 지웠습니다.":"지울 수 없는 댓글입니다."); }
+    public 결과 별명짓기(String 토큰, String 이름){ String a=누구(토큰); return a==null? 손님 : 맺(게시.별명짓기(a,이름),"별명을 바꿨습니다."); }
+
     // ── 확인서 : 서버가 직접 계산한 결과에 금고 주열쇠로 서명한다. 파일은 남기지 않고 지문과 셈만 ──
     private static String 확인글(String 지문, String 요약, String 때){ return "확인서|"+지문+"|"+요약+"|"+때; }
+    /** 서명까지 끝난 뒤에만 게시판에 붙일 시험 기록을 남긴다. */
+    public 결과 확인서(String 토큰, String 지문, String 요약, long 줄수, String 열쇠, long 통과, long 전체){ 결과 r=확인서(토큰,지문,요약,줄수); if(r.성공) 게시.시험기록(누구(토큰),열쇠,통과,전체); return r; }
     public 결과 확인서(String 토큰, String 지문, String 요약, long 줄수){ if(지문==null || !지문.matches("[0-9a-f]{64}") || 요약==null || 요약.length()>300) return new 결과(false,"확인서 오류");
         결과 r=실행(토큰,줄수,"서버 검증"); if(!r.성공) return r; String 때=String.valueOf(System.currentTimeMillis()), 서=서명(확인글(지문,요약,때)); return 서.matches("[0-9a-f]{64}")? new 결과(true,"확인서",Map.of("때",때,"서명",서)) : new 결과(false,"지금은 서명할 수 없음"); }
     public boolean 확인서맞나(String 지문, String 요약, String 때, String 서명){ if(지문==null||요약==null||때==null||서명==null || 요약.length()>300 || !지문.matches("[0-9a-f]{64}") || !때.matches("\\d{1,15}") || !서명.matches("[0-9a-f]{64}")) return false; return MessageDigest.isEqual(서명.getBytes(), 서명(확인글(지문,요약,때)).getBytes()); }

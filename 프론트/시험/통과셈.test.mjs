@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { 통과셈 } from "../lib/통과셈.js";
+import { 일괄 } from "../lib/일괄.js";
+import { 파일읽기 } from "../lib/파일읽기.js";
+import { 예시들, 공정예 } from "../lib/일괄안내.js";
+import { 실험들 } from "../lib/실험.js";
+const 셈 = async (키, 글, 매개) => { const 표 = await 파일읽기.읽기(new TextEncoder().encode(글), "a.csv"); return 통과셈.세기(키, 매개, 표, 일괄.돌리기(키, 표, 매개)); };
+test("통과한 줄만 세고 겹친 줄은 하나로", async () => { assert.deepEqual(await 셈("일반", "값,하한,상한\n5,0,10\n5,0,10\n6,0,10\n12,0,10"), { 열쇠: "일반", 통과: 2, 전체: 3, 예시: false }); });
+test("예시 파일은 세지 않음 (끝에 줄을 붙여도)", async () => { assert.equal((await 셈("일반", 공정예)).예시, true); const r = await 셈("일반", 공정예 + "\n49,10.0,180,2.5,9.5,10.5"); assert.equal(r.통과, 0); for (const x of 실험들) if (x.예시) { const e = await 셈("실험", x.예시, x.slug); assert.equal(e.통과, 0, x.slug); } assert.ok(예시들().every(Boolean)); });
+test("예시 줄을 반 아래로 섞어도 그 줄은 빠짐", async () => { const r = await 셈("참조", "항목,값\n체온,36.4\n체온,36.71\n체온,36.72\n체온,36.73"); assert.deepEqual([r.통과, r.전체], [3, 3]); });
+test("판정이 없는 계산은 순위에 안 들어감", async () => { assert.equal((await 셈("변환하나", "값\n1\n2", "sqm-pyeong")).열쇠, ""); });

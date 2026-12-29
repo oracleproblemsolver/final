@@ -3,7 +3,7 @@ const 일 = (키, 제목, 열, 예시, 매개) => ({ 키, 제목, 열, 예시, �
 const 앞 = (p, a) => p.startsWith(a), 끝말 = (p) => decodeURIComponent(p.split("/").filter(Boolean)[1] || "");
 export function 안내(길) {
   const p = 길.endsWith("/") ? 길 : 길 + "/";
-  if (["/", "/data/", "/strategy/", "/credit/", "/cert/", "/lab/", "/trade/"].includes(p)) return null;           // 자기 업로드가 있거나 계산할 것이 없는 화면
+  if (["/", "/data/", "/strategy/", "/credit/", "/cert/", "/lab/", "/trade/", "/board/"].includes(p)) return null;           // 자기 업로드가 있거나 계산할 것이 없는 화면
   if (p === "/robot/") return 일("로봇", "로봇 명령 로그 판별", "q1, q2, w1, w2", "q1,q2,w1,w2\n-0.8,1.2,0.1,0.1\n-0.8,1.2,0.4,0.2\n-0.8,1.2,0.8,0.3\n-0.8,1.2,1.5,0.4\n-0.9,1.1,-0.2,0.1\n-1.19,1.2,-0.2,0.0\n0.99,1.2,0.4,0\n-0.5,1.4,,0.2");
   if (p === "/ref/") return 일("참조", "여러 항목을 한꺼번에 판정", "항목, 값", "항목,값\n체온,36.4\n체온,36.5\n체온,36.6\n체온,36.8\n체온,36.9\n체온,37.0\n체온,37.1\n체온,37.3\n체온,37.3\n체온,37.5\n체온,37.6\n체온,37.8\n체온,37.8\n체온,38.0");
   if (앞(p, "/ref/")) return 일("참조하나", "이 기준으로 파일 전체 판정", "값", null, 끝말(p));
@@ -20,3 +20,6 @@ export function 안내(길) {
   if (p === "/revenue/" || p === "/sell/") return 일("판매", "판매 내역으로 거래액과 몫 계산", "이름, 가격, 건수, 마진율", "이름,가격,건수,마진율\n1월 보고서,10000,12,1\n2월 보고서,10000,17,1\n3월 보고서,10000,22,1\n4월 보고서,10000,24,1\n5월 보고서,10000,29,1\n6월 보고서,10000,34,1\n7월 보고서,10000,36,1\n8월 보고서,10000,41,1\n9월 보고서,10000,46,1\n10월 보고서,10000,48,1\n11월 보고서,10000,53,1\n12월 보고서,10000,58,1");
   return 일("일반", "파일 검증", "숫자가 든 표", null);
 }
+export const 공정예 = "시각,두께,온도,압력,하한,상한\n" + Array.from({ length: 48 }, (_, i) => { const t = 0.012 * i + 0.09 * Math.sin(i * 2.4) + 0.05 * Math.sin(i * 5.1); return [i + 1, (10 + t).toFixed(3), (180 + 9 * t + 0.4 * Math.sin(i * 1.7)).toFixed(1), (2.5 + 0.1 * Math.cos(i * 3.3)).toFixed(2), 9.5, 10.5].join(","); }).join("\n");
+// 모든 화면의 예시 파일 — 게시판 순위에서 예시를 빼는 데 쓴다
+export const 예시들 = () => [공정예, ...["/robot/", "/ref/", "/convert/", "/convert/x/", "/exchange/", "/bond/", "/elements/", "/problems/", "/gamecheck/", "/security/", "/finance/", "/verifier/", "/sell/"].map((p) => 안내(p).예시)];

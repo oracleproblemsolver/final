@@ -32,7 +32,7 @@ export default function 구독판() {
         {진짜 ? <form className={s.줄} onSubmit={진짜결제}><label>휴대폰 번호<input name="폰" type="tel" autoComplete="tel" required /></label><button className={`${s.버튼} ${s.켜짐}`}>결제하기</button><button type="button" className={s.버튼} onClick={() => 산놓기(null)}>그만두기</button></form>
           : <div className={s.줄}><button className={`${s.버튼} ${s.켜짐}`} onClick={() => 함(() => 구독자.승인(산), `${상품} 처리됐습니다.`)}>모의 결제하기</button><button className={s.버튼} onClick={() => 산놓기(null)}>그만두기</button></div>}</section>}
       <section className={s.판}><h2>크레딧 충전</h2><div className={s.갈래}>{Object.entries(구독.크레딧팩들).map(([k, p]) => 단(k, `${p.크레딧.toLocaleString()} 크레딧`, p.설명, 원(p.가격), () => 사기("크레딧", k)))}</div></section>
-      <section className={s.판}><h2>요금제</h2><div className={s.갈래}>{Object.entries(구독.요금제들).map(([k, p]) => 단(k, `월 ${p.월실행.toLocaleString()}회`, `${p.설명} · 파일 크기 제한 없음`, p.가격 ? 원(p.가격) + " / 30일" : "무료", p.가격 ? () => 사기("요금제", k) : null, v.요금제 === k))}</div></section>
+      <section className={s.판}><h2>요금제</h2><div className={s.갈래}>{Object.entries(구독.요금제들).map(([k, p]) => 단(k, `월 ${p.월실행.toLocaleString()}회`, `${p.설명} · 게시판 글 ${p.글수}개 · 파일 크기 제한 없음`, p.가격 ? 원(p.가격) + " / 30일" : "무료", p.가격 ? () => 사기("요금제", k) : null, v.요금제 === k))}</div></section>
       <section className={s.판}><h2>크레딧 기록</h2>{v.기록.length ? <div className={s.표틀}><table><thead><tr><th>때</th><th>내용</th><th>변화</th><th>잔액</th></tr></thead><tbody>{v.기록.map((r, i) => <tr key={i}><td>{날(r.때)}</td><td>{r.사유}</td><td className={r.변화 > 0 ? s.참 : s.거짓}>{r.변화 > 0 ? "+" : ""}{r.변화}</td><td>{r.잔액}</td></tr>)}</tbody></table></div> : <p className={s.작게}>아직 없습니다.</p>}</section>
     </div>
   );

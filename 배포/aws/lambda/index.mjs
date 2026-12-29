@@ -8,13 +8,14 @@ import zlib from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { createRequire } from 'node:module';
-const { DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand } = await import(process.env.DDB_MODULE || '@aws-sdk/client-dynamodb');
+const { DynamoDBClient, GetItemCommand, PutItemCommand, TransactWriteItemsCommand, UpdateItemCommand } = await import(process.env.DDB_MODULE || '@aws-sdk/client-dynamodb');
 const db = new DynamoDBClient({}), T = process.env.TABLE, ROOT = process.env.APP_ROOT || '/var/task', W = process.env.WORK || '/tmp/bank';
-const PORT = 8099, DATA = W + '/금융/data', FILES = ['장부.xml', '수익.xml', '로그인제한.xml', '예금전표.xml', '직판.xml', '구독.xml', '횟수제한.xml'], VAULT = W + '/vault';
+const PORT = 8099, DATA = W + '/금융/data', FILES = ['장부.xml', '수익.xml', '로그인제한.xml', '예금전표.xml', '직판.xml', '구독.xml', '횟수제한.xml'], BOARD = '게시판.xml', VAULT = W + '/vault';
 const MAX_GBS = 300000, MAX_REQ = 800000, GB = (+process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE || 1024) / 1024;
-let child = null, ver = -1, saved = '', vaultReady = false, pend = { n: 0, ms: 0 }, lastFlush = 0;
+let child = null, ver = -1, saved = '', board = { v: 0, x: '' }, vaultReady = false, pend = { n: 0, ms: 0 }, lastFlush = 0;
 
 const readAll = () => JSON.stringify(Object.fromEntries(FILES.filter(f => fs.existsSync(DATA + '/' + f)).map(f => [f, fs.readFileSync(DATA + '/' + f, 'utf8')])));
+const readBoard = () => fs.existsSync(DATA + '/' + BOARD) ? fs.readFileSync(DATA + '/' + BOARD, 'utf8') : '';
 const parse = s => s.startsWith('{') ? JSON.parse(s) : { '장부.xml': s };   // the first deployment stored the ledger alone
 async function vault() {
   if (vaultReady) return;
@@ -50,25 +51,33 @@ async function start() {
   }
   throw new Error('java start timeout');
 }
-async function sync() {
+// The board lives in its own item, so everyday ledger writes stay small. Both items change in one transaction.
+async function sync(tries = 3) {
   await vault();
   const it = (await db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'state' } }, ConsistentRead: true }))).Item;
   const v = it ? +it.ver.N : 0;
   if (child && v === ver) return;
-  await stop();
+  const bv = +(it?.bver?.N || 0); let b = board;
+  if (bv !== b.v) {
+    if (!bv) b = { v: 0, x: '' };
+    else { const r = (await db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'board' } }, ConsistentRead: true }))).Item; if (+r?.ver.N !== bv) { if (tries > 1) return sync(tries - 1); throw new Error('board version'); } b = { v: bv, x: zlib.gunzipSync(Buffer.from(r.gz.B)).toString('utf8') }; }
+  }
+  await stop(); board = b;
   fs.mkdirSync(DATA, { recursive: true });
-  for (const f of FILES) fs.rmSync(DATA + '/' + f, { force: true });
+  for (const f of [...FILES, BOARD]) fs.rmSync(DATA + '/' + f, { force: true });
+  if (b.x) fs.writeFileSync(DATA + '/' + BOARD, b.x);
   if (it) for (const [f, x] of Object.entries(parse(zlib.gunzipSync(Buffer.from(it.gz.B)).toString('utf8')))) if (FILES.includes(f)) fs.writeFileSync(DATA + '/' + f, x);
   saved = readAll(); await start(); ver = v;
 }
 // true = stored (or unchanged), false = another instance stored first
 async function commit() {
-  const x = readAll(); if (x === saved) return true;
+  const x = readAll(), bx = readBoard(), nb = bx !== board.x; if (x === saved && !nb) return true;
+  const bv = board.v + (nb ? 1 : 0), put = { TableName: T, Item: { pk: { S: 'state' }, ver: { N: String(ver + 1) }, bver: { N: String(bv) }, gz: { B: zlib.gzipSync(x) } },
+      ConditionExpression: 'attribute_not_exists(pk) OR ver = :v', ExpressionAttributeValues: { ':v': { N: String(ver) } } };
   try {
-    await db.send(new PutItemCommand({ TableName: T, Item: { pk: { S: 'state' }, ver: { N: String(ver + 1) }, gz: { B: zlib.gzipSync(x) } },
-      ConditionExpression: 'attribute_not_exists(pk) OR ver = :v', ExpressionAttributeValues: { ':v': { N: String(ver) } } }));
-    ver++; saved = x; return true;
-  } catch (e) { await stop(); if (e.name === 'ConditionalCheckFailedException') return false; throw e; }
+    await db.send(nb ? new TransactWriteItemsCommand({ TransactItems: [{ Put: put }, { Put: { TableName: T, Item: { pk: { S: 'board' }, ver: { N: String(bv) }, gz: { B: zlib.gzipSync(bx) } } } }] }) : new PutItemCommand(put));
+    ver++; saved = x; board = { v: bv, x: bx }; if (nb) lists.clear(); return true;
+  } catch (e) { await stop(); if (['ConditionalCheckFailedException', 'TransactionConflictException'].includes(e.name) || e.name === 'TransactionCanceledException' && e.CancellationReasons?.some(r => /ConditionalCheckFailed|TransactionConflict/.test(r.Code))) return false; throw e; }
 }
 const call = (method, path, auth, body, ip, host) => new Promise((ok, no) => {
   const h = { 'Content-Length': Buffer.byteLength(body) }; if (auth) h.Authorization = auth; if (ip) h['X-Real-IP'] = ip; if (host) h['X-Public-Host'] = host;
@@ -104,8 +113,8 @@ async function verify(ev, body) {
   if (!bytes.length || bytes.length > 한도) return err(413, `서버 검증은 ${한도 / 1048576}MB 까지입니다 (AWS 요청 크기 제한). 브라우저 연산에는 크기 제한이 없습니다.`);
   const r = await judge({ 키: String(q.키), 매개: q.매개 == null ? undefined : String(q.매개), 이름: String(q.이름 || ''), bytes: new Uint8Array(bytes) }); if (r.오류) return err(400, r.오류);
   const 지문 = createHash('sha256').update(bytes).digest('hex'), 요약 = [q.키, q.매개, r.줄수 + '줄', ...Object.entries(r.셈).map(([k, n]) => k + n), ...(r.실패 ? ['계산 못 함' + r.실패] : [])].filter(Boolean).join(' · ').slice(0, 300);
-  const c = await post('/api/확인서발급', auth, JSON.stringify({ 지문, 요약, 줄수: r.줄수 }), ip); if (c.statusCode !== 200) return c;
-  const { 때, 서명 } = JSON.parse(c.body); return { statusCode: 200, headers: { ...J, 'Cache-Control': 'no-store' }, body: JSON.stringify({ 성공: true, 지문, 요약, 때, 서명, 셈: r.셈, 합계: r.요약 }) };
+  const c = await post('/api/확인서발급', auth, JSON.stringify({ 지문, 요약, 줄수: r.줄수, 열쇠: r.열쇠, 통과: r.통과, 전체: r.전체 }), ip); if (c.statusCode !== 200) return c;
+  const { 때, 서명 } = JSON.parse(c.body); return { statusCode: 200, headers: { ...J, 'Cache-Control': 'no-store' }, body: JSON.stringify({ 성공: true, 지문, 요약, 때, 서명, 셈: r.셈, 합계: r.요약, 게시: { 열쇠: r.열쇠, 통과: r.통과, 전체: r.전체, 예시: r.예시 } }) };
 }
 async function post(path, auth, body, ip, host, method = 'POST') {
   for (let i = 0; i < 4; i++) {
@@ -140,6 +149,15 @@ function site(ev, path) {
   }
   return file(ev, WEB + '/404.html', 'no-store', 404);
 }
+// Visitors who are not signed in share one short-lived copy of the board list; it never touches the database twice in 20 s.
+const lists = new Map();
+async function boardList(ev, body) {
+  const auth = ev.headers?.authorization, ip = ev.requestContext?.http?.sourceIp; let q; try { q = JSON.parse(body); } catch { return err(400, '요청을 읽을 수 없음'); }
+  const 정렬 = q?.정렬 === '최신' ? '최신' : '순위', 쪽 = Math.min(1000, Math.max(1, Math.floor(+q?.쪽) || 1)), key = 정렬 + 쪽, hit = lists.get(key);
+  if (!auth && hit && Date.now() - hit.t < 20000) return hit.r;
+  const r = await post('/api/게시판', auth, JSON.stringify({ 정렬, 쪽 }), ip);
+  if (!auth && r.statusCode === 200) { if (lists.size > 50) lists.clear(); lists.set(key, { t: Date.now(), r }); } return r;
+}
 async function route(ev) {
   const method = ev.requestContext?.http?.method || 'GET';
   let path; try { path = decodeURI(ev.rawPath || '/'); } catch { return err(400, '잘못된 주소'); }
@@ -149,21 +167,24 @@ async function route(ev) {
   if (get && /^\/check\/?$/.test(path)) return { statusCode: 302, headers: { Location: '/strategy/' }, body: '' };
   if (get && !path.startsWith('/api')) return site(ev, path);
   if (path === '/hook/payapp') { if (method !== 'POST') return err(405, 'POST'); path = '/api/페이앱통보'; }
-  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|확인서확인|서버검증|크레딧보내기|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기)$/.test(path))
+  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|확인서확인|서버검증|크레딧보내기|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
     return path === '/api' || path === '/api/' ? { statusCode: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '판정뱅크 백엔드 가동 중. /api/환율 · /api/무결성 등으로 호출하세요.\n' } : err(404, '없는 주소');
   if (method === 'OPTIONS') return { statusCode: 204, headers: { ...J, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' }, body: '' };
   const body = ev.isBase64Encoded ? Buffer.from(ev.body || '', 'base64').toString('utf8') : ev.body || '';
   if (path === '/api/서버검증') return method === 'POST' ? verify(ev, body) : err(405, 'POST');
   if (body.length > 16384) return err(413, '요청이 너무 큼');
-  if (method !== 'POST' && !/^\/api\/(나|환율|무결성|판매내역|내구독)$/.test(path)) return err(405, 'POST');
+  if (method !== 'POST' && !/^\/api\/(나|환율|무결성|판매내역|내구독|내게시)$/.test(path)) return err(405, 'POST');
+  if (path === '/api/게시판') return boardList(ev, body);
   return post(path, ev.headers?.authorization, body, ev.requestContext?.http?.sourceIp, ev.requestContext?.domainName, method);
 }
 // Owner tools: only a direct IAM-signed invoke has no requestContext; the public URL always adds one.
 async function owner({ cmd, args = [] }) {
-  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회' }[cmd]; if (!cls) return '모르는 명령';
+  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리' }[cmd]; if (!cls) return '모르는 명령';
   await sync();
   const c = java(['-cp', ROOT + '/bank.jar', 'com.pangjeong.finance.' + cls, ...args.map(String)], 'pipe'); let o = ''; c.stdout.on('data', d => o += d);
-  await new Promise(r => c.once('close', r)); return o.trim();
+  await new Promise(r => c.once('close', r));
+  if (cmd === 'board') { if (!await commit()) return '잠시 뒤 다시'; await stop(); }   // the running server reloads the changed board
+  return o.trim();
 }
 export const handler = async ev => {
   if (!ev.requestContext) return owner(ev);

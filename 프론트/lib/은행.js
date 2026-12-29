@@ -45,3 +45,14 @@ export const 크레딧상품올림 = (이름, 값) => 호출("/크레딧상품�
 export const 크레딧상품내림 = (상품번호) => 호출("/크레딧상품내림", { method: "POST", 몸: { 상품번호 } });
 export const 크레딧상품보기 = (상품번호) => 호출("/크레딧상품보기", { method: "POST", 몸: { 상품번호 }, 인증: false });
 export const 크레딧상품사기 = (상품번호, 값) => 호출("/크레딧상품사기", { method: "POST", 몸: { 상품번호, 값 } });
+// 게시판 — 읽기는 로그인 없이도 된다. 손님 = 참이면 토큰을 보내지 않아 서버가 잠깐 담아 둔 목록을 받는다
+export const 게시판 = (정렬, 쪽, 손님) => 호출("/게시판", { method: "POST", 몸: { 정렬, 쪽 }, 인증: !손님 });
+export const 글보기 = (번호) => 호출("/글보기", { method: "POST", 몸: { 번호 } });
+export const 내게시 = () => 호출("/내게시");
+export const 글쓰기 = (번호, 제목, 본문, 실험) => 호출("/글쓰기", { method: "POST", 몸: { 번호, 제목, 본문, 실험 } });
+export const 글지움 = (번호) => 호출("/글지움", { method: "POST", 몸: { 번호 } });
+export const 글신고 = (번호) => 호출("/글신고", { method: "POST", 몸: { 번호 } });
+export const 글응원 = (번호, 값) => 호출("/글응원", { method: "POST", 몸: { 번호, 값 } });
+export const 댓글쓰기 = (번호, 본문) => 호출("/댓글쓰기", { method: "POST", 몸: { 번호, 본문 } });
+export const 댓글지움 = (번호) => 호출("/댓글지움", { method: "POST", 몸: { 번호 } });
+export const 별명짓기 = (이름) => 호출("/별명", { method: "POST", 몸: { 이름 } });
