@@ -20,7 +20,7 @@ jobs:
         run: |
           LC_ALL=C.UTF-8 LANG=C.UTF-8 javac -encoding UTF-8 -d 금융/out 금융/src/com/pangjeong/finance/*.java
           LC_ALL=C.UTF-8 LANG=C.UTF-8 env '판정틀_금고=금융/금고/금고.js' java -cp 금융/out com.pangjeong.finance.시험
-          for t in 수익시험 안전시험 충전시험 환불시험; do LC_ALL=C.UTF-8 LANG=C.UTF-8 java -cp 금융/out com.pangjeong.finance.$t; done
+          for t in 수익시험 안전시험 충전시험; do LC_ALL=C.UTF-8 LANG=C.UTF-8 java -cp 금융/out com.pangjeong.finance.$t; done
       - run: python test_털이.py
       - run: python test_사차.py
       - run: python test_생성.py

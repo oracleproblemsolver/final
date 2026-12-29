@@ -30,7 +30,6 @@ public class 은행 {
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
     final 로그인제한 제한; final 예금전표 전표; final 충전원장 충전; 승인기 승인기 = 토스승인.환경(System.getenv());
-    boolean 실거래 = "1".equals(System.getenv("판정틀_실거래"));   // 진짜 돈 장부: 외상·외화·숫자뿐인 출금을 닫는다
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
@@ -91,19 +90,11 @@ public class 은행 {
         return r;
     }
     /** 웹 예금 — 소유자가 발행한 전표가 있어야만 들어간다. */
-    public 결과 전표예금(String 토큰, String 표){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 예금전표.내용 v=전표.사용(a,표,System.currentTimeMillis()); return v==null? new 결과(false,"예금은 소유자가 발행한 전표가 필요함(틀림·만료·이미 씀)") : 전표넣기(토큰,a,v); }
-    private 결과 전표넣기(String 토큰, String a, 예금전표.내용 v) {
-        if(!"KRW".equals(v.통화)) return 실거래? new 결과(false,"실거래 장부는 원화만") : 예금(토큰,v.통화,v.금액);
-        String 까닭=한도(a,v.금액); if(까닭!=null) return new 결과(false,까닭);
-        충전.전표적기(a,v.금액,System.currentTimeMillis()); return 예금(토큰,"KRW",v.금액);
-    }
-    long 원화잔액(){ return 계좌들.values().stream().mapToLong(c->Math.max(0,c.잔("KRW"))).sum(); }
-    private String 한도(String a, long 금액){ return 발행한도.까닭(계(a).잔("KRW"),금액,원화잔액(),충전.발행(System.currentTimeMillis()-발행한도.해)); }
+    public 결과 전표예금(String 토큰, String 표){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 예금전표.내용 v=전표.사용(a,표,System.currentTimeMillis()); return v==null? new 결과(false,"예금은 소유자가 발행한 전표가 필요함(틀림·만료·이미 씀)") : 예금(토큰,v.통화,v.금액); }
     /** PG 충전 1 — 결제창을 열기 전에 금액을 서버에 적는다. 클라이언트키는 공개용이라 내보내도 된다. */
     public 결과 충전주문(String 토큰, long 금액) {
         String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요");
         if(승인기==null) return new 결과(false,"카드 충전은 아직 열리지 않음(PG 열쇠 없음)");
-        String 까닭=금액검사.참(금액)? 한도(a,금액) : null; if(까닭!=null) return new 결과(false,까닭);
         충전원장.주문 o=충전.새로(a,금액,System.currentTimeMillis());
         if(o==null) return new 결과(false,"충전은 "+충전원장.최소+"~"+충전원장.최대+"원, 끝내지 않은 주문은 "+충전원장.열린한도+"개까지");
         return new 결과(true,"주문됨",Map.of("주문번호",o.번호,"금액",o.금액,"클라이언트키",System.getenv().getOrDefault("판정틀_토스_클라이언트키","")));
@@ -115,45 +106,9 @@ public class 은행 {
         충전원장.주문 o=충전.찾기(주문번호,a);
         if(o==null || o.금액!=금액 || 결제키==null || 결제키.isBlank() || 결제키.length()>200) return new 결과(false,"주문과 맞지 않는 결제");
         if(o.끝남()) return new 결과(true,"이미 충전된 주문");
-        String 까닭=한도(a,금액); if(까닭!=null) return new 결과(false,까닭);   // 승인 전이라 돈은 빠지지 않는다
-        까닭=승인기.승인(결제키,주문번호,금액); if(까닭!=null) return new 결과(false,까닭);
+        String 까닭=승인기.승인(결제키,주문번호,금액); if(까닭!=null) return new 결과(false,까닭);
         충전.끝(o,결제키); 결과 r=예금(토큰,"KRW",금액);
         return r.성공? new 결과(true,"충전 "+금액+" KRW") : r;
-    }
-    /** 환불 — 충전한 카드로 돌려준다. 먼저 토스의 취소 누계와 맞추므로, 응답이 끊긴 환불을 다시 눌러도 두 번 나가지 않는다. */
-    public 결과 환불(String 토큰, String 주문번호, long 금액, String 요청) {
-        String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요");
-        충전원장.주문 o=충전.찾기(주문번호,a);
-        if(o==null || !o.카드() || !(승인기 instanceof 결제대행 pg)) return new 결과(false,"환불할 수 없는 주문");
-        long 앞=o.취소액, 지금=pg.취소액(o.결제키,o.번호,o.금액);
-        if(지금<0) return new 결과(false,"토스에 확인할 수 없음 — 잠시 뒤 다시");
-        if(맞춤(o,지금)) return new 결과(true,"환불 "+(지금-앞)+" KRW");
-        if(금액<1 || 금액>o.금액-o.취소액 || 금액>계(a).잔("KRW")) return new 결과(false,"환불할 수 있는 금액을 넘음");
-        결제대행.취소답 답=pg.취소(o.결제키,o.번호,o.금액,금액,o.번호+"-"+요청);
-        맞춤(o,답.취소액());
-        return 답.까닭()==null || o.취소액>=앞+금액 ? new 결과(true,"환불 "+금액+" KRW — 카드사에 따라 며칠 걸림") : new 결과(false,답.까닭());
-    }
-    /** 토스의 취소 누계가 장부보다 크면 그만큼 잔액을 줄인다. 이미 쓴 돈이면 음수(빚)로 남는다. */
-    private boolean 맞춤(충전원장.주문 o, long 누계) {
-        if(누계<=o.취소액) return false;
-        계(o.계좌).더("KRW",-(누계-o.취소액)); 충전.취소됨(o,누계); 저장소.저장(회원들,계좌들,세션들); return true;
-    }
-    /** 웹훅 — 알림 내용은 믿지 않고 주문번호만 꺼내 토스에 다시 묻는다. false 면 나중에 다시 보내라는 뜻. */
-    public boolean 웹훅(String 글) {
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("\"orderId\"\\s*:\\s*\"(pj-[0-9a-f]{32})\"").matcher(글==null?"":글);
-        충전원장.주문 o=m.find()? 충전.번호로(m.group(1)) : null;
-        if(o==null || !o.카드() || !(승인기 instanceof 결제대행 pg)) return true;
-        long v=pg.취소액(o.결제키,o.번호,o.금액); if(v<0) return false;
-        맞춤(o,v); return true;
-    }
-    public String 충전내역(String 토큰) {
-        String a=누구(토큰); if(a==null) return null; long 잔=Math.max(0,계(a).잔("KRW")); StringBuilder b=new StringBuilder();
-        for(충전원장.주문 o:충전.목록(a)) b.insert(0,(b.length()>0?"{X},":"{X}").replace("X","\"주문번호\":\""+o.번호+"\",\"금액\":"+o.금액+",\"환불됨\":"+o.취소액+",\"환불가능\":"+Math.min(o.금액-o.취소액,잔)+",\"때\":"+o.때));
-        return "{\"성공\":true,\"실거래\":"+실거래+",\"내역\":["+b+"]}";
-    }
-    /** 웹 출금 — 원화는 숫자만 줄이지 않고 카드 환불로만 나간다. */
-    public 결과 웹출금(String 토큰, String 통화, long 금액) {
-        return 실거래 || "KRW".equals(통화) ? new 결과(false,"원화는 충전 내역에서 충전한 카드로 환불받을 수 있음") : 출금(토큰,통화,금액);
     }
     String 발급(String 번호){ String t=새토큰(); 세션들.put(sha256(t.getBytes()), new 세션(번호)); return t; }
 
@@ -168,7 +123,7 @@ public class 은행 {
 
     /** 현금 결제 — 받는통화 금액을 지불통화 잔액에서 환율로 환산해 지불. 환율은 판정기 '증명'이어야 체결. 게임 포인트로 수수료 면제. */
     public 결과 현금결제(String 토큰, String 지불통화, String 받는통화, long 받는금액, boolean 면제){
-        String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); if(실거래 && !("KRW".equals(지불통화) && "KRW".equals(받는통화))) return new 결과(false,"실거래 장부는 원화만"); 계좌 c=계(a);
+        String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 계좌 c=계(a);
         if(!환율.대CHF.containsKey(지불통화)||!환율.대CHF.containsKey(받는통화)) return new 결과(false,"모르는 통화"); if(!금액검사.참(받는금액)) return new 결과(false,"금액 오류");
         판정기.결과 v=환율.일관(50); if(v.있음 && !v.증명) return new 결과(false,"환율이 증명이 아님(반례/미결) — 결제 거부");
         long 지불액=환율.변환(받는통화, 지불통화, 받는금액); if(!금액검사.참(지불액)) return new 결과(false,"금액 오류");
@@ -184,7 +139,6 @@ public class 은행 {
 
     /** 크레딧 결제 — 크레딧 한도 안에서 CHF 환산액을 사용액에 올린다(현금 결제와 별도). 상환으로 내린다. */
     public 결과 크레딧결제(String 토큰, String 받는통화, long 받는금액){
-        if(실거래) return new 결과(false,"외상 결제는 열지 않음");
         String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 계좌 c=계(a);
         if(!환율.대CHF.containsKey(받는통화)) return new 결과(false,"모르는 통화"); if(!금액검사.참(받는금액)) return new 결과(false,"금액 오류");
         판정기.결과 v=환율.일관(50); if(v.있음 && !v.증명) return new 결과(false,"환율이 증명이 아님 — 결제 거부");
