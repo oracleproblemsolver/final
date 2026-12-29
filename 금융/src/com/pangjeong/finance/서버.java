@@ -20,11 +20,11 @@ public class 서버 {
         String bind = System.getenv().getOrDefault("판정틀_바인드", "127.0.0.1");
         HttpServer s = HttpServer.create(new InetSocketAddress(bind, port), 0);
         s.createContext("/api/개설", ex -> 인증(ex, 은.개설(제이슨.읽기(몸(ex)).get("비번"))));
-        s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(m.get("계좌번호"), m.get("비번"))); });
+        s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(m.get("계좌번호"), m.get("비번"), ex.getRequestHeaders().getFirst("X-Real-IP"))); });
         s.createContext("/api/나", ex -> { if(옵션(ex)) return; 계좌 c=은.보기(토큰(ex)); if(c==null){ 보냄(ex,401,제이슨.쓰기("성공","false","말","로그인 필요")); return; }
             StringBuilder 잔=new StringBuilder("{"); boolean f=true; for(var e:c.잔액.entrySet()){ if(!f) 잔.append(","); 잔.append("\"").append(e.getKey()).append("\":").append(e.getValue()); f=false; } 잔.append("}");
             보냄(ex,200,"{\"성공\":true,\"잔액\":"+잔+",\"신용한도\":"+c.신용한도+",\"신용사용\":"+c.신용사용+",\"포인트\":"+c.게임포인트+",\"장부루트\":\""+은.장부루트()+"\"}"); });
-        s.createContext("/api/예금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.예금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
+        s.createContext("/api/예금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.전표예금(토큰(ex), m.get("전표")); }));
         s.createContext("/api/출금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.출금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
         s.createContext("/api/현금결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.현금결제(토큰(ex), m.get("지불통화"), m.get("받는통화"), 롱(m,"받는금액"), "true".equals(m.get("면제"))); }));
         s.createContext("/api/크레딧결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧결제(토큰(ex), m.get("받는통화"), 롱(m,"받는금액")); }));

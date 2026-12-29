@@ -29,10 +29,11 @@ public class 은행 {
     final SecureRandom 난수 = new SecureRandom();
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
+    final 로그인제한 제한; final 예금전표 전표;
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -80,6 +81,16 @@ public class 은행 {
         String t=발급(계좌번호); 저장소.저장(회원들, 계좌들, 세션들);
         return new 결과(true,"로그인", Map.of("계좌번호",계좌번호,"토큰",t));
     }
+    /** 웹 로그인 — 시도 제한을 거친다. */
+    public 결과 로그인(String 계좌번호, String 비밀번호, String 주소) {
+        long 이제=System.currentTimeMillis();
+        if(!제한.허용(계좌번호,주소,이제)) return new 결과(false,"로그인 시도가 너무 많음 — 15분 뒤 다시");
+        결과 r=로그인(계좌번호,비밀번호);
+        if(r.성공) 제한.성공(계좌번호); else 제한.실패(계좌번호,주소,이제);
+        return r;
+    }
+    /** 웹 예금 — 소유자가 발행한 전표가 있어야만 들어간다. */
+    public 결과 전표예금(String 토큰, String 표){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 예금전표.내용 v=전표.사용(a,표,System.currentTimeMillis()); return v==null? new 결과(false,"예금은 소유자가 발행한 전표가 필요함(틀림·만료·이미 씀)") : 예금(토큰,v.통화,v.금액); }
     String 발급(String 번호){ String t=새토큰(); 세션들.put(sha256(t.getBytes()), new 세션(번호)); return t; }
 
     public String 누구(String 토큰){ if(토큰==null) return null; 세션 s=세션들.get(sha256(토큰.getBytes())); if(s==null) return null;
@@ -94,9 +105,9 @@ public class 은행 {
     /** 현금 결제 — 받는통화 금액을 지불통화 잔액에서 환율로 환산해 지불. 환율은 판정기 '증명'이어야 체결. 게임 포인트로 수수료 면제. */
     public 결과 현금결제(String 토큰, String 지불통화, String 받는통화, long 받는금액, boolean 면제){
         String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 계좌 c=계(a);
-        if(!환율.대CHF.containsKey(지불통화)||!환율.대CHF.containsKey(받는통화)) return new 결과(false,"모르는 통화");
+        if(!환율.대CHF.containsKey(지불통화)||!환율.대CHF.containsKey(받는통화)) return new 결과(false,"모르는 통화"); if(!금액검사.참(받는금액)) return new 결과(false,"금액 오류");
         판정기.결과 v=환율.일관(50); if(v.있음 && !v.증명) return new 결과(false,"환율이 증명이 아님(반례/미결) — 결제 거부");
-        long 지불액=환율.변환(받는통화, 지불통화, 받는금액);
+        long 지불액=환율.변환(받는통화, 지불통화, 받는금액); if(!금액검사.참(지불액)) return new 결과(false,"금액 오류");
         long 수수료=규칙.적용(지불액, c.게임포인트, 면제); boolean 면제됨=(수수료==0 && 면제 && c.게임포인트>=규칙.쿠폰값);
         if(c.잔(지불통화) < 지불액+수수료) return new 결과(false,"잔액 부족");
         if(면제됨) c.게임포인트-=규칙.쿠폰값;
@@ -110,9 +121,9 @@ public class 은행 {
     /** 크레딧 결제 — 크레딧 한도 안에서 CHF 환산액을 사용액에 올린다(현금 결제와 별도). 상환으로 내린다. */
     public 결과 크레딧결제(String 토큰, String 받는통화, long 받는금액){
         String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 계좌 c=계(a);
-        if(!환율.대CHF.containsKey(받는통화)) return new 결과(false,"모르는 통화");
+        if(!환율.대CHF.containsKey(받는통화)) return new 결과(false,"모르는 통화"); if(!금액검사.참(받는금액)) return new 결과(false,"금액 오류");
         판정기.결과 v=환율.일관(50); if(v.있음 && !v.증명) return new 결과(false,"환율이 증명이 아님 — 결제 거부");
-        long 사용CHF=환율.변환(받는통화,"CHF",받는금액);
+        long 사용CHF=환율.변환(받는통화,"CHF",받는금액); if(!금액검사.참(사용CHF)) return new 결과(false,"금액 오류");
         if(c.신용사용+사용CHF > c.신용한도) return new 결과(false,"크레딧 한도 초과");
         c.신용사용+=사용CHF;
         String 영수증=서명(a+"|크레딧|CHF-"+사용CHF+"|"+System.currentTimeMillis());
