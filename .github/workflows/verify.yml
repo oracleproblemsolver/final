@@ -15,7 +15,7 @@ jobs:
       - run: python 준비.py
       - run: python test_통합.py
       - run: python test_공격.py
-      - run: python test_통신.py && python test_게임.py
+      - run: python test_통신.py && python test_게임.py && python test_게임판정.py
       - run: python test_털이.py
       - run: python test_사차.py
       - run: python test_생성.py
