@@ -27,7 +27,10 @@ public class 서버 {
         s.createContext("/api/예금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.전표예금(토큰(ex), m.get("전표")); }));
         s.createContext("/api/충전주문", ex -> 인증(ex, 은.충전주문(토큰(ex), 롱(제이슨.읽기(몸(ex)),"금액"))));
         s.createContext("/api/충전승인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.충전승인(토큰(ex), m.get("결제키"), m.get("주문번호"), 롱(m,"금액")); }));
-        s.createContext("/api/출금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.출금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
+        s.createContext("/api/출금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.웹출금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
+        s.createContext("/api/환불", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); String q=ex.getRequestHeaders().getFirst("X-Request-Id"); return 은.환불(토큰(ex), m.get("주문번호"), 롱(m,"금액"), q!=null&&q.matches("[\\w-]{8,64}")?q:UUID.randomUUID().toString()); }));
+        s.createContext("/api/충전내역", ex -> { if(옵션(ex)) return; String r=은.충전내역(토큰(ex)); 보냄(ex, r==null?401:200, r==null?제이슨.쓰기("성공","false","말","로그인 필요"):r); });
+        s.createContext("/api/토스웹훅", ex -> 처리(ex, b -> new 은행.결과(은.웹훅(몸(ex)), "")));
         s.createContext("/api/현금결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.현금결제(토큰(ex), m.get("지불통화"), m.get("받는통화"), 롱(m,"받는금액"), "true".equals(m.get("면제"))); }));
         s.createContext("/api/크레딧결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧결제(토큰(ex), m.get("받는통화"), 롱(m,"받는금액")); }));
         s.createContext("/api/상환", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.상환(토큰(ex), 롱(m,"금액CHF")); }));
