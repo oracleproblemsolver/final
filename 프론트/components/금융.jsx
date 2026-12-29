@@ -1,5 +1,5 @@
 "use client";
-// 판정뱅크(브라우저) — 회원가입·식별번호·다통화 결제. 백엔드 은행.java 와 같은 모델을 localStorage 로.
+// 판정뱅크(브라우저) — 가입 없는 연습용 통장·식별번호·다통화 결제. 백엔드 은행.java 와 같은 모델을 localStorage 로.
 // 개인정보 없이 번호계좌로만. 라이브 서버(AWS)에 백엔드를 올리면 같은 기능이 서버에서 돈다.
 import { useEffect, useState } from "react";
 import * as 뱅 from "@/lib/은행로컬";
@@ -12,55 +12,20 @@ const 원 = (n) => Number(n).toLocaleString("ko-KR");
 export default function 금융() {
   const [계좌, 계좌놓기] = useState(null);
   const [탭, 탭놓기] = useState("통장");
-  const [열림, 열림놓기] = useState(false);
   const [알림, 알림놓기] = useState("");
 
-  useEffect(() => { const a = 뱅.계좌불러(); if (a) { 계좌놓기(a); 열림놓기(true); } }, []);
+  // 연습용 통장은 가입 없이 바로 열린다. 비밀번호는 쓰지 않으므로 난수로 채운다.
+  function 새통장() { return 뱅.회원가입(crypto.randomUUID()).계좌; }
+  useEffect(() => { 계좌놓기(뱅.계좌불러() || 새통장()); }, []);
   function 반영(r, 말) { if (r.오류) return 알림놓기("✗ " + r.오류); 계좌놓기({ ...r.계좌 }); 진동(40); if (말) 알림놓기(말); }
+  function 다시() { if (!confirm("연습용 통장을 비우고 처음부터 다시 할까요?")) return; 뱅.해지(); 계좌놓기(새통장()); 알림놓기("새 통장으로 시작합니다"); }
 
-  function 가입() {
-    const pw = prompt("새 번호계좌의 비밀번호(8자 이상). 이름·개인정보는 받지 않습니다.");
-    if (pw == null) return; const r = 뱅.회원가입(pw);
-    if (r.오류) return 알림놓기("✗ " + r.오류);
-    계좌놓기(r.계좌); 열림놓기(true); 진동(60); 알림놓기("가입 완료 — 번호계좌 " + r.계좌.번호);
-  }
-  function 로그인() {
-    const pw = prompt("비밀번호"); if (pw == null) return;
-    if (!뱅.로그인확인(pw)) return 알림놓기("✗ 비밀번호가 틀립니다");
-    계좌놓기(뱅.계좌불러()); 열림놓기(true); 알림놓기("로그인");
-  }
-  function 잠그기() { 열림놓기(false); 알림놓기("잠금"); }
-  function 해지() { if (!confirm("이 번호계좌를 삭제할까요? 되돌릴 수 없습니다.")) return; 뱅.해지(); 계좌놓기(null); 열림놓기(false); }
-
-  if (!계좌 || !열림) {
-    return (
-      <div className={s.틀}>
-        <header className={s.머리}><h1>판정뱅크</h1><p>번호로만 여는 통장이에요. 이름 같은 개인정보는 받지 않습니다.</p></header>
-        <section className={s.인증}>
-          {!계좌 ? (
-            <>
-              <p className={s.안내}>번호계좌를 새로 만들거나, 이미 있으면 로그인하세요.</p>
-              <div className={s.줄}><button className={s.주버튼} onClick={가입}>회원가입</button><button className={s.버튼} onClick={로그인}>로그인</button></div>
-            </>
-          ) : (
-            <>
-              <p className={s.안내}>번호계좌 <b>{계좌.번호}</b> 가 있습니다. 로그인하세요.</p>
-              <div className={s.줄}><button className={s.주버튼} onClick={로그인}>로그인</button><button className={s.링크} onClick={해지}>계좌 삭제</button></div>
-            </>
-          )}
-        </section>
-        <p className={s.라이브}>지금은 브라우저에서 도는 데모입니다. 백엔드(Java)를 AWS에 올리면 같은 기능이 서버에서 돕니다.</p>
-        {알림 && <div className={s.알림}>{알림}</div>}
-      </div>
-    );
-  }
-
+  if (!계좌) return null;
   return (
     <div className={s.틀}>
-      <header className={s.머리}><h1>판정뱅크</h1></header>
+      <header className={s.머리}><h1>판정뱅크</h1><p>가입 없이 바로 써 보는 <b>연습용 통장</b>입니다. 진짜 돈이 아니고 이 브라우저에만 저장됩니다. 오른쪽 위 로그인과는 별개예요.</p></header>
       <div className={s.계좌줄}>
         <div><span className={s.라벨}>번호계좌</span><b className={s.번호}>{계좌.번호}</b></div>
-        <button className={s.링크} onClick={잠그기}>잠그기</button>
       </div>
       <div className={s.탭들}>
         {["통장", "결제", "식별"].map((t) => <button key={t} className={탭 === t ? s.탭on : s.탭} onClick={() => 탭놓기(t)}>{t}</button>)}
@@ -70,7 +35,7 @@ export default function 금융() {
       {탭 === "결제" && <결제 계좌={계좌} 반영={반영} />}
       {탭 === "식별" && <식별 />}
 
-      <button className={s.해지} onClick={해지}>번호계좌 삭제</button>
+      <button className={s.해지} onClick={다시}>처음부터 다시</button>
       {알림 && <div className={s.알림}>{알림}</div>}
     </div>
   );
@@ -91,7 +56,7 @@ function 통장({ 계좌, 반영 }) {
         <button className={s.입금} onClick={() => 반영(뱅.예금(통화, v), `예금 ${원(v)} ${통화}`)}>입금</button>
         <button className={s.출금} onClick={() => 반영(뱅.출금(통화, v), `출금 ${원(v)} ${통화}`)}>출금</button>
       </div>
-      <div className={s.빠른}>{[10000, 50000, 100000].map((n) => <button key={n} onClick={() => 금액놓기(String(n))}>+{원(n)}</button>)}</div>
+      <div className={s.빠른}>{[10000, 50000, 100000].map((n) => <button key={n} onClick={() => 금액놓기(String(v + n))}>+{원(n)}</button>)}</div>
       <내역 계좌={계좌} />
     </section>
   );

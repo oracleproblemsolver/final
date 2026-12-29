@@ -45,8 +45,8 @@ export default function 보안() {
         <p className={s.설명}>주열쇠를 통째로 두지 않고 <b>n조각</b>으로 나눠, <b>k조각</b>이 모여야만 복원됩니다. 조각 몇 개로는 아무 정보도 안 나와요.</p>
         <div className={s.줄}>
           <label>비밀<input value={비밀} onChange={(e) => 비밀Set(e.target.value)} /></label>
-          <label>k(필요)<input type="number" min={2} max={n} value={k} onChange={(e) => kSet(+e.target.value)} /></label>
-          <label>n(전체)<input type="number" min={k} max={8} value={n} onChange={(e) => nSet(+e.target.value)} /></label>
+          <label>k(필요)<input type="number" min={2} max={n} value={k} onChange={(e) => kSet(Math.min(n, Math.max(2, Math.floor(+e.target.value) || 2)))} /></label>
+          <label>n(전체)<input type="number" min={k} max={8} value={n} onChange={(e) => nSet(Math.min(8, Math.max(k, Math.floor(+e.target.value) || k)))} /></label>
         </div>
         <div className={s.조각들}>
           {조각.map((sh, i) => (

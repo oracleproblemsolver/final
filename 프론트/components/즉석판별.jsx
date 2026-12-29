@@ -1,6 +1,7 @@
 "use client";
 // 즉석 판별 — 파일 없이 값 하나와 범위를 넣으면 바로 참·거짓·미결. 슬라이더로 실시간.
 import { useState } from "react";
+import Link from "next/link";
 import { 기록추가 } from "@/lib/기록";
 import s from "./즉석판별.module.css";
 
@@ -15,6 +16,8 @@ export default function 즉석판별() {
   const [값, 값놓기] = useState(50);
   const [하한, 하한놓기] = useState(30);
   const [상한, 상한놓기] = useState(70);
+  const [담음, 담음놓기] = useState("");
+  const 식글 = `${하한} ≤ ${값} ≤ ${상한}`;
   const q = Number(값), l = Number(하한), u = Number(상한);
   const 판정 = 판정값(q, l, u);
   const 범위 = Math.max(u - l, 1);
@@ -46,7 +49,8 @@ export default function 즉석판별() {
         </div>
         <input className={s.슬라이더} type="range" min={l - 범위} max={u + 범위} step={범위 / 100} value={q} onChange={(e) => 값놓기(e.target.value)} />
 
-        <button className={s.저장} disabled={판정 === "기각"} onClick={() => 기록추가({ 종류: "즉석", 제목: `${l} ≤ ${q} ≤ ${u}`, 판정, 참: 판정 === "참" ? 1 : 0, 거짓: 판정 === "거짓" ? 1 : 0, 미결: 판정 === "미결" ? 1 : 0, 전체: 1 })}>이 판정 기록에 담기</button>
+        <button className={s.저장} disabled={판정 === "기각"} onClick={() => { 기록추가({ 종류: "즉석", 제목: `${l} ≤ ${q} ≤ ${u}`, 판정, 참: 판정 === "참" ? 1 : 0, 거짓: 판정 === "거짓" ? 1 : 0, 미결: 판정 === "미결" ? 1 : 0, 전체: 1 }); 담음놓기(식글); }}>{담음 === 식글 ? "기록에 담았습니다 ✓" : "이 판정 기록에 담기"}</button>
+        {담음 === 식글 && <p><Link href="/collection/">기록 보기</Link></p>}
       </div>
 
       <p className={s.도움}>범위 안이면 <b style={{ color: 색.참 }}>참</b>, 벗어나면 <b style={{ color: 색.거짓 }}>거짓</b>, 경계에 딱 걸치면 <b style={{ color: 색.미결 }}>미결</b>입니다.</p>

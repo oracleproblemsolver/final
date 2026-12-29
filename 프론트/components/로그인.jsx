@@ -18,7 +18,7 @@ export default function 로그인() {
   }, [열림]);
   async function 보냄(e) {
     e.preventDefault(); const f = new FormData(e.currentTarget), 새로 = e.nativeEvent.submitter?.value === "개설", 비번 = f.get("비번"), 폼 = e.currentTarget;
-    바쁨놓기(true); 말놓기("");
+    바쁨놓기(true); 말놓기("확인 중… 처음에는 몇 초 걸립니다.");
     const r = await 들어감(() => (새로 ? 뱅.개설(비번) : 뱅.로그인(f.get("번호").trim(), 비번)));
     바쁨놓기(false); 폼.reset(); 말놓기(됨(r) ? (새로 ? "계좌를 만들었습니다. 번호를 꼭 적어 두세요. 다시 알려 드릴 수 없습니다." : "") : r.말);
     if (됨(r) && !새로) 열림놓기(false);
