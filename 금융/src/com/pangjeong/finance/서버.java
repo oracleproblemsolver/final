@@ -16,7 +16,9 @@ public class 서버 {
 
     public static void main(String[] a) throws Exception {
         int port = (a.length > 0) ? Integer.parseInt(a[0]) : 8099;
-        HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);  // 프록시/VPN 뒤 — 루프백만
+        // 기본은 루프백(프록시/VPN 뒤). 컨테이너/AWS 배포 때는 판정틀_바인드=0.0.0.0 으로 공개.
+        String bind = System.getenv().getOrDefault("판정틀_바인드", "127.0.0.1");
+        HttpServer s = HttpServer.create(new InetSocketAddress(bind, port), 0);
         s.createContext("/api/개설", ex -> 인증(ex, 은.개설(제이슨.읽기(몸(ex)).get("비번"))));
         s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(m.get("계좌번호"), m.get("비번"))); });
         s.createContext("/api/나", ex -> { if(옵션(ex)) return; 계좌 c=은.보기(토큰(ex)); if(c==null){ 보냄(ex,401,제이슨.쓰기("성공","false","말","로그인 필요")); return; }
