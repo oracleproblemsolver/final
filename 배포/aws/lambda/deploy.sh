@@ -17,7 +17,8 @@ step java; javac -encoding UTF-8 -d $B/out 금융/src/com/pangjeong/finance/*.ja
 for t in 시험 수익시험 안전시험 직판시험; do (cd $B; env 판정틀_금고=$B/src/금융/금고/금고.js 판정틀_오라클=$B/p/oracle-verifier java -cp $B/out com.pangjeong.finance.$t | tail -1); done
 echo 'Main-Class: com.pangjeong.finance.서버' > $B/m.txt; "$JH/bin/jar" cfm $B/p/bank.jar $B/m.txt -C $B/out .
 "$JH/bin/jlink" --add-modules java.base,jdk.httpserver,jdk.crypto.ec --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output $B/p/jre
-cp 금융/금고/금고.js $B/p/vault.js; cp $L/index.mjs $L/sell.html $L/buy.html $B/p/
+cp 금융/금고/금고.js $B/p/vault.js; cp $L/index.mjs $L/buy.html $B/p/
+step front; (cd 프론트; export NEXT_TELEMETRY_DISABLED=1 PUPPETEER_SKIP_DOWNLOAD=1; npm ci --no-audit --no-fund >/tmp/npm.log 2>&1 && env 판정틀_오라클=$B/p/oracle-verifier npm run build >>/tmp/npm.log 2>&1 || { tail -20 /tmp/npm.log; exit 1; }); cp -r 프론트/out $B/p/web
 cd $B/p; chmod -R a+rX .; rm -f ../f.zip; zip -qry ../f.zip .; ls -lh ../f.zip | awk '{print "zip",$5}'
 step table
 aws dynamodb describe-table --table-name $N >/dev/null 2>&1 || aws dynamodb create-table --table-name $N --attribute-definitions AttributeName=pk,AttributeType=S --key-schema AttributeName=pk,KeyType=HASH --billing-mode PROVISIONED --provisioned-throughput ReadCapacityUnits=20,WriteCapacityUnits=20 >/dev/null

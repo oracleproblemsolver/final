@@ -8,7 +8,8 @@
 | `deploy.sh` | 빌드 · 시험 · 배포. CloudShell 에서 `bash deploy.sh` (커밋을 주면 그 커밋) |
 | `index.mjs` | Lambda 처리기. 월 사용량이 무료 한도에 가까우면 스스로 멈춤 |
 | `owner.sh` | 소유자 도구. `voucher <계좌> <통화> <금액>` 입금 전표 · `revenue` 수익 합계 · `sales` 직접 판매 매출 |
-| `sell.html` · `buy.html` | `/sell` 판매자 화면 · `/buy/<상품번호>` 구매 화면 |
+| `프론트/` 전체 | 정적으로 빌드해 같은 주소의 `/` 에 싣는다. 로그인은 모든 페이지 오른쪽 위 구석(`components/로그인.jsx`) |
+| `buy.html` | `/buy/<상품번호>` 구매 화면 |
 
 `owner.sh` 는 AWS 소유자 권한(IAM 서명)으로만 부를 수 있고, 공개 주소로는 닿지 않는다.
 

@@ -1,6 +1,7 @@
 // [디자인 패턴] 템플릿 메서드(Template Method) — 모든 페이지가 공유하는 골격(헤더·본문·푸터).
 //   패턴들/행동22_템플릿메서드.py 의 프론트판. 페이지는 본문(children)만 끼운다.
 import Link from "next/link";
+import 로그인 from "@/components/로그인";
 import "./globals.css";
 
 export const metadata = {
@@ -18,18 +19,19 @@ export default function RootLayout({ children }) {
             <Link href="/">소개</Link>
             <Link href="/data/">데이터 판별</Link>
             <Link href="/verifier/">판정기</Link>
-            <Link href="/finance/">판정뱅크</Link><Link href="/revenue/">수익 구조</Link>
+            <Link href="/finance/">판정뱅크</Link><Link href="/sell/">직접 판매</Link><Link href="/revenue/">수익 구조</Link>
             <Link href="/play/">미니게임</Link>
             <Link href="/docs/">문서</Link>
             <a href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a>
           </nav>
+          <로그인 />
         </header>
         <main className="wrap">{children}</main>
         <footer className="foot">
           <div className="sitemap">
             <div><b>판별 도구</b><Link href="/data/">데이터 판별</Link><Link href="/check/">즉석 판별</Link><Link href="/exchange/">환율 계산기</Link><Link href="/ref/">참조 범위</Link><Link href="/convert/">단위 변환</Link><Link href="/elements/">주기율표</Link><Link href="/bond/">결합 판정</Link></div>
             <div><b>백엔드 결과</b><Link href="/verifier/">판정기 결과</Link><Link href="/gamecheck/">게임 판정</Link><Link href="/security/">보안</Link></div>
-            <div><b>서비스</b><Link href="/finance/">판정뱅크</Link><Link href="/play/">미니게임</Link><Link href="/collection/">기록</Link></div>
+            <div><b>서비스</b><Link href="/finance/">판정뱅크</Link><Link href="/sell/">직접 판매</Link><Link href="/play/">미니게임</Link><Link href="/collection/">기록</Link></div>
             <div><b>알아보기</b><Link href="/how/">원리</Link><Link href="/problems/">밀레니엄 난제</Link><Link href="/patterns/">디자인 패턴 27</Link><Link href="/modules/">모듈</Link><Link href="/glossary/">용어집</Link><Link href="/faq/">FAQ</Link><Link href="/docs/">문서</Link></div>
           </div>
           <p className="dim">값이 기준 구간 안에 있으면 참, 벗어나면 거짓, 경계면 미결 · 정적 사이트(SSG) · <a href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a></p>

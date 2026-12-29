@@ -23,6 +23,7 @@ export const 나      = () => 호출("/나");
 export const 예금    = (전표) => 호출("/예금", { method: "POST", 몸: { 전표 } });   // 소유자가 발행한 1회용 전표
 export const 판매자등록 = (아이디, 연동키, 연동값) => 호출("/판매자등록", { method: "POST", 몸: { 아이디, 연동키, 연동값 } });
 export const 상품등록 = (이름, 가격) => 호출("/상품등록", { method: "POST", 몸: { 이름, 가격 } });
+export const 상품내림 = (상품번호) => 호출("/상품내림", { method: "POST", 몸: { 상품번호 } });
 export const 판매내역 = () => 호출("/판매내역");
 export const 출금    = (통화, 금액) => 호출("/출금", { method: "POST", 몸: { 통화, 금액 } });
 export const 현금결제 = (지불통화, 받는통화, 받는금액, 면제) => 호출("/현금결제", { method: "POST", 몸: { 지불통화, 받는통화, 받는금액, 면제: String(!!면제) } });

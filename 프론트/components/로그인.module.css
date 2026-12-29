@@ -1,0 +1,12 @@
+.칸 { position: relative; flex: none; margin-left: 18px; }
+.버튼 { font: inherit; font-size: 13.5px; font-weight: 700; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.버튼:hover { border-color: var(--brand); }
+.창 { position: absolute; right: 0; top: calc(100% + 10px); width: min(280px, calc(100vw - 32px)); padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.14); font-size: 14px; }
+.창 label { display: block; margin-bottom: 10px; font-weight: 600; }
+.창 input { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; }
+.주, .부 { display: block; width: 100%; margin-top: 8px; padding: 9px; font: inherit; font-weight: 700; text-align: center; border-radius: 8px; border: 1px solid #0f172a; background: #0f172a; color: #fff; cursor: pointer; }
+.부 { background: #fff; color: var(--ink); border-color: var(--line); }
+.주:disabled, .부:disabled { opacity: .5; }
+.번호 { margin: 0 0 6px; font-weight: 700; overflow-wrap: anywhere; }
+.말 { margin: 10px 0 0; color: #b91c1c; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .칸 { position: absolute; right: 16px; top: 10px; margin: 0; } }
