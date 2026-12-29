@@ -54,9 +54,19 @@ public class 직판 {
         if (s == null) return new 답(null, null, "없는 상품");
         if (!폰.matches("01\\d{8,9}")) return new 답(null, null, "휴대폰 번호를 확인");
         if (뿌리 == null || 주문들.values().stream().filter(o -> o.상태.equals("대기") && o.상품.equals(p.번호)).count() >= 대기한도) return new 답(null, null, "지금은 주문을 받을 수 없음");
-        String 번호 = "o-" + 난수(16); 답 r = 요청기.요청(s.아이디, p.이름, p.가격, 폰, 번호, 뿌리);
+        return 만들기(s, p.번호, p.이름, p.가격, 폰, 뿌리, 이제);
+    }
+    /** 크레딧 · 요금제 주문 — 운영자의 판매자 계정으로 받는다. */
+    public synchronized 답 운영주문(String 운영계좌, String 이름, long 가격, String 전화, String 뿌리, long 이제) {
+        주문들.values().removeIf(o -> o.상태.equals("대기") && 이제 - o.때 >= 대기수명);
+        판매자 s = 판매자들.get(운영계좌); String 폰 = 전화 == null ? "" : 전화.replace("-", "").trim();
+        if (s == null || 뿌리 == null) return new 답(null, null, "아직 결제를 받을 수 없음"); if (!폰.matches("01\\d{8,9}")) return new 답(null, null, "휴대폰 번호를 확인");
+        return 만들기(s, "구독", 이름, 가격, 폰, 뿌리, 이제);
+    }
+    private 답 만들기(판매자 s, String 상품번호, String 이름, long 가격, String 폰, String 뿌리, long 이제) {
+        String 번호 = "o-" + 난수(16); 답 r = 요청기.요청(s.아이디, 이름, 가격, 폰, 번호, 뿌리);
         if (r.까닭 != null) return r;
-        주문들.put(번호, new 주문(번호, p.번호, p.계좌, p.이름, p.가격, r.번호, "대기", 이제)); 저장();
+        주문들.put(번호, new 주문(번호, 상품번호, s.계좌, 이름, 가격, r.번호, "대기", 이제)); 저장();
         return new 답(번호, r.주소, null);
     }
     /** 통보 — 페이앱이 서버로 보낸 결과. 판매자의 키·값 지문, 결제번호, 금액이 모두 맞아야 받아들인다. */

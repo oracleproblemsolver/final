@@ -19,7 +19,7 @@ public class 저장소 {
 
     static String esc(String s){ return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;"); }
     static String unesc(String s){ return s.replace("&quot;","\"").replace("&gt;",">").replace("&lt;","<").replace("&amp;","&"); }
-    static String attr(String xml, String name){ Matcher m=Pattern.compile(name+"=\"([^\"]*)\"").matcher(xml); return m.find()?unesc(m.group(1)):""; }
+    static String attr(String xml, String name){ Matcher m=Pattern.compile("(?<![^\\s<])"+Pattern.quote(name)+"=\"([^\"]*)\"").matcher(xml); return m.find()?unesc(m.group(1)):""; }
 
     public synchronized void 저장(Map<String,회원> 회원들, Map<String,계좌> 계좌들, Map<String,은행.세션> 세션들) {
         StringBuilder b = new StringBuilder();

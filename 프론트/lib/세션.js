@@ -11,4 +11,4 @@ export async function 들어감(일) {
   if (됨(r)) { 뱅.토큰설정(r.토큰); 저장(번호키, r.계좌번호); 바꿈(); }
   return r;
 }
-export function 나감() { 뱅.로그아웃(); 저장(번호키, null); 바꿈(); }
+export function 나감() { if (뱅.토큰()) 뱅.서버로그아웃().catch(() => {}); 뱅.로그아웃(); 저장(번호키, null); 바꿈(); }

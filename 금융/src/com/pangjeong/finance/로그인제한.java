@@ -32,11 +32,12 @@ public class 로그인제한 {
     private static boolean 빔(String s) { return s == null || s.isBlank(); }
     private static String 계좌열쇠(String 번호) { return 은행.sha256(("계좌:" + 번호).getBytes()); }
     /** IPv6 는 한 집이 /64 를 통째로 쓰므로 앞 8바이트만 본다. */
-    private static String 주소열쇠(String 주소) {
+    private static String 주소열쇠(String 주소) { return 주소열쇠("주소:", 주소); }
+    static String 주소열쇠(String 앞, String 주소) {
         String 묶음 = 주소;
         if (주소.matches("[0-9a-fA-F:.]*:[0-9a-fA-F:.]*"))
             try { byte[] b = InetAddress.getByName(주소).getAddress(); if (b.length == 16) 묶음 = Arrays.toString(Arrays.copyOf(b, 8)); } catch (IOException e) { /* 원문 그대로 */ }
-        return 은행.sha256(("주소:" + 묶음).getBytes());
+        return 은행.sha256((앞 + 묶음).getBytes());
     }
     private void 저장() {
         StringBuilder b = new StringBuilder("<로그인제한>\n");

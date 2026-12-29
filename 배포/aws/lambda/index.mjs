@@ -5,10 +5,12 @@ import http from 'node:http';
 import { normalize } from 'node:path';
 import net from 'node:net';
 import zlib from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { Worker } from 'node:worker_threads';
 import { createRequire } from 'node:module';
 const { DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand } = await import(process.env.DDB_MODULE || '@aws-sdk/client-dynamodb');
 const db = new DynamoDBClient({}), T = process.env.TABLE, ROOT = process.env.APP_ROOT || '/var/task', W = process.env.WORK || '/tmp/bank';
-const PORT = 8099, DATA = W + '/금융/data', FILES = ['장부.xml', '수익.xml', '로그인제한.xml', '예금전표.xml', '직판.xml'], VAULT = W + '/vault';
+const PORT = 8099, DATA = W + '/금융/data', FILES = ['장부.xml', '수익.xml', '로그인제한.xml', '예금전표.xml', '직판.xml', '구독.xml', '횟수제한.xml'], VAULT = W + '/vault';
 const MAX_GBS = 300000, MAX_REQ = 800000, GB = (+process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE || 1024) / 1024;
 let child = null, ver = -1, saved = '', vaultReady = false, pend = { n: 0, ms: 0 }, lastFlush = 0;
 
@@ -37,7 +39,7 @@ async function stop() {
 }
 const java = (args, out) => spawn(ROOT + '/jre/bin/java', ['-Xmx96m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-Dsun.jnu.encoding=UTF-8', ...args],
     { cwd: W, stdio: ['ignore', out, 'inherit'], env: { PATH: process.env.PATH, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH || '', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8',
-      '판정틀_바인드': '127.0.0.1', '판정틀_금고': VAULT + '/vault.js', '판정틀_오라클': ROOT + '/oracle-verifier' } });
+      '판정틀_바인드': '127.0.0.1', '판정틀_금고': VAULT + '/vault.js', '판정틀_오라클': ROOT + '/oracle-verifier', ...(process.env.OPERATOR && { '판정틀_운영계좌': process.env.OPERATOR }) } });
 async function start() {
   const c = java(['-jar', ROOT + '/bank.jar', String(PORT)], 'ignore');
   child = c; c.once('exit', () => { if (child === c) { child = null; ver = -1; } });
@@ -88,13 +90,46 @@ async function meter(ms) {
     }
   } catch (e) { pend.n += p.n; pend.ms += p.ms; console.error('meter', e.name); }
 }
+// Uploaded files are judged in a separate thread with a time and memory limit, then dropped; only the fingerprint and counts are signed.
+const MAX_FILE = 4 * 1024 * 1024;
+const judge = job => new Promise((ok, no) => {
+  const w = new Worker(ROOT + '/lib/worker.js', { workerData: job, resourceLimits: { maxOldGenerationSizeMb: 384 } }), t = setTimeout(() => end({ 오류: '계산이 너무 오래 걸립니다. 줄 수를 줄여 주세요.' }), +process.env.JUDGE_MS || 8000);
+  const end = r => { clearTimeout(t); w.terminate(); ok(r); };
+  w.once('message', end); w.once('error', () => end({ 오류: '파일을 처리할 수 없습니다.' }));
+});
+async function verify(ev, body) {
+  const auth = ev.headers?.authorization, ip = ev.requestContext?.http?.sourceIp; let q; try { q = JSON.parse(body); } catch { return err(400, '요청을 읽을 수 없음'); }
+  await sync(); const me = await call('GET', encodeURI('/api/내구독'), auth, '', ip); if (me.statusCode !== 200) return err(401, '로그인 필요');
+  const bytes = Buffer.from(String(q.자료 || ''), 'base64'), 한도 = Math.min(MAX_FILE, JSON.parse(me.body).한도.파일MB * 1048576);
+  if (!bytes.length || bytes.length > 한도) return err(413, `서버 검증은 파일 하나에 ${한도 / 1048576}MB 까지입니다.`);
+  const r = await judge({ 키: String(q.키), 매개: q.매개 == null ? undefined : String(q.매개), 이름: String(q.이름 || ''), bytes: new Uint8Array(bytes) }); if (r.오류) return err(400, r.오류);
+  const 지문 = createHash('sha256').update(bytes).digest('hex'), 요약 = [q.키, q.매개, r.줄수 + '줄', ...Object.entries(r.셈).map(([k, n]) => k + n), ...(r.실패 ? ['계산 못 함' + r.실패] : [])].filter(Boolean).join(' · ').slice(0, 300);
+  const c = await post('/api/확인서발급', auth, JSON.stringify({ 지문, 요약, 줄수: r.줄수 }), ip); if (c.statusCode !== 200) return c;
+  const { 때, 서명 } = JSON.parse(c.body); return { statusCode: 200, headers: { ...J, 'Cache-Control': 'no-store' }, body: JSON.stringify({ 성공: true, 지문, 요약, 때, 서명, 셈: r.셈, 합계: r.요약 }) };
+}
+async function post(path, auth, body, ip, host, method = 'POST') {
+  for (let i = 0; i < 4; i++) {
+    await sync();
+    let r; try { r = await call(method, encodeURI(path), auth, body, ip, host); } catch (e) { await stop(); throw e; }
+    if (await commit()) return { statusCode: r.statusCode, headers: { ...Object.fromEntries(Object.entries(r.headers).filter(([k]) => /^(content-type|access-control-)/.test(k))), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': HSTS }, body: r.body };
+  }
+  return err(503, '잠시 뒤 다시 시도');
+}
+const HSTS = 'max-age=31536000';
 const J = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' };
 const err = (c, m) => ({ statusCode: c, headers: J, body: JSON.stringify({ 성공: 'false', 말: m }) });
 // The static front end (프론트/out) ships inside the package and never starts Java.
 const WEB = ROOT + '/web', TYPE = { html: 'text/html', css: 'text/css', js: 'text/javascript', txt: 'text/plain', json: 'application/json', svg: 'image/svg+xml' };
+// Only our own scripts run: each inline script in the page is allowed by its hash, nothing else.
+const policy = new Map();
+function csp(p, raw) {
+  if (!policy.has(p)) policy.set(p, "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'" + [...new Set([...raw.toString('utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => ` 'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`))].join('')
+    + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  return policy.get(p);
+}
 function file(ev, p, cache, statusCode = 200) {
   const raw = fs.readFileSync(p), zip = raw.length > 1024 && /\bgzip\b/.test(ev.headers?.['accept-encoding'] || '');
-  return { statusCode, headers: { 'Content-Type': (TYPE[p.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', ...(zip && { 'Content-Encoding': 'gzip' }) }, isBase64Encoded: true, body: (zip ? zlib.gzipSync(raw) : raw).toString('base64') };
+  return { statusCode, headers: { 'Content-Type': (TYPE[p.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': HSTS, 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()', ...(p.endsWith('.html') && { 'Content-Security-Policy': csp(p, raw) }), ...(zip && { 'Content-Encoding': 'gzip' }) }, isBase64Encoded: true, body: (zip ? zlib.gzipSync(raw) : raw).toString('base64') };
 }
 function site(ev, path) {
   const p = normalize(WEB + path), is = f => fs.statSync(f, { throwIfNoEntry: false })?.isFile();
@@ -111,19 +146,17 @@ async function route(ev) {
   const get = method === 'GET' || method === 'HEAD';
   if (get && /^\/buy\/(p-[0-9a-f]{16}|done)$/.test(path)) return file(ev, ROOT + '/buy.html', 'no-store');
   if (get && path === '/pay') return { statusCode: 302, headers: { Location: '/sell/' }, body: '' };
+  if (get && /^\/check\/?$/.test(path)) return { statusCode: 302, headers: { Location: '/strategy/' }, body: '' };
   if (get && !path.startsWith('/api')) return site(ev, path);
   if (path === '/hook/payapp') { if (method !== 'POST') return err(405, 'POST'); path = '/api/페이앱통보'; }
-  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역)$/.test(path))
+  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|확인서확인|서버검증)$/.test(path))
     return path === '/api' || path === '/api/' ? { statusCode: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '판정뱅크 백엔드 가동 중. /api/환율 · /api/무결성 등으로 호출하세요.\n' } : err(404, '없는 주소');
   if (method === 'OPTIONS') return { statusCode: 204, headers: { ...J, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' }, body: '' };
   const body = ev.isBase64Encoded ? Buffer.from(ev.body || '', 'base64').toString('utf8') : ev.body || '';
+  if (path === '/api/서버검증') return method === 'POST' ? verify(ev, body) : err(405, 'POST');
   if (body.length > 16384) return err(413, '요청이 너무 큼');
-  for (let i = 0; i < 4; i++) {
-    await sync();
-    let r; try { r = await call(method, encodeURI(path), ev.headers?.authorization, body, ev.requestContext?.http?.sourceIp, ev.requestContext?.domainName); } catch (e) { await stop(); throw e; }
-    if (await commit()) return { statusCode: r.statusCode, headers: Object.fromEntries(Object.entries(r.headers).filter(([k]) => /^(content-type|access-control-)/.test(k))), body: r.body };
-  }
-  return err(503, '잠시 뒤 다시 시도');
+  if (method !== 'POST' && !/^\/api\/(나|환율|무결성|판매내역|내구독)$/.test(path)) return err(405, 'POST');
+  return post(path, ev.headers?.authorization, body, ev.requestContext?.http?.sourceIp, ev.requestContext?.domainName, method);
 }
 // Owner tools: only a direct IAM-signed invoke has no requestContext; the public URL always adds one.
 async function owner({ cmd, args = [] }) {

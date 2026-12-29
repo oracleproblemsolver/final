@@ -29,11 +29,12 @@ public class 은행 {
     final SecureRandom 난수 = new SecureRandom();
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
-    final 로그인제한 제한; final 예금전표 전표; public final 직판 직판;
+    final 로그인제한 제한; final 예금전표 전표; public final 직판 직판; public final 구독장부 구독; final 횟수제한 횟수;
+    static final int 세션한도 = 5, 개설한도 = 5, 주문한도 = 20, 확인한도 = 60, 계좌한도 = 1200;
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 구독 = new 구독장부(s.폴더()); 횟수 = new 횟수제한(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -74,6 +75,33 @@ public class 은행 {
         return new 결과(true,"개설됨", Map.of("계좌번호",번호,"토큰",토큰,"장부루트",장부루트()));
     }
 
+    /** 웹 개설 — 한 주소에서 한 시간에 몇 개, 전체 몇 개까지만. 장부가 넘쳐 서비스가 멈추는 것을 막는다. */
+    public 결과 개설(String 비밀번호, String 주소) {
+        if (비밀번호==null || 비밀번호.length()<8 || 비밀번호.length()>200) return new 결과(false,"비밀번호는 8자 이상 200자 이하");
+        if (계좌들.size()>=계좌한도) return new 결과(false,"지금은 새 계좌를 만들 수 없음");
+        if (!횟수.세기("개설",주소,개설한도,System.currentTimeMillis())) return new 결과(false,"한 시간 뒤 다시 — 계좌를 너무 많이 만듦");
+        return 개설(비밀번호);
+    }
+    public 결과 로그아웃(String 토큰){ boolean ok = 토큰!=null && 세션들.remove(sha256(토큰.getBytes()))!=null; if(ok) 저장소.저장(회원들,계좌들,세션들); return new 결과(ok, ok?"로그아웃":"이미 로그아웃됨"); }
+
+    // ── 구독 : 월 한도 · 크레딧 (웹/구독.py). 돈은 운영자의 페이앱 판매자 계정으로만 받는다 ──
+    public String 내구독(String 토큰){ String a=누구(토큰); return a==null? null : 구독.보기(a); }
+    public 결과 실행(String 토큰, long 줄수, String 이름){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 말=구독.실행(a,줄수,이름); return new 결과(말==null, 말==null?"실행":말); }
+    public 결과 구독주문(String 토큰, String 종류, String 대상, String 전화, String 뿌리){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요");
+        Object[] v=구독장부.값매김(종류,대상); if(v==null) return new 결과(false,"모르는 상품"); long 금액=(Long)v[0];
+        if(!구독.실제()){ String 번호="PJ-"+새토큰().substring(0,22); 구독.주문(번호,a,종류,대상,금액); return new 결과(true,"주문됨",Map.of("주문번호",번호,"금액",금액)); }
+        직판.답 r=직판.운영주문(구독.운영계좌,(String)v[1],금액,전화,뿌리,System.currentTimeMillis()); if(r.까닭()!=null) return new 결과(false,r.까닭());
+        구독.주문(r.번호(),a,종류,대상,금액); return new 결과(true,"주문됨",Map.of("주문번호",r.번호(),"금액",금액,"결제주소",r.주소())); }
+    public 결과 구독승인(String 토큰, String 번호, long 금액){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 말=구독.모의승인(a,번호,금액); return new 결과(말==null, 말==null?"지급됨":말); }
+    public 결과 구독해지(String 토큰, boolean 취소){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 말=구독.해지(a,취소); return new 결과(말==null, 말==null?(취소?"해지를 취소했습니다.":"해지했습니다. 남은 기간은 그대로 씁니다."):말); }
+    public boolean 페이앱통보(String 글){ boolean ok=직판.통보(글); if(ok){ 직판.주문 o=직판.주문보기(직판.풀기(글).get("var1")); if(o!=null) { 구독.반영(o.번호(),o.상태()); if(!o.상품().equals("구독")) 구독.판매반영(o.번호(),o.계좌(),o.가격(),o.상태()); } } return ok; }
+
+    // ── 확인서 : 서버가 직접 계산한 결과에 금고 주열쇠로 서명한다. 파일은 남기지 않고 지문과 셈만 ──
+    private static String 확인글(String 지문, String 요약, String 때){ return "확인서|"+지문+"|"+요약+"|"+때; }
+    public 결과 확인서(String 토큰, String 지문, String 요약, long 줄수){ if(지문==null || !지문.matches("[0-9a-f]{64}") || 요약==null || 요약.length()>300) return new 결과(false,"확인서 오류");
+        결과 r=실행(토큰,줄수,"서버 검증"); if(!r.성공) return r; String 때=String.valueOf(System.currentTimeMillis()), 서=서명(확인글(지문,요약,때)); return 서.matches("[0-9a-f]{64}")? new 결과(true,"확인서",Map.of("때",때,"서명",서)) : new 결과(false,"지금은 서명할 수 없음"); }
+    public boolean 확인서맞나(String 지문, String 요약, String 때, String 서명){ if(지문==null||요약==null||때==null||서명==null || 요약.length()>300 || !지문.matches("[0-9a-f]{64}") || !때.matches("\\d{1,15}") || !서명.matches("[0-9a-f]{64}")) return false; return MessageDigest.isEqual(서명.getBytes(), 서명(확인글(지문,요약,때)).getBytes()); }
+
     public 결과 로그인(String 계좌번호, String 비밀번호) {
         회원 u=회원들.get(계좌번호);
         boolean ok = (u!=null) && 비번.맞음(비밀번호, u.비번해시);
@@ -96,10 +124,12 @@ public class 은행 {
     public 결과 상품등록(String 토큰, String 이름, long 가격) { String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 직판.상품 p=직판.올림(a,이름,가격); return p==null? new 결과(false,"판매자 등록 · 상품 이름 · 가격("+직판.최소+"~"+직판.최대+"원)을 확인") : new 결과(true,"상품을 올림",Map.of("상품번호",p.번호())); }
     public 결과 상품내림(String 토큰, String 번호) { String a=누구(토큰); boolean ok=a!=null && 직판.내림(a,번호); return new 결과(ok, ok?"상품을 내림":"내릴 수 없는 상품"); }
     public 결과 상품보기(String 번호) { 직판.상품 p=직판.보기(번호); return p==null? new 결과(false,"없는 상품") : new 결과(true,"상품",Map.of("이름",p.이름(),"가격",p.가격())); }
-    public 결과 주문(String 상품번호, String 전화, String 뿌리) { 직판.답 r=직판.주문하기(상품번호,전화,뿌리,System.currentTimeMillis()); return r.까닭()!=null? new 결과(false,r.까닭()) : new 결과(true,"주문됨",Map.of("주문번호",r.번호(),"결제주소",r.주소())); }
+    public 결과 주문(String 상품번호, String 전화, String 뿌리) { 직판.상품 p=직판.보기(상품번호); if(p!=null && !구독.팔수있나(p.계좌(),p.가격())) return new 결과(false,"판매자가 지금 주문을 받을 수 없음"); 직판.답 r=직판.주문하기(상품번호,전화,뿌리,System.currentTimeMillis()); return r.까닭()!=null? new 결과(false,r.까닭()) : new 결과(true,"주문됨",Map.of("주문번호",r.번호(),"결제주소",r.주소())); }
     public 결과 주문상태(String 번호) { 직판.주문 o=직판.주문보기(번호); return o==null? new 결과(false,"없는 주문") : new 결과(true,o.상태()); }
     public String 판매내역(String 토큰) { String a=누구(토큰); return a==null? null : 직판.내역(a); }
-    String 발급(String 번호){ String t=새토큰(); 세션들.put(sha256(t.getBytes()), new 세션(번호)); return t; }
+    String 발급(String 번호){ long 이제=System.currentTimeMillis(); 세션들.values().removeIf(s->이제-s.발급>수명 || 이제-s.마지막>유휴);
+        var 내=세션들.entrySet().stream().filter(e->e.getValue().계좌번호.equals(번호)).sorted(Comparator.comparingLong(e->e.getValue().마지막)).map(Map.Entry::getKey).toList(); for(int i=0;i<=내.size()-세션한도;i++) 세션들.remove(내.get(i));
+        String t=새토큰(); 세션들.put(sha256(t.getBytes()), new 세션(번호)); return t; }
 
     public String 누구(String 토큰){ if(토큰==null) return null; 세션 s=세션들.get(sha256(토큰.getBytes())); if(s==null) return null;
         long 이제=System.currentTimeMillis(); if(이제-s.발급>수명 || 이제-s.마지막>유휴){ 세션들.remove(sha256(토큰.getBytes())); return null; } s.마지막=이제; return s.계좌번호; }

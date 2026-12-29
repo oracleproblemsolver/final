@@ -26,3 +26,7 @@
 .그림 { width: 100%; height: auto; display: block; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
 .막대 { display: grid; grid-template-columns: 74px 1fr 48px; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; } .막대 i { display: block; height: 9px; background: #e2e8f0; border-radius: 9px; overflow: hidden; } .막대 i > i { background: #4f46e5; } .막대 span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .바로 { display: flex; flex-wrap: wrap; gap: 8px; } .바로 a { background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 8px 15px; font-size: 14px; } .바로 a:hover { border-color: #4f46e5; }
+.올림 { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; } .올림 > label { flex: 1 1 260px; } .낮음 { padding: 12px 14px; border-width: 1.5px; gap: 0; } .낮음 b { font-size: 15px; } .낮음 small { font-size: 12.5px; }
+.연산 { min-width: 120px; font-size: 16px; padding: 10px 20px; } .버튼:disabled { opacity: .45; cursor: default; }
+.고르기 { margin: 0 0 12px; max-width: 320px; }
+.코드 { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 14px 16px; overflow: auto; max-height: 460px; font-size: 13px; line-height: 1.55; font-family: ui-monospace, "D2Coding", monospace; margin: 10px 0; }

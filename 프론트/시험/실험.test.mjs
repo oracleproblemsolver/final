@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { 일괄 } from "../lib/일괄.js";
+import { 실험들, 셈틀 } from "../lib/실험.js";
+import { 파일읽기 } from "../lib/파일읽기.js";
+const 돌 = async (k, s) => 일괄.돌리기("실험", await 파일읽기.읽기(new TextEncoder().encode(s), "a.csv"), k), 칸 = (r, n) => r.행.map((x) => x[r.머리.indexOf(n)]), 가까움 = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
+test("모든 실험의 예시가 계산되고 경향을 볼 값이 있다", async () => { for (const x of 실험들) { const r = await 돌(x.slug, x.예시); assert.equal(r.실패, 0, x.slug); assert.equal(r.경향열, x.경향, x.slug); assert.ok((r.궤적 ? Object.values(r.궤적)[0].length : r.행.length) >= 8, x.slug); } });
+test("미분: 3·2² 의 나머지 = 3ab+b²", async () => { const r = await 돌("derivative", "n,a,b\n3,2,1\n3,2,0.5"); 가까움(칸(r, "나머지")[0], 7); 가까움(칸(r, "나머지")[1], 3.25); assert.deepEqual(칸(r, "판정"), ["참", "참"]); });
+test("오일러 교대: η(1)=ln 2, η(2)=π²/12", () => { 가까움(셈틀.η(1), Math.LN2, 1e-14); 가까움(셈틀.η(2), Math.PI ** 2 / 12, 1e-14); });
+test("극: 회전행렬·위삼각·중근", () => { const p = 셈틀.극들([[0, -0.5], [0.5, 0]]); 가까움(p[0].크기, 0.5, 1e-9); 가까움(Math.abs(p[0].허), 0.5, 1e-9); 가까움(셈틀.극들([[2, 5], [0, -3]])[0].실, -3, 1e-9); });
+test("헤시안: 고윳값 부호", () => { const λ = 셈틀.고유([[1, 2], [2, 1]]); 가까움(λ[0], 3); 가까움(λ[1], -1); });
+test("스핀: 2차원 비압축은 0, 3차원 늘림은 양수", async () => { const r = await 돌("spin", 실험들.find((x) => x.slug === "spin").예시); 가까움(칸(r, "늘림 ω·S·ω")[0], 0); assert.ok(칸(r, "늘림 ω·S·ω")[2] > 0); });
+test("순서창: 중복과 64칸 밖", async () => { const r = await 돌("sequence", 실험들.find((x) => x.slug === "sequence").예시); assert.deepEqual(칸(r, "뜻"), ["새것", "새것", "새것", "새것", "새것", "중복", "새것", "새것", "오래됨", "새것", "중복", "새것"]); });
+test("암달: 직렬몫 10% 를 되찾는다", async () => { const r = await 돌("amdahl", "코어,시간\n1,100\n2,55\n4,32.5"); assert.match(r.말[0], /직렬몫 10\.00%/); });
+test("잘못된 입력은 오류", async () => { await assert.rejects(돌("hessian", "1,2\n3,4")); await assert.rejects(돌("poles", "1,2\n3,a")); await assert.rejects(돌("order", "h,오차\n1,0")); await assert.rejects(돌("없음", "a\n1")); });

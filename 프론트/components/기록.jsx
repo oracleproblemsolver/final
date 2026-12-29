@@ -17,7 +17,7 @@ export default function 기록() {
     <div className={s.틀}>
       <header className={s.머리}>
         <h1>기록</h1>
-        <p>데이터 판별·즉석 판별·게임 활동이 여기 쌓입니다. (이 브라우저에만 저장)</p>
+        <p>파일 검증·정상 범위 판정·게임 활동이 여기 쌓입니다. (이 브라우저에만 저장)</p>
       </header>
 
       <div className={s.칸들}>
@@ -43,7 +43,7 @@ export default function 기록() {
       <div className={s.목록틀}>
         <div className={s.목록머리}><h2>최근 기록</h2>{목록.length > 0 && <button className={s.비우기} onClick={비우기}>기록 비우기</button>}</div>
         {목록.length === 0 ? (
-          <p className={s.빈}>아직 기록이 없어요. 데이터 판별이나 즉석 판별을 해보세요.</p>
+          <p className={s.빈}>아직 기록이 없어요. 파일 검증을 해보세요.</p>
         ) : (
           <ul className={s.목록}>
             {목록.slice(0, 50).map((r, i) => (

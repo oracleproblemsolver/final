@@ -31,3 +31,11 @@ export const 크레딧결제 = (받는통화, 받는금액) => 호출("/크레�
 export const 상환    = (금액CHF) => 호출("/상환", { method: "POST", 몸: { 금액CHF } });
 export const 환율조회 = () => 호출("/환율", { 인증: false });
 export const 무결성조회 = () => 호출("/무결성", { 인증: false });
+export const 서버로그아웃 = () => 호출("/로그아웃", { method: "POST", 몸: {} });
+export const 내구독  = () => 호출("/내구독");
+export const 실행    = (줄수, 이름) => 호출("/실행", { method: "POST", 몸: { 줄수, 이름 } });
+export const 구독주문 = (종류, 대상, 휴대폰) => 호출("/구독주문", { method: "POST", 몸: { 종류, 대상, 휴대폰 } });
+export const 구독승인 = (주문번호, 금액) => 호출("/구독승인", { method: "POST", 몸: { 주문번호, 금액 } });
+export const 구독해지 = (취소) => 호출("/구독해지", { method: "POST", 몸: { 취소: String(!!취소) } });
+export const 서버검증 = (키, 매개, 이름, 자료) => 호출("/서버검증", { method: "POST", 몸: { 키, 매개, 이름, 자료 } });
+export const 확인서확인 = (지문, 요약, 때, 서명) => 호출("/확인서확인", { method: "POST", 몸: { 지문, 요약, 때, 서명 }, 인증: false });

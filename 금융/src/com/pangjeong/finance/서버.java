@@ -19,7 +19,7 @@ public class 서버 {
         // 기본은 루프백(프록시/VPN 뒤). 컨테이너/AWS 배포 때는 판정틀_바인드=0.0.0.0 으로 공개.
         String bind = System.getenv().getOrDefault("판정틀_바인드", "127.0.0.1");
         HttpServer s = HttpServer.create(new InetSocketAddress(bind, port), 0);
-        s.createContext("/api/개설", ex -> 인증(ex, 은.개설(제이슨.읽기(몸(ex)).get("비번"))));
+        s.createContext("/api/개설", ex -> 인증(ex, 은.개설(제이슨.읽기(몸(ex)).get("비번"), 주소(ex))));
         s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(m.get("계좌번호"), m.get("비번"), ex.getRequestHeaders().getFirst("X-Real-IP"))); });
         s.createContext("/api/나", ex -> { if(옵션(ex)) return; 계좌 c=은.보기(토큰(ex)); if(c==null){ 보냄(ex,401,제이슨.쓰기("성공","false","말","로그인 필요")); return; }
             StringBuilder 잔=new StringBuilder("{"); boolean f=true; for(var e:c.잔액.entrySet()){ if(!f) 잔.append(","); 잔.append("\"").append(e.getKey()).append("\":").append(e.getValue()); f=false; } 잔.append("}");
@@ -29,10 +29,18 @@ public class 서버 {
         s.createContext("/api/상품등록", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.상품등록(토큰(ex), m.get("이름"), 롱(m,"가격"))); });
         s.createContext("/api/상품내림", ex -> 처리(ex, b -> 은.상품내림(토큰(ex), 제이슨.읽기(몸(ex)).get("상품번호"))));
         s.createContext("/api/상품보기", ex -> 인증(ex, 은.상품보기(제이슨.읽기(몸(ex)).get("상품번호"))));
-        s.createContext("/api/주문", ex -> { var m=제이슨.읽기(몸(ex)); String h=ex.getRequestHeaders().getFirst("X-Public-Host"); 인증(ex, 은.주문(m.get("상품번호"), m.get("휴대폰"), h!=null && h.matches("[a-z0-9.-]{4,200}")? "https://"+h : null)); });
+        s.createContext("/api/로그아웃", ex -> 처리(ex, b -> 은.로그아웃(토큰(ex))));
+        s.createContext("/api/내구독", ex -> { if(옵션(ex)) return; String r=은.내구독(토큰(ex)); 보냄(ex, r==null?401:200, r==null?제이슨.쓰기("성공","false","말","로그인 필요"):r); });
+        s.createContext("/api/실행", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.실행(토큰(ex), 롱(m,"줄수"), m.get("이름")); }));
+        s.createContext("/api/구독주문", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, !은.횟수.세기("주문",주소(ex),은행.주문한도,System.currentTimeMillis())? new 은행.결과(false,"주문이 너무 많음 — 한 시간 뒤 다시") : 은.구독주문(토큰(ex), m.get("종류"), m.get("대상"), m.get("휴대폰"), 뿌리(ex))); });
+        s.createContext("/api/구독승인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.구독승인(토큰(ex), m.get("주문번호"), 롱(m,"금액")); }));
+        s.createContext("/api/구독해지", ex -> 처리(ex, b -> 은.구독해지(토큰(ex), "true".equals(제이슨.읽기(몸(ex)).get("취소")))));
+        s.createContext("/api/확인서발급", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.확인서(토큰(ex), m.get("지문"), m.get("요약"), 롱(m,"줄수"))); });   // 바깥에서는 못 부른다 (index.mjs 가 서버 계산 뒤에만)
+        s.createContext("/api/확인서확인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); if(!은.횟수.세기("확인",주소(ex),은행.확인한도,System.currentTimeMillis())) return new 은행.결과(false,"확인이 너무 많음 — 한 시간 뒤 다시"); boolean ok=은.확인서맞나(m.get("지문"),m.get("요약"),m.get("때"),m.get("서명")); return new 은행.결과(ok, ok?"이 서버가 발급한 확인서가 맞습니다.":"맞지 않는 확인서입니다."); }));
+        s.createContext("/api/주문", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, !은.횟수.세기("주문",주소(ex),은행.주문한도,System.currentTimeMillis())? new 은행.결과(false,"주문이 너무 많음 — 한 시간 뒤 다시") : 은.주문(m.get("상품번호"), m.get("휴대폰"), 뿌리(ex))); });
         s.createContext("/api/주문상태", ex -> 처리(ex, b -> 은.주문상태(제이슨.읽기(몸(ex)).get("주문번호"))));
         s.createContext("/api/판매내역", ex -> { if(옵션(ex)) return; String r=은.판매내역(토큰(ex)); 보냄(ex, r==null?401:200, r==null?제이슨.쓰기("성공","false","말","로그인 필요"):r); });
-        s.createContext("/api/페이앱통보", ex -> { boolean ok=은.직판.통보(몸(ex)); 보냄(ex, ok?200:400, ok?"SUCCESS":"FAIL"); });
+        s.createContext("/api/페이앱통보", ex -> { boolean ok=은.페이앱통보(몸(ex)); 보냄(ex, ok?200:400, ok?"SUCCESS":"FAIL"); });
         s.createContext("/api/출금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.출금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
         s.createContext("/api/현금결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.현금결제(토큰(ex), m.get("지불통화"), m.get("받는통화"), 롱(m,"받는금액"), "true".equals(m.get("면제"))); }));
         s.createContext("/api/크레딧결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧결제(토큰(ex), m.get("받는통화"), 롱(m,"받는금액")); }));
@@ -59,12 +67,14 @@ public class 서버 {
     static void 처리(HttpExchange ex, 핸들 h) throws IOException {
         if (옵션(ex)) return;
         try { 은행.결과 r = h.하다(ex); 보냄(ex, r.성공?200:400, 제이슨.쓰기("성공", String.valueOf(r.성공), "말", r.말)); }
-        catch (Exception e) { 보냄(ex, 500, 제이슨.쓰기("성공","false","말","오류: "+e.getMessage())); }
+        catch (Exception e) { 보냄(ex, 500, 제이슨.쓰기("성공","false","말","처리하지 못함")); }
     }
     static boolean 옵션(HttpExchange ex) throws IOException { 머리(ex); if("OPTIONS".equals(ex.getRequestMethod())){ ex.sendResponseHeaders(204,-1); ex.close(); return true; } return false; }
     static void 머리(HttpExchange ex){ var h=ex.getResponseHeaders(); h.set("Access-Control-Allow-Origin","*"); h.set("Access-Control-Allow-Headers","Authorization,Content-Type"); h.set("Access-Control-Allow-Methods","GET,POST,OPTIONS"); h.set("Content-Type","application/json; charset=utf-8"); }
     static String 몸(HttpExchange ex) throws IOException { return new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8); }
     static String 토큰(HttpExchange ex){ String h=ex.getRequestHeaders().getFirst("Authorization"); return (h!=null && h.startsWith("Bearer "))? h.substring(7) : null; }
+    static String 주소(HttpExchange ex){ return ex.getRequestHeaders().getFirst("X-Real-IP"); }
+    static String 뿌리(HttpExchange ex){ String h=ex.getRequestHeaders().getFirst("X-Public-Host"); return h!=null && h.matches("[a-z0-9.-]{4,200}")? "https://"+h : null; }
     static long 롱(Map<String,String> m, String k){ try { return Long.parseLong(m.getOrDefault(k,"0")); } catch(Exception e){ return 0; } }
     static void 보냄(HttpExchange ex, int code, String body) throws IOException { 머리(ex); byte[] b=body.getBytes(StandardCharsets.UTF_8); ex.sendResponseHeaders(code, b.length); try(OutputStream os=ex.getResponseBody()){ os.write(b);} }
 }

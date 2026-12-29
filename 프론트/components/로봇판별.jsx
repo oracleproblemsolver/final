@@ -2,17 +2,13 @@
 // 로봇판별 — 2관절 팔의 명령을 '그대로 / 줄여서 / 멈춤' 으로 가린다. 직접 조작 · 목표 시험 · 로그 파일.
 import { useMemo, useState } from "react";
 import { 로봇판정 } from "@/lib/로봇판정";
-import { 파일읽기 } from "@/lib/파일읽기";
-import { 기록추가 } from "@/lib/기록";
 import { 숫, 퍼 } from "@/lib/보임";
-import { 내것 } from "@/lib/내구독";
 import 경향판 from "./경향판";
 import s from "./도구.module.css";
 
 const R = new 로봇판정(), e = R.e, 색 = { 그대로: s.참, 줄여서: s.미결, 멈춤: s.거짓, 거부: s.기각 };
 const X = (x) => 130 + x * 420, Y = (y) => 210 - y * 420;
 const 칸 = (이름, 값, c) => <div className={s.칸} key={이름}><span>{이름}</span><b className={c}>{값}</b></div>;
-const 로그예 = "q1,q2,w1,w2\n-0.8,1.2,0.1,0.1\n-0.8,1.2,1.5,0.4\n-0.9,1.1,-0.2,0.1\n-1.19,1.2,-0.2,0.0\n0.99,1.2,0.4,0\n-0.5,1.4,,0.2";
 
 function 팔({ q, 길, 목표 }) {
   const a = R.팔꿈치(q), b = R.끝위치(q);
@@ -28,12 +24,11 @@ function 팔({ q, 길, 목표 }) {
 }
 
 export default function 로봇판별() {
-  const [v, 놓기] = useState({ q1: -0.8, q2: 1.2, w1: 0.3, w2: 0.2 }), [목표, 목표놓기] = useState({ x: "0.40", y: "-0.30" }), [안전, 안전놓기] = useState(true), [로그, 로그놓기] = useState(null), [오류, 오류놓기] = useState("");
+  const [v, 놓기] = useState({ q1: -0.8, q2: 1.2, w1: 0.3, w2: 0.2 }), [목표, 목표놓기] = useState({ x: "0.40", y: "-0.30" }), [안전, 안전놓기] = useState(true);
   const q = [v.q1, v.q2], r = R.판정(q, [v.w1, v.w2]);
   const 시 = useMemo(() => { try { const t = [목표.x, 목표.y].map((x) => (x.trim() === "" ? NaN : Number(x))); return { t, 켬: R.시뮬(t, 600, true), 끔: R.시뮬(t, 600, false) }; } catch (x) { return { 오류: x.message }; } }, [목표]);
   const 고 = 시.오류 ? null : 안전 ? 시.켬 : 시.끔;
   const 흐름 = useMemo(() => { if (!고) return null; const 뽑 = 고.길.filter((_, i) => i % 5 === 0), y = 뽑.map((p) => p.끝[1]); return { 값: y, 열들: { "끝 높이": y, "끝 가로": 뽑.map((p) => p.끝[0]), 관절1: 뽑.map((p) => p.q[0]), 관절2: 뽑.map((p) => p.q[1]) }, 글: [] }; }, [고]);
-  async function 열기(바이트, 이름, 셈 = true) { 오류놓기(""); try { if (셈) 내것.파일확인(바이트.length); const x = R.로그(await 파일읽기.읽기(바이트, 이름)); if (셈) 내것.실행하기(x.전체, 이름); 로그놓기({ 이름, ...x }); 기록추가({ 종류: "데이터", 제목: "로봇 " + 이름, 참: x.그대로, 거짓: x.멈춤 + x.거부, 미결: x.줄여서, 전체: x.전체, 판정: x.멈춤 + x.거부 ? "거짓" : x.줄여서 ? "미결" : "참" }); } catch (x) { 로그놓기(null); 오류놓기(x.message); } }
   const 밀 = (k, 이름, a, b, 단위) => <label key={k}><span>{이름}: <b>{v[k].toFixed(2)}</b> {단위}</span><input type="range" min={a} max={b} step="0.01" value={v[k]} onChange={(x) => 놓기({ ...v, [k]: +x.target.value })} /></label>;
   return (
     <div className={s.틀}>
@@ -55,12 +50,6 @@ export default function 로봇판별() {
           <p className={s.작게}>표면 높이는 −0.25m 입니다. 목표를 그 아래로 두면 안전 계층이 힘 한계에서 붙잡습니다. 센서 고장이나 구동 지연은 이 화면에 넣지 않았습니다.</p></>}
       </section>
       {흐름 && <경향판 {...흐름} 기준={[e.작업하한[1], e.작업상한[1]]} />}
-      <section className={s.판}><h2>로봇 로그 파일 검증</h2>
-        <label className={s.드롭}><input className={s.숨김} type="file" accept=".csv,.tsv,.txt,.json,.xlsx" onChange={async (x) => { const f = x.target.files?.[0]; x.target.value = ""; if (f) 열기(new Uint8Array(await f.arrayBuffer()), f.name); }} /><b>로그 올리기</b><small>열 이름 q1, q2 (관절각 rad), w1, w2 (속도 명령 rad/s)</small></label>
-        <div className={s.줄}><button className={s.버튼} onClick={() => 열기(new TextEncoder().encode(로그예), "예시 로그.csv", false)}>예시 로그로 해보기</button></div>
-        {오류 && <p className={s.오류} role="alert">{오류}</p>}
-        {로그 && <><div className={s.칸들}>{["그대로", "줄여서", "멈춤", "거부"].map((k) => 칸(k, 로그[k].toLocaleString(), 색[k]))}{칸("전체", 로그.전체.toLocaleString())}</div><div className={s.표틀}><table><thead><tr><th>줄</th><th>q1</th><th>q2</th><th>w1</th><th>w2</th><th>배율</th><th>판정</th><th>막은 제약</th></tr></thead><tbody>{로그.줄들.slice(0, 200).map((x) => <tr key={x.줄}><td>{x.줄}</td>{x.값.map((y, i) => <td key={i}>{숫(y)}</td>)}<td>{퍼((x.배율 ?? NaN) * 100)}</td><td><b className={색[x.판정]}>{x.판정}</b></td><td>{x.사유?.join(", ") || x.까닭 || ""}</td></tr>)}</tbody></table></div></>}
-      </section>
     </div>
   );
 }

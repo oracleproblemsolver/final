@@ -1,0 +1,100 @@
+package com.pangjeong.finance;
+import java.io.*;
+import java.nio.file.*;
+import java.time.*;
+import java.util.*;
+import java.util.function.LongSupplier;
+/** 구독장부 — 웹/구독.py 의 요금제 · 월 한도 · 사용량 크레딧. 한도를 넘은 실행만 크레딧을 쓰고, 음수가 되는 소비는 막는다.
+ *  운영계좌가 정해지기 전에는 모의(돈이 오가지 않음). 정해지면 페이앱 통보가 확인된 뒤에만 지급하고, 모의로 받은 것은 쓰이지 않는다. */
+public class 구독장부 {
+    record 요금(long 가격, int 월실행, int 파일MB) {}
+    record 팩(int 크레딧, long 가격) {}
+    static final Map<String,요금> 요금제들 = Map.of("무료", new 요금(0,30,2), "프로", new 요금(9900,1000,10), "팀", new 요금(49000,10000,20));
+    static final Map<String,팩> 팩들 = Map.of("소형", new 팩(100,1000), "중형", new 팩(600,5000), "대형", new 팩(1500,10000));
+    static final long 기간 = 30L*86400000, 최대줄수 = 1_000_000; static final int 원당크레딧 = 10, 줄당크레딧 = 200, 기록수 = 20, 대기수 = 5;
+    static final ZoneId 서울 = ZoneId.of("Asia/Seoul");
+    static class 칸 { String 요금제="무료", 상태="", 달=""; long 끝=0, 수=0, 크레딧=0, 모의=0; }
+    static class 주문 { String 번호, 계좌, 종류, 대상, 상태; long 금액, 때; boolean 모의; }
+    static class 줄 { String 계좌, 사유; long 변화, 잔액, 때; }
+    private final Path 파일; private final Map<String,칸> 칸들 = new LinkedHashMap<>(); private final Map<String,주문> 주문들 = new LinkedHashMap<>(); private final List<줄> 줄들 = new ArrayList<>();
+    LongSupplier 시계 = System::currentTimeMillis; String 운영계좌 = System.getenv("판정틀_운영계좌");
+
+    public 구독장부(String 폴더) {
+        파일 = Paths.get(폴더).resolve("구독.xml"); if (!Files.isRegularFile(파일)) return;
+        String x; try { x = Files.readString(파일); } catch (IOException e) { throw new UncheckedIOException(e); }
+        for (String s : 저장소.조각(x,"구독칸")) { 칸 c = new 칸(); c.요금제=a(s,"요금제"); c.상태=a(s,"상태"); c.달=a(s,"달"); c.끝=l(s,"끝"); c.수=l(s,"수"); c.크레딧=l(s,"크레딧"); c.모의=l(s,"모의"); 칸들.put(a(s,"계좌"), c); }
+        for (String s : 저장소.조각(x,"구독주문")) { 주문 o = new 주문(); o.번호=a(s,"번호"); o.계좌=a(s,"계좌"); o.종류=a(s,"종류"); o.대상=a(s,"대상"); o.상태=a(s,"상태"); o.금액=l(s,"금액"); o.때=l(s,"때"); o.모의=a(s,"모의").equals("true"); 주문들.put(o.번호, o); }
+        for (String s : 저장소.조각(x,"구독줄")) { 줄 z = new 줄(); z.계좌=a(s,"계좌"); z.사유=a(s,"사유"); z.변화=l(s,"변화"); z.잔액=l(s,"잔액"); z.때=l(s,"때"); 줄들.add(z); }
+    }
+    boolean 실제() { return 운영계좌 != null && !운영계좌.isBlank(); }
+    private 칸 칸(String 계좌) {
+        칸 c = 칸들.computeIfAbsent(계좌, k -> new 칸()); long 이제 = 시계.getAsLong(); String 달 = YearMonth.from(Instant.ofEpochMilli(이제).atZone(서울)).toString();
+        if (!달.equals(c.달)) { c.달 = 달; c.수 = 0; } if (!c.요금제.equals("무료") && c.끝 <= 이제) { c.요금제 = "무료"; c.상태 = ""; c.끝 = 0; } return c;
+    }
+    private long 잔(칸 c) { return 실제() ? c.크레딧 : c.모의; }
+    private void 더(String 계좌, 칸 c, long v, String 사유) {
+        if (실제()) c.크레딧 += v; else c.모의 += v; 줄 z = new 줄(); z.계좌=계좌; z.사유=사유+(실제()?"":" (모의)"); z.변화=v; z.잔액=잔(c); z.때=시계.getAsLong(); 줄들.add(z);
+        int 셈 = 0; for (int i = 줄들.size()-1; i >= 0; i--) if (줄들.get(i).계좌.equals(계좌) && ++셈 > 기록수) 줄들.remove(i);
+    }
+    /** 실행 한 번 — 되면 null, 아니면 까닭. */
+    public synchronized String 실행(String 계좌, long 줄수, String 이름) {
+        if (줄수 < 0 || 줄수 > 최대줄수) return "줄 수 오류"; 칸 c = 칸(계좌); int 한도 = 요금제들.get(c.요금제).월실행;
+        if (c.수 >= 한도) { long 비용 = 1 + 줄수/줄당크레딧; if (잔(c) < 비용) return "이번 달 실행 "+한도+"회를 다 썼습니다. 크레딧 "+비용+"개가 필요한데 잔액이 "+잔(c)+"개입니다."; 더(계좌, c, -비용, "실행: "+짧게(이름)); }
+        c.수++; 저장(); return null;
+    }
+    /** {금액, 이름} 또는 null — 모르는 상품 */
+    static Object[] 값매김(String 종류, String 대상) {
+        if (대상 == null) return null;
+        if ("크레딧".equals(종류) && 팩들.containsKey(대상)) return new Object[]{팩들.get(대상).가격, "판정틀 크레딧 "+팩들.get(대상).크레딧+"개"};
+        if ("요금제".equals(종류) && 요금제들.containsKey(대상) && !대상.equals("무료")) return new Object[]{요금제들.get(대상).가격, "판정틀 "+대상+" 요금제 30일"};
+        return null;
+    }
+    public synchronized void 주문(String 번호, String 계좌, String 종류, String 대상, long 금액) {
+        long 이제 = 시계.getAsLong(); 주문들.values().removeIf(o -> o.상태.equals("대기") && 이제-o.때 > 86400000L || !o.상태.equals("대기") && 이제-o.때 > 180L*86400000);
+        List<주문> 대기 = 주문들.values().stream().filter(o -> o.계좌.equals(계좌) && o.상태.equals("대기")).toList(); if (대기.size() >= 대기수) 주문들.remove(대기.get(0).번호);
+        주문 o = new 주문(); o.번호=번호; o.계좌=계좌; o.종류=종류; o.대상=대상; o.금액=금액; o.상태="대기"; o.때=이제; o.모의=!실제(); 주문들.put(번호, o); 저장();
+    }
+    public synchronized String 모의승인(String 계좌, String 번호, long 금액) {
+        if (실제()) return "결제는 페이앱에서 확인된 뒤 지급됩니다."; 주문 o = 번호==null? null : 주문들.get(번호);
+        if (o == null || !o.계좌.equals(계좌) || !o.모의) return "주문을 찾을 수 없습니다."; if (!o.상태.equals("대기")) return "이미 처리된 주문입니다 ("+o.상태+").";
+        if (금액 != o.금액) { o.상태 = "실패"; 저장(); return "결제 금액이 주문 금액과 다릅니다. 주문을 취소했습니다."; } 지급(o); return null;
+    }
+    /** 페이앱 통보가 확인된 주문의 새 상태를 반영한다. 같은 통보가 또 와도 한 번만. */
+    public synchronized void 반영(String 번호, String 상태) {
+        주문 o = 주문들.get(번호); if (o == null || o.모의 || o.종류.equals("수수료")) return;
+        if (상태.equals("결제됨") && o.상태.equals("대기")) 지급(o);
+        else if ((상태.equals("취소됨") || 상태.equals("일부취소")) && o.상태.equals("완료")) { 칸 c = 칸(o.계좌);
+            if (o.종류.equals("크레딧")) { long 뺌 = Math.min(c.크레딧, 팩들.get(o.대상).크레딧); if (뺌 > 0) 더(o.계좌, c, -뺌, "결제 취소: "+o.대상+" 팩"); } else if (c.요금제.equals(o.대상)) { c.끝 -= 기간; }
+            o.상태 = "취소"; 저장(); }
+        else if (상태.equals("취소됨") && o.상태.equals("대기")) { o.상태 = "취소"; 저장(); }
+    }
+    // ── 판매 수수료: 판매액의 1% 를 판매자의 크레딧에서. 대금은 만지지 않는다. 운영자 자신과 모의일 때는 없다 ──
+    static long 수수료(long 가격) { return Math.max(1, (가격 + 100*원당크레딧 - 1) / (100*원당크레딧)); }
+    public synchronized boolean 팔수있나(String 판매자, long 가격) { return !실제() || 판매자.equals(운영계좌) || 칸(판매자).크레딧 >= 수수료(가격); }
+    public synchronized void 판매반영(String 번호, String 판매자, long 가격, String 상태) {
+        if (!실제() || 판매자.equals(운영계좌)) return; 주문 o = 주문들.get(번호);
+        if (상태.equals("결제됨") && o == null) { 칸 c = 칸(판매자); long 뺌 = Math.min(c.크레딧, 수수료(가격)); if (뺌 > 0) 더(판매자, c, -뺌, "판매 수수료 1%"); o = new 주문(); o.번호=번호; o.계좌=판매자; o.종류="수수료"; o.대상=""; o.금액=뺌; o.상태="완료"; o.때=시계.getAsLong(); 주문들.put(번호, o); 저장(); }
+        else if (상태.equals("취소됨") && o != null && o.종류.equals("수수료") && o.상태.equals("완료")) { if (o.금액 > 0) 더(판매자, 칸(판매자), o.금액, "판매 취소: 수수료 돌려줌"); o.상태 = "취소"; 저장(); }
+    }
+    private void 지급(주문 o) {
+        칸 c = 칸(o.계좌); o.상태 = "완료";
+        if (o.종류.equals("크레딧")) 더(o.계좌, c, 팩들.get(o.대상).크레딧, "충전: "+o.대상+" 팩"); else { boolean 이음 = c.요금제.equals(o.대상); c.끝 = (이음 ? c.끝 : 시계.getAsLong()) + 기간; c.요금제 = o.대상; c.상태 = "활성"; }
+        저장();
+    }
+    public synchronized String 해지(String 계좌, boolean 취소) { 칸 c = 칸(계좌); if (!c.상태.equals(취소?"해지예정":"활성")) return 취소?"해지 예정인 구독이 없습니다.":"구독 중이 아닙니다."; c.상태 = 취소?"활성":"해지예정"; 저장(); return null; }
+    public synchronized int 파일MB(String 계좌) { return 요금제들.get(칸(계좌).요금제).파일MB; }
+    public synchronized String 보기(String 계좌) {
+        칸 c = 칸(계좌); 요금 h = 요금제들.get(c.요금제); StringJoiner g = new StringJoiner(","); for (int i = 줄들.size()-1; i >= 0; i--) { 줄 z = 줄들.get(i); if (z.계좌.equals(계좌)) g.add(제이슨.쓰기("변화",z.변화,"잔액",z.잔액,"사유",z.사유,"때",z.때)); }
+        return "{\"성공\":true,\"결제\":\""+(실제()?"페이앱":"모의")+"\",\"요금제\":\""+c.요금제+"\",\"한도\":{\"월실행\":"+h.월실행+",\"파일MB\":"+h.파일MB+"},\"사용\":{\"실행\":"+c.수+"},\"크레딧\":"+잔(c)+",\"구독\":"+(c.끝>0? 제이슨.쓰기("요금제",c.요금제,"상태",c.상태,"끝",c.끝) : "null")+",\"기록\":["+g+"]}";
+    }
+    private static String 짧게(String s) { String t = s == null ? "" : s.replaceAll("[\\p{Cntrl}]", " "); return t.length() > 40 ? t.substring(0,40) : t; }
+    private static String a(String s, String k) { return 저장소.attr(s, k); } private static long l(String s, String k) { return 저장소.롱(s, k); }
+    private void 저장() {
+        StringBuilder b = new StringBuilder("<구독들>\n");
+        칸들.forEach((k,c) -> 적음(b,"구독칸","계좌",k,"요금제",c.요금제,"상태",c.상태,"달",c.달,"끝",c.끝,"수",c.수,"크레딧",c.크레딧,"모의",c.모의));
+        for (주문 o : 주문들.values()) 적음(b,"구독주문","번호",o.번호,"계좌",o.계좌,"종류",o.종류,"대상",o.대상,"상태",o.상태,"금액",o.금액,"때",o.때,"모의",o.모의);
+        for (줄 z : 줄들) 적음(b,"구독줄","계좌",z.계좌,"사유",z.사유,"변화",z.변화,"잔액",z.잔액,"때",z.때);
+        try { Files.writeString(파일, b.append("</구독들>\n")); } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+    private static void 적음(StringBuilder b, String 태그, Object... kv) { b.append("  <").append(태그); for (int i=0;i<kv.length;i+=2) b.append(' ').append(kv[i]).append("=\"").append(저장소.esc(String.valueOf(kv[i+1]))).append('"'); b.append("/>\n"); }
+}

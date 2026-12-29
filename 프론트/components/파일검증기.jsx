@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { 파일읽기 } from "@/lib/파일읽기";
 import { 파일검증 } from "@/lib/파일검증";
-import { 예제들 } from "@/lib/예제들";
 import { 기록추가 } from "@/lib/기록";
 import { 불러, 저장 } from "@/lib/브릿지";
 import { 숫, 퍼 } from "@/lib/보임";
-import { 내것 } from "@/lib/내구독";
+import { 구독자 } from "@/lib/내구독";
+import { 지켜봄 } from "@/lib/세션";
+import 서버확인 from "./서버확인";
 import 경향판 from "./경향판";
+import 올림 from "./올림";
 import s from "./도구.module.css";
 
 const 공정예 = "시각,두께,온도,압력,하한,상한\n" + Array.from({ length: 48 }, (_, i) => { const t = 0.012 * i + 0.09 * Math.sin(i * 2.4) + 0.05 * Math.sin(i * 5.1); return [i + 1, (10 + t).toFixed(3), (180 + 9 * t + 0.4 * Math.sin(i * 1.7)).toFixed(1), (2.5 + 0.1 * Math.cos(i * 3.3)).toFixed(2), 9.5, 10.5].join(","); }).join("\n");
-const 보기들 = [{ 이름: "공정 두께 48줄", csv: 공정예 }, ...예제들.slice(0, 3).map((e) => ({ 이름: e.제목, csv: e.csv }))];
+const 보기들 = [{ 이름: "공정 두께 48줄", csv: 공정예 }];
 const 칸 = (이름, 값, 색) => <div className={s.칸} key={이름}><span>{이름}</span><b className={색}>{값}</b></div>;
 
 function 위치그림({ 줄들 }) {
@@ -29,27 +31,26 @@ function 위치그림({ 줄들 }) {
 }
 
 export default function 파일검증기({ 제목 = "파일 검증", 큰제목 = true }) {
-  const [파일, 파일놓기] = useState(null), [설정, 설정놓기] = useState(null), [오류, 오류놓기] = useState(""), [읽는중, 읽는중놓기] = useState(false), [끌림, 끌림놓기] = useState(false), [붙임, 붙임놓기] = useState(false), [보기, 보기놓기] = useState("벗어난 줄"), [구, 구놓기] = useState(null);
+  const [파일, 파일놓기] = useState(null), [설정, 설정놓기] = useState(null), [보기, 보기놓기] = useState("벗어난 줄"), [구, 구놓기] = useState(null);
   const 결과칸 = useRef(null), 차례 = useRef(0);
 
   // 예시는 한도에 넣지 않고, 읽기나 판정에 실패한 파일도 세지 않는다
   async function 열기(바이트, 이름, 셈 = true) {
-    const 나 = ++차례.current; 읽는중놓기(true); 오류놓기("");
+    const 나 = ++차례.current;
     try {
-      if (셈) 내것.파일확인(바이트.length);
+      if (셈) await 구독자.파일확인(바이트.length);
       const 표 = await 파일읽기.읽기(바이트, 이름), 검 = new 파일검증(표), 처음 = 검.추천(), r = 검.판정하기(처음);
       const 지문 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", 바이트))].map((x) => x.toString(16).padStart(2, "0")).join("");
       if (나 !== 차례.current) return;
-      if (셈) { 내것.실행하기(표.행.length, 이름); 구놓기(내것.내구독()); }
-      파일놓기({ 이름, 크기: 바이트.length, 지문, 검, 상태: 검.상태() }); 설정놓기(처음); 보기놓기(r.거짓 + r.기각 + r.미결 ? "벗어난 줄" : "전체");
+      if (셈) { await 구독자.실행하기(표.행.length, 이름); 남은것(); if (나 !== 차례.current) return; }
+      파일놓기({ 이름, 바이트, 크기: 바이트.length, 지문, 검, 상태: 검.상태() }); 설정놓기(처음); 보기놓기(r.거짓 + r.기각 + r.미결 ? "벗어난 줄" : "전체");
       기록추가({ 종류: "데이터", 제목: 이름, 참: r.참, 거짓: r.거짓, 미결: r.미결, 전체: r.전체, 판정: r.요약 });
       setTimeout(() => 결과칸.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-    } catch (e) { if (나 === 차례.current) { 파일놓기(null); 오류놓기(e?.message || "파일을 읽지 못했습니다."); } }
-    finally { if (나 === 차례.current) 읽는중놓기(false); }
+    } catch (e) { if (나 === 차례.current) 파일놓기(null); throw e; }
   }
-  const 글로 = (글, 이름, 셈) => 열기(new TextEncoder().encode(글), 이름, 셈);
-  async function 고름(f) { if (!f) return; if (f.size > 파일읽기.최대크기) { 오류놓기("20MB 이하 파일만 볼 수 있습니다."); return; } 열기(new Uint8Array(await f.arrayBuffer()), f.name); }
-  useEffect(() => { 구놓기(내것.내구독()); const 미리 = 불러("데이터_미리", null); if (미리?.글) { 저장("데이터_미리", null); 글로(미리.글, 미리.이름 || "예제.csv", false); } }, []);
+  const 남은것 = () => 구독자.보기().then(구놓기, () => 구놓기(null));
+  useEffect(() => 지켜봄(남은것), []);
+  useEffect(() => { const 미리 = 불러("데이터_미리", null); if (미리?.글) { 저장("데이터_미리", null); 열기(new TextEncoder().encode(미리.글), 미리.이름 || "예제.csv", false).catch(() => {}); } }, []);
 
   const [결과, 판정오류] = useMemo(() => { if (!파일) return [null, ""]; try { return [파일.검.판정하기(설정), ""]; } catch (e) { return [null, e.message]; } }, [파일, 설정]);
   const 경 = useMemo(() => {
@@ -68,14 +69,8 @@ export default function 파일검증기({ 제목 = "파일 검증", 큰제목 = 
     <div className={s.틀}>
       <section className={s.판}>
         <H style={{ margin: "0 0 4px", fontSize: 큰제목 ? 28 : 20 }}>{제목}</H>
-        <p className={s.작게} style={{ marginBottom: 12 }}>파일을 올리면 줄마다 참·거짓·미결을 가리고, 통과율과 여유, 네 갈래 경향성을 숫자로 보여 줍니다. 파일은 이 브라우저 안에서만 읽고 서버로 보내지 않습니다.</p>
-        <label className={`${s.드롭} ${끌림 ? s.끌림 : ""}`} onDragOver={(e) => { e.preventDefault(); 끌림놓기(true); }} onDragLeave={() => 끌림놓기(false)} onDrop={(e) => { e.preventDefault(); 끌림놓기(false); 고름(e.dataTransfer.files?.[0]); }}>
-          <input className={s.숨김} type="file" accept=".csv,.tsv,.txt,.json,.xlsx" onChange={(e) => { 고름(e.target.files?.[0]); e.target.value = ""; }} />
-          <b>{읽는중 ? "읽는 중…" : "파일 올리기"}</b><small>엑셀(.xlsx) · CSV · TSV · JSON, {구?.한도.파일MB ?? 2}MB 이하. 끌어다 놓아도 됩니다.</small>
-        </label>
-        <div className={s.줄}>{보기들.map((e) => <button key={e.이름} className={s.버튼} onClick={() => 글로(e.csv, e.이름 + ".csv", false)}>예시: {e.이름}</button>)}<button className={s.버튼} aria-expanded={붙임} onClick={() => 붙임놓기(!붙임)}>표 붙여넣기</button></div>
-        {붙임 && <form style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); 글로(new FormData(e.currentTarget).get("글"), "붙여넣은 표.txt"); }}><textarea name="글" rows={5} required aria-label="붙여넣을 표" placeholder={"엑셀에서 복사한 칸이나 숫자 목록\n예) 값\n9.8\n10.1"} /><button className={s.버튼} style={{ marginTop: 6 }}>검증하기</button></form>}
-        {오류 && <p className={s.오류} role="alert">{오류}{/다 썼습니다|까지입니다/.test(오류) && <> <Link href="/credit/" style={{ textDecoration: "underline" }}>크레딧·요금제 보기</Link></>}</p>}
+        <p className={s.작게} style={{ marginBottom: 12 }}>파일을 올리면 줄마다 참·거짓·미결을 가리고, 통과율과 여유, 네 갈래 경향성을 숫자로 보여 줍니다. 파일은 이 브라우저 안에서만 읽습니다. 서버 검증을 직접 누를 때만 보냅니다.</p>
+        <올림 제목="파일 올리고 연산하기" 열="숫자가 든 표. 하한·상한 열이 있으면 그 기준으로 봅니다" 예시={보기들[0].csv} 연산={열기} 비우기={() => 파일놓기(null)} />
         {구 && <p className={s.작게}>이번 달 남은 실행 {Math.max(0, 구.한도.월실행 - 구.사용.실행).toLocaleString()}/{구.한도.월실행.toLocaleString()}회 · 크레딧 {구.크레딧.toLocaleString()} · 예시는 세지 않습니다. <Link href="/credit/">크레딧 충전</Link></p>}
       </section>
 
@@ -109,6 +104,7 @@ export default function 파일검증기({ 제목 = "파일 검증", 큰제목 = 
               <div className={s.줄}>{["벗어난 줄", "전체"].map((k) => <button key={k} className={`${s.버튼} ${보기 === k ? s.켜짐 : ""}`} aria-pressed={보기 === k} onClick={() => 보기놓기(k)}>{k} {(k === "전체" ? 결과.전체 : 결과.전체 - 결과.참).toLocaleString()}</button>)}<button className={s.버튼} onClick={내려받기}>판정 결과 CSV 받기</button></div>
               {정렬.length ? <div className={s.표틀}><table><thead><tr><th>줄</th><th>{파일.검.표.머리[설정.값열]}</th><th>하한</th><th>상한</th><th>여유</th><th>위치</th><th>판정</th></tr></thead><tbody>{정렬.slice(0, 200).map((r) => <tr key={r.번호}><td>{r.줄}</td><td>{r.원문 || "(빈칸)"}</td><td>{숫(r.하한, 5)}</td><td>{숫(r.상한, 5)}</td><td>{숫(r.여유)}</td><td>{퍼(r.위치 ?? NaN, 0)}</td><td><b className={s[r.판정]}>{r.판정}</b></td></tr>)}</tbody></table></div> : <p>벗어난 줄이 없습니다.</p>}
               {정렬.length > 200 && <p className={s.작게}>화면에는 200줄까지 보입니다. 나머지는 CSV 로 받으세요.</p>}
+              <서버확인 키="일반" 이름={파일.이름} 바이트={파일.바이트} 끝나면={남은것} />
               <p className={s.작게}>여유는 가까운 쪽 기준까지의 거리이고, 음수면 그만큼 벗어난 것입니다. 위치는 하한이 0%, 상한이 100%입니다.</p>
             </section>
           </>}

@@ -74,7 +74,7 @@ export class 파일검증 {
     });
     const 잰 = 행.length - 셈.기각, σ = 통.표준편차, 능력 = 공통 && σ > 0 && ["직접", "파일"].includes(설정.기준);
     return {
-      ...셈, 전체: 행.length, 줄들, 최악, 통계: 통, 공통, 통과율: 잰 ? (셈.참 / 잰) * 100 : 0,
+      ...셈, 전체: 행.length, 값열: 설정.값열, 줄들, 최악, 통계: 통, 공통, 통과율: 잰 ? (셈.참 / 잰) * 100 : 0,
       Cp: 능력 ? (공통[1] - 공통[0]) / (6 * σ) : null, Cpk: 능력 ? Math.min(통.평균 - 공통[0], 공통[1] - 통.평균) / (3 * σ) : null,
       요약: 셈.거짓 ? "거짓" : 셈.미결 ? "미결" : 셈.참 ? "참" : "기각",
     };
@@ -87,9 +87,12 @@ export class 파일검증 {
   }
 
   // 엑셀이 수식으로 실행하지 않게 =,+,-,@ 로 시작하는 글자는 ' 를 붙인다 (숫자는 그대로)
+  static 표글(줄들) {
+    const 칸 = (x) => { let t = typeof x === "number" ? (Number.isFinite(x) ? String(+x.toPrecision(12)) : "") : String(x ?? ""); if (/^[=+\-@\t]/.test(t) && !Number.isFinite(파일검증.수(t))) t = "'" + t; return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    return "\ufeff" + 줄들.map((r) => r.map(칸).join(",")).join("\r\n");
+  }
   내보내기(결과) {
-    const 칸 = (x) => { let t = String(x ?? ""); if (/^[=+\-@\t]/.test(t) && !Number.isFinite(파일검증.수(t))) t = "'" + t; return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-    const 숫 = (x) => (Number.isFinite(x) ? +x.toPrecision(12) : ""), { 머리, 행 } = this.표;
-    return "\ufeff" + [[...머리, "적용 하한", "적용 상한", "판정", "여유"], ...결과.줄들.map((r) => [...머리.map((_, i) => 행[r.번호][i]), 숫(r.하한), 숫(r.상한), r.판정, r.여유 == null ? "" : 숫(r.여유)])].map((r) => r.map(칸).join(",")).join("\r\n");
+    const { 머리, 행 } = this.표;
+    return 파일검증.표글([[...머리, "적용 하한", "적용 상한", "판정", "여유"], ...결과.줄들.map((r) => [...머리.map((_, i) => 행[r.번호][i]), r.하한, r.상한, r.판정, r.여유])]);
   }
 }

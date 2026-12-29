@@ -1,0 +1,250 @@
+[
+ {
+  "주제": "리만",
+  "경향": [
+   {
+    "검사": "부동소수합오차",
+    "명제": "부동소수점 산술평균(리만 8장): float32 순진한 누적합의 상대 오차는 √N 으로 자란다 (차수 1/2)",
+    "판정": "경향 일치",
+    "추정": 0.5128808854993089
+   },
+   {
+    "검사": "쌍별합오차",
+    "명제": "같은 자료를 쌍별합(numpy 기본)으로 더하면 오차 차수가 거의 0 — 합하는 순서(코드)를 바꾸면 경향이 바뀐다",
+    "판정": "기술 통계",
+    "추정": 0.060325857834945006
+   }
+  ],
+  "전략": {
+   "이름": "정확합",
+   "주제": "리만",
+   "근거": [
+    "부동소수합오차",
+    "쌍별합오차"
+   ],
+   "판정틀": true,
+   "틀이름": "정확합",
+   "까닭": "순진한 누적합의 오차가 √N 으로 자란다는 경향이 확인되면, 합은 정확 평균(fsum)으로 하고 순진한 합은 하이엄 오차 구간 |ŝ − s| ≤ γ_(n−1)·Σ|x| 과 대칭으로 맞물려 판정한다 — 합 += x 는 점화식, 덧셈은 고정된 미분연산자, 유한성 검사는 합과 독립",
+   "매개변수": {
+    "차수": 0.513
+   }
+  },
+  "백엔드": "규칙",
+  "기록": "규칙 백엔드",
+  "코드": "\"\"\"정확합 — 합과 평균. 경향: 순진한 누적합 오차 차수 0.513 (√N). 판정틀: 합의 점화식을 하이엄 오차 구간과 대칭으로 맞물린다 (구조체 + 람다 파편).\"\"\"\nimport math\nfrom dataclasses import dataclass\n\nimport numpy\n\nfrom 틀.판정뼈대 import 판정뼈대\n\n\n@dataclass(frozen=True, slots=True)\nclass 합구조체:\n    \"\"\"전역상수: 더할 자료와 반올림 단위 (float32 의 u = 2^-24)\"\"\"\n    자료: tuple\n    단위: float = 2.0 ** -24\n\n\n@dataclass(frozen=True, slots=True)\nclass 합상태:\n    \"\"\"점화식의 항 — 지금 칸, 방금 더한 값, 지금까지의 float32 합\"\"\"\n    L: int\n    항: float\n    합: float\n\n\n@dataclass(frozen=True, slots=True)\nclass 합결과:\n    L: int\n    합: float\n    하한: float\n    상한: float\n    판정: str\n\n\n# ── 람다 파편 (구조체 밖) ──\n반올림32 = lambda x: float(numpy.float32(x))  # noqa: E731\n정확합 = lambda g: math.fsum(x for x in g.자료 if math.isfinite(x))  # noqa: E731\n절대합 = lambda g: math.fsum(abs(x) for x in g.자료 if math.isfinite(x))  # noqa: E731\n감마 = lambda g, m: m * g.단위 / (1 - m * g.단위)  # noqa: E731\n정확평균 = lambda 자료: math.fsum(자료) / len(자료)  # noqa: E731\n\n\nclass 합오차판정(판정뼈대):\n    범위 = lambda g, n: 1 <= n <= len(g.자료) + 1  # noqa: E731\n    초기조건 = lambda g, n: 합상태(1, 0.0, 0.0)  # noqa: E731\n    미분연산자 = lambda g, L: g.자료[L - 1]  # noqa: E731\n    독립시행 = lambda g, L: not math.isfinite(g.자료[L - 1])  # noqa: E731\n    독립걸음 = lambda g, L: 0.0  # noqa: E731\n    걸음 = lambda s, x: 합상태(s.L + 1, x, 반올림32(s.합 + x))  # noqa: E731\n    값 = lambda s: s.합  # noqa: E731\n    대칭구간 = lambda g, n: (정확합(g) - 감마(g, n - 1) * 절대합(g), 정확합(g) + 감마(g, n - 1) * 절대합(g))  # noqa: E731\n    결과 = 합결과\n",
+  "시험코드": "def 시험():\n    import numpy\n    R = numpy.random.default_rng(7)\n    답 = []\n    for N in (100, 1000, 10000):\n        g = 합구조체(tuple(float(x) for x in R.random(N, dtype=numpy.float32)))\n        r = 합오차판정().돌리기(g, N + 1)\n        답.append(r.판정 == \"구간 안\" and r.하한 <= r.합 <= r.상한)\n        답.append(abs(정확평균(g.자료) - float(numpy.mean(numpy.array(g.자료, dtype=numpy.float64)))) < 1e-12)\n    빈칸 = 합구조체((1.0, float(\"nan\"), 2.0, float(\"inf\"), 3.0))\n    답.append(합오차판정().돌리기(빈칸, 6).합 == 6.0)\n    g = 합구조체(tuple(float(x) for x in R.random(2000, dtype=numpy.float32)))\n    답.append(합오차판정(미분연산자=lambda g, L: g.자료[L - 1] * 1.01).돌리기(g, 2001).판정 == \"어긋남\")\n    답.append(합오차판정().돌리기(g, 0).판정 == \"범위밖\")\n    return 답\n",
+  "스타일": {
+   "통과": true,
+   "문제": []
+  },
+  "시험": {
+   "통과": true,
+   "맞음": 9,
+   "전체": 9,
+   "오류": ""
+  }
+ },
+ {
+  "주제": "BSD",
+  "경향": [
+   {
+    "검사": "계수3곡선",
+    "명제": "5077a1 (계수 3): Π_(p≤X) N_p/p ~ C·(log X)^r 의 성장률 = 계수 3",
+    "판정": "아직 모름",
+    "추정": 2.913436217917859
+   },
+   {
+    "검사": "해석적계수3",
+    "명제": "5077a1: L(E,s) 의 s = 1 미분값으로 읽은 해석적 계수 = 3 (오일러 곱 성장률보다 유리한 길)",
+    "판정": "경향 일치",
+    "추정": 3
+   }
+  ],
+  "전략": {
+   "이름": "L미분계수",
+   "주제": "BSD",
+   "근거": [
+    "계수3곡선",
+    "해석적계수3"
+   ],
+   "판정틀": false,
+   "틀이름": "L미분",
+   "까닭": "오일러 곱 성장률이 계수 3 을 '아직 모름' 으로 남기면(log log 수렴), L^(r)(E,1) 을 버흘러–그로스 급수로 직접 계산한다 — 항 수 ~ √N",
+   "매개변수": {}
+  },
+  "백엔드": "규칙",
+  "기록": "규칙 백엔드",
+  "코드": "\"\"\"L미분 — 타원곡선의 해석적 계수를 L^(r)(E,1) 로 직접. 경향: 오일러 곱 성장률은 계수 3 을 '아직 모름' 으로 남김 (log log 수렴).\"\"\"\nimport math\n\nimport numpy\n\n\nclass 해석적계수기:\n    # ── 전역상수 (default) ──\n    마디, 무게 = numpy.polynomial.legendre.leggauss(160)\n    문턱 = 1e-8\n\n    # ── 매개변수 (초기조건): 최소 바이어슈트라스 모형 [a1, a2, a3, a4, a6] 과 도체 N ──\n    def __init__(나, 모형, 도체):\n        나.모형, 나.도체 = tuple(모형), 도체\n        나.M = int(12 * math.sqrt(도체)) + 40\n\n    # ── 비교 (비교자료형) · 종속변수 ──\n    @staticmethod\n    def 소수(n):\n        체 = [True] * (n + 1)\n        체[0] = 체[1] = False\n        for i in range(2, int(n ** 0.5) + 1):\n            if 체[i]:\n                for j in range(i * i, n + 1, i):\n                    체[j] = False\n        return [i for i, v in enumerate(체) if v]\n\n    def ap(나, p):\n        a1, a2, a3, a4, a6 = 나.모형\n        if p == 2:\n            return 2 - sum(1 for x in range(2) for y in range(2) if (y * y + a1 * x * y + a3 * y - (x ** 3 + a2 * x * x + a4 * x + a6)) % 2 == 0)\n        셈 = 0\n        for x in range(p):\n            D = (4 * (x ** 3 + a2 * x * x + a4 * x + a6) + (a1 * x + a3) ** 2) % p\n            셈 += 1 if D == 0 else (2 if pow(D, (p - 1) // 2, p) == 1 else 0)\n        return p - 셈\n\n    def 계수열(나):\n        M, P = 나.M, 나.소수(나.M)\n        작은 = list(range(M + 1))\n        for p in P:\n            for m in range(p * p, M + 1, p):\n                if 작은[m] == m:\n                    작은[m] = p\n        거듭 = {}\n        for p in P:\n            v, q = [1, 나.ap(p)], p\n            while q * p <= M:\n                v.append(v[1] * v[-1] - (0 if 나.도체 % p == 0 else p) * v[-2])\n                q *= p\n            거듭[p] = v\n        an = [0, 1] + [0] * (M - 1)\n        for n in range(2, M + 1):\n            p, m, k = 작은[n], n, 0\n            while m % p == 0:\n                m //= p\n                k += 1\n            an[n] = 거듭[p][k] * an[m]\n        return an\n\n    def G(나, r, x):\n        if r == 0:\n            return math.exp(-x)\n        S = max(1.0, math.log(60.0 / x))\n        s = (나.마디 + 1) * S / 2\n        return float((나.무게 * numpy.exp(-x * numpy.exp(s)) * s ** (r - 1)).sum()) * S / 2 / math.factorial(r - 1)\n\n    def 계수(나, 최대계수=4):\n        an, N, M = 나.계수열(), 나.도체, 나.M\n        세타 = [sum(an[n] * math.exp(-2 * math.pi * n * t / math.sqrt(N)) for n in range(1, M + 1)) for t in (1 / 1.1, 1.1)]\n        w = round(세타[0] / (1.1 ** 2 * 세타[1]))\n        x = 2 * math.pi / math.sqrt(N)\n        for r in range(최대계수 + 1):\n            if (-1) ** r != w:\n                continue\n            값 = 2 * math.factorial(r) * sum(an[n] / n * 나.G(r, x * n) for n in range(1, M + 1))\n            if abs(값) > 나.문턱:\n                return r, 값 / math.factorial(r)\n        return None, 0.0\n",
+  "시험코드": "def 시험():\n    r0, c0 = 해석적계수기((0, -1, 1, -10, -20), 11).계수()\n    r1, c1 = 해석적계수기((0, 0, 1, -1, 0), 37).계수()\n    r2, c2 = 해석적계수기((0, 1, 1, -2, 0), 389).계수()\n    r3, c3 = 해석적계수기((0, 0, 1, -7, 6), 5077).계수()\n    return [r0 == 0, abs(c0 - 0.2538418608) < 1e-8, r1 == 1, abs(c1 - 0.3059997738) < 1e-8,\n            r2 == 2, abs(c2 - 0.7593165003) < 1e-8, r3 == 3, abs(c3 - 1.7318499001) < 1e-8]\n",
+  "스타일": {
+   "통과": true,
+   "문제": []
+  },
+  "시험": {
+   "통과": true,
+   "맞음": 8,
+   "전체": 8,
+   "오류": ""
+  }
+ },
+ {
+  "주제": "PNP",
+  "경향": [
+   {
+    "검사": "이차연립탐색",
+    "명제": "GF(2) 이차 연립(MQ)의 무차별 탐색: log₂(시도 수) 는 n 에 기울기 1 로 자란다 (찾기 = 지수)",
+    "판정": "경향 일치",
+    "추정": 0.9718772475031724
+   },
+   {
+    "검사": "과결정선형화",
+    "명제": "식이 단항식 수 n(n+1)/2 보다 많은 GF(2) 이차 연립은 선형화 + 가우스 소거로 다항 시간에 풀린다 (무작위 MQ 의 기울기 1 과 대조)",
+    "판정": "기술 통계",
+    "추정": 5.613254274697259
+   }
+  ],
+  "전략": {
+   "이름": "구조판별",
+   "주제": "PNP",
+   "근거": [
+    "이차연립탐색",
+    "과결정선형화"
+   ],
+   "판정틀": false,
+   "틀이름": "구조판별",
+   "까닭": "무차별 탐색은 기울기 1(지수)인데 과결정 사례는 선형화로 다항이면, 풀기 전에 사례의 구조(식 수 m 대 단항식 수)를 먼저 보고 길을 고른다",
+   "매개변수": {}
+  },
+  "백엔드": "규칙",
+  "기록": "규칙 백엔드",
+  "코드": "\"\"\"구조판별 — GF(2) 이차 연립을 풀기 전에 구조를 본다. 경향: 무차별 탐색은 기울기 1, 과결정 사례는 선형화로 다항.\"\"\"\nimport itertools\n\nimport numpy\n\n\nclass MQ풀이:\n    # ── 전역상수 (default) ──\n    길들 = (\"선형화\", \"전수\")\n\n    # ── 매개변수 (초기조건): 변수 수 n, 식들 = [(Q 상삼각, b, c)] ──\n    def __init__(나, n, 식들):\n        나.n, 나.식들 = n, 식들\n\n    # ── 비교 (비교자료형): 식 수가 단항식 수 이상이면 선형화 ──\n    def 고르기(나):\n        return \"선형화\" if len(나.식들) >= 나.n * (나.n - 1) // 2 + 나.n else \"전수\"\n\n    def 맞나(나, x):\n        return all((x @ Q @ x + b @ x) % 2 == c for Q, b, c in 나.식들)\n\n    # ── 종속변수 ──\n    def 선형화(나):\n        n = 나.n\n        자리 = [(i, j) for i in range(n) for j in range(i + 1, n)]\n        열 = len(자리) + n\n        A = numpy.zeros((len(나.식들), 열 + 1), dtype=numpy.uint8)\n        for e, (Q, b, c) in enumerate(나.식들):\n            for k, (i, j) in enumerate(자리):\n                A[e, k] = (Q[i, j] + Q[j, i]) & 1\n            A[e, len(자리):열] = (b + numpy.diag(Q)) & 1\n            A[e, 열] = c\n        행, 중심 = 0, []\n        for k in range(열):\n            있음 = numpy.flatnonzero(A[행:, k]) + 행\n            if not len(있음):\n                continue\n            A[[행, 있음[0]]] = A[[있음[0], 행]]\n            지울 = numpy.flatnonzero(A[:, k])\n            A[지울[지울 != 행]] ^= A[행]\n            중심.append(k)\n            행 += 1\n            if 행 == len(나.식들):\n                break\n        if len(중심) < 열:\n            return None\n        return A[:len(중심), 열][numpy.argsort(중심)][len(자리):].astype(numpy.int64)\n\n    def 전수(나):\n        for 비트 in itertools.product((0, 1), repeat=나.n):\n            x = numpy.array(비트, dtype=numpy.int64)\n            if 나.맞나(x):\n                return x\n        return None\n\n    def 풀기(나):\n        길 = 나.고르기()\n        x = 나.선형화() if 길 == \"선형화\" else 나.전수()\n        return 길, x\n",
+  "시험코드": "def 시험():\n    import numpy\n    R = numpy.random.default_rng(11)\n    답 = []\n    for n, m in ((8, 8 * 9 // 2 + 8), (8, 8)):\n        비밀 = R.integers(0, 2, n)\n        식들 = []\n        for _ in range(m):\n            Q = numpy.triu(R.integers(0, 2, (n, n)), 1)\n            b = R.integers(0, 2, n)\n            식들.append((Q, b, int((비밀 @ Q @ 비밀 + b @ 비밀) % 2)))\n        풀이 = MQ풀이(n, 식들)\n        길, x = 풀이.풀기()\n        답.append(길 == (\"선형화\" if m > n else \"전수\"))\n        답.append(x is not None and 풀이.맞나(x))\n        if 길 == \"선형화\":\n            답.append(bool((x == 비밀).all()))\n    return 답\n",
+  "스타일": {
+   "통과": true,
+   "문제": []
+  },
+  "시험": {
+   "통과": true,
+   "맞음": 5,
+   "전체": 5,
+   "오류": ""
+  }
+ },
+ {
+  "주제": "나비에스톡스",
+  "경향": [
+   {
+    "검사": "BKM지표",
+    "명제": "BKM 판정: ∫₀ᵀ ‖ω‖∞ dt 가 유한하면 [0, T] 에서 붕괴 없음 — 같은 계산을 두 해상도로 해 차이를 본다",
+    "판정": "기술 통계",
+    "추정": 0.0524598166339734
+   }
+  ],
+  "전략": {
+   "이름": "해상도수렴",
+   "주제": "나비에스톡스",
+   "근거": [
+    "BKM지표"
+   ],
+   "판정틀": false,
+   "틀이름": "해상도수렴",
+   "까닭": "BKM 적분이 해상도에 따라 2% 넘게 바뀌면 그 값으로는 붕괴 · 정칙을 말할 수 없다 — 해상도를 올리며 수렴을 확인하고 리처드슨 외삽으로 극한을 낸다",
+   "매개변수": {
+    "허용": 0.0105
+   }
+  },
+  "백엔드": "규칙",
+  "기록": "규칙 백엔드",
+  "코드": "\"\"\"해상도수렴 — 같은 지표를 해상도를 올리며 다시 재고, 수렴하면 리처드슨 외삽. 경향: BKM 적분이 해상도에 따라 바뀜 (허용 0.0105).\"\"\"\n\n\nclass 해상도수렴:\n    # ── 전역상수 (default) ──\n    허용 = 0.0105\n    차수 = 2.0\n\n    # ── 매개변수 (초기조건): 풀이(N) → 지표 값, 해상도 목록 ──\n    def __init__(나, 풀이, 해상도들):\n        나.풀이, 나.해상도들 = 풀이, tuple(해상도들)\n\n    # ── 비교 (비교자료형) ──\n    def 수렴했나(나, 앞, 뒤):\n        return abs(뒤 - 앞) <= 나.허용 * abs(뒤)\n\n    # ── 종속변수 → return ──\n    def 리처드슨(나, N1, v1, N2, v2):\n        r = (N2 / N1) ** 나.차수\n        return (r * v2 - v1) / (r - 1)\n\n    def 돌리기(나):\n        값들 = []\n        for N in 나.해상도들:\n            값들.append((N, 나.풀이(N)))\n            if len(값들) >= 2 and 나.수렴했나(값들[-2][1], 값들[-1][1]):\n                (N1, v1), (N2, v2) = 값들[-2:]\n                return {\"수렴\": True, \"값들\": 값들, \"극한\": 나.리처드슨(N1, v1, N2, v2)}\n        return {\"수렴\": False, \"값들\": 값들, \"극한\": None}\n",
+  "시험코드": "def 시험():\n    참 = 5.0\n    r = 해상도수렴(lambda N: 참 + 3.0 / N ** 2, (8, 16, 32, 64, 128)).돌리기()\n    안됨 = 해상도수렴(lambda N: float(N), (8, 16, 32)).돌리기()\n    return [r[\"수렴\"], abs(r[\"극한\"] - 참) < 1e-9, not 안됨[\"수렴\"], 안됨[\"극한\"] is None]\n",
+  "스타일": {
+   "통과": true,
+   "문제": []
+  },
+  "시험": {
+   "통과": true,
+   "맞음": 4,
+   "전체": 4,
+   "오류": ""
+  }
+ },
+ {
+  "주제": "양밀스",
+  "경향": [
+   {
+    "검사": "간극읽기",
+    "명제": "구조함수 D(r) 의 기울기가 1/2 이 되는 경계 r* 에서 읽은 간극 1.2564/r* = 참 간극 (경로 여러 개)",
+    "판정": "경향 일치",
+    "추정": 1.0144474360488644
+   }
+  ],
+  "전략": {
+   "이름": "GEVP",
+   "주제": "양밀스",
+   "근거": [
+    "간극읽기"
+   ],
+   "판정틀": false,
+   "틀이름": "GEVP",
+   "까닭": "한 상관함수에서 간극을 읽는 법은 상태 하나인 모형에서만 맞는다 — 들뜬 상태가 섞이는 4D 에서는 상관행렬의 일반화 고유값으로 상태를 나눈다",
+   "매개변수": {}
+  },
+  "백엔드": "규칙",
+  "기록": "규칙 백엔드",
+  "코드": "\"\"\"GEVP — 상관행렬의 일반화 고유값으로 질량(간극)을 나눈다. 경향: 한 상관함수 읽기는 상태 하나인 모형에서만 맞음.\"\"\"\nimport math\n\nimport numpy\n\n\nclass 일반화고유값질량:\n    # ── 전역상수 (default) ──\n    기준시각 = 1\n\n    # ── 매개변수 (초기조건): 상관행렬 C(t), t = 0, 1, 2, … ──\n    def __init__(나, 상관행렬들):\n        나.C = [numpy.asarray(c, dtype=float) for c in 상관행렬들]\n\n    # ── 비교 (비교자료형) · 종속변수 → return ──\n    def 질량(나, t):\n        t0 = 나.기준시각\n        λ = numpy.linalg.eigvals(numpy.linalg.solve(나.C[t0], 나.C[t])).real\n        return sorted(-math.log(x) / (t - t0) for x in λ if x > 0)\n\n    def 유효질량(나, t, i=0, j=0):\n        return math.log(나.C[t][i, j] / 나.C[t + 1][i, j])\n",
+  "시험코드": "def 시험():\n    import numpy\n    질량 = numpy.array([1.0, 1.7])\n    Z = numpy.array([[1.0, 0.6], [0.5, 1.0]])\n    C = [Z @ numpy.diag(numpy.exp(-질량 * t)) @ Z.T for t in range(8)]\n    g = 일반화고유값질량(C)\n    m = g.질량(4)\n    섞인 = g.유효질량(1)\n    return [abs(m[0] - 1.0) < 1e-9, abs(m[1] - 1.7) < 1e-9, 섞인 > 1.0 + 1e-3]\n",
+  "스타일": {
+   "통과": true,
+   "문제": []
+  },
+  "시험": {
+   "통과": true,
+   "맞음": 3,
+   "전체": 3,
+   "오류": ""
+  }
+ },
+ {
+  "주제": "호지",
+  "경향": [
+   {
+    "검사": "페르마곡면h11",
+    "명제": "페르마 곡면의 h^{1,1} = (2d³ − 6d² + 7d)/3, d = 3…8 (레프셰츠 (1,1), 증명된 범위)",
+    "판정": "경향 일치",
+    "추정": 0
+   },
+   {
+    "검사": "호지중심극한",
+    "명제": "호지 수 분포의 초과 첨도 ∝ (n+2)^(−1) (n+2 개 독립 균등변수 합의 중심극한)",
+    "판정": "경향 일치",
+    "추정": -0.9998060506852375
+   }
+  ],
+  "전략": {
+   "이름": "스미스표준형",
+   "주제": "호지",
+   "근거": [
+    "페르마곡면h11",
+    "호지중심극한"
+   ],
+   "판정틀": false,
+   "틀이름": "스미스표준형",
+   "까닭": "곡면의 경향은 증명된 범위(레프셰츠 (1,1))만 잰다 — 열린 부분은 선형 사이클 격자와 호지 격자의 기본 약수를 정수로 정확히 비교한다",
+   "매개변수": {}
+  },
+  "백엔드": "규칙",
+  "기록": "규칙 백엔드",
+  "코드": "\"\"\"스미스표준형 — 정수 행렬의 기본 약수를 정확히. 두 격자가 같은지(선형 사이클 격자 vs 호지 격자)를 기본 약수로 비교한다.\"\"\"\nimport math\n\n\nclass 스미스표준형:\n    # ── 전역상수 (default) ──\n    이름 = \"기본 약수 (정수 정확 연산)\"\n\n    # ── 매개변수 (초기조건): 정수 행렬 ──\n    def __init__(나, 행렬):\n        나.A = [list(map(int, 행)) for 행 in 행렬]\n\n    # ── 비교 (비교자료형) · 종속변수 ──\n    def 기본약수(나):\n        A = [행[:] for 행 in 나.A]\n        m, n = len(A), len(A[0]) if A else 0\n        답 = []\n        for k in range(min(m, n)):\n            칸 = [(abs(A[i][j]), i, j) for i in range(k, m) for j in range(k, n) if A[i][j]]\n            if not 칸:\n                break\n            _, i, j = min(칸)\n            A[k], A[i] = A[i], A[k]\n            for 행 in A:\n                행[k], 행[j] = 행[j], 행[k]\n            while True:\n                바뀜 = False\n                for i in range(k + 1, m):\n                    q = A[i][k] // A[k][k]\n                    A[i] = [a - q * b for a, b in zip(A[i], A[k])]\n                    if A[i][k]:\n                        A[k], A[i] = A[i], A[k]\n                        바뀜 = True\n                for j in range(k + 1, n):\n                    q = A[k][j] // A[k][k]\n                    for 행 in A:\n                        행[j] -= q * 행[k]\n                    if A[k][j]:\n                        for 행 in A:\n                            행[k], 행[j] = 행[j], 행[k]\n                        바뀜 = True\n                if not 바뀜:\n                    나눔 = [(i, j) for i in range(k + 1, m) for j in range(k + 1, n) if A[i][j] % A[k][k]]\n                    if not 나눔:\n                        break\n                    i, _ = 나눔[0]\n                    A[k] = [a + b for a, b in zip(A[k], A[i])]\n            답.append(abs(A[k][k]))\n        return 답\n\n    def 같은격자(나, 다른):\n        return 나.기본약수() == 다른.기본약수()\n\n    def 행렬식크기(나):\n        return math.prod(나.기본약수()) if len(나.A) == len(나.A[0]) and len(나.기본약수()) == len(나.A) else 0\n",
+  "시험코드": "def 시험():\n    A = 스미스표준형([[2, 4, 4], [-6, 6, 12], [10, -4, -16]])\n    B = 스미스표준형([[2, 0, 0], [0, 6, 0], [0, 0, 12]])\n    C = 스미스표준형([[1, 0], [0, 4]])\n    D = 스미스표준형([[2, 0], [0, 2]])\n    return [A.기본약수() == [2, 6, 12], A.같은격자(B), A.행렬식크기() == 144, not C.같은격자(D), C.기본약수() == [1, 4]]\n",
+  "스타일": {
+   "통과": true,
+   "문제": []
+  },
+  "시험": {
+   "통과": true,
+   "맞음": 5,
+   "전체": 5,
+   "오류": ""
+  }
+ }
+]

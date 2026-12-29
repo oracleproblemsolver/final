@@ -14,7 +14,7 @@ export default function RefDetail({ params }) {
       <p className={s.설명}>{r.설명}</p>
       <범위판별 이름={r.이름} 하한={r.하한} 상한={r.상한} 단위={r.단위} />
       {r.건강 && <p className={s.경고}>⚠ 일반 참고용 정보이며 의료 조언이 아닙니다. 수치가 걱정되면 의료진과 상담하세요.</p>}
-      <p className={s.링크줄}>파일 없이 다른 값을 즉석에서 보려면 <Link href="/check/">즉석 판별</Link> · 여러 줄은 <Link href="/data/">데이터 판별</Link>.</p>
+      <p className={s.링크줄}>기준을 직접 정하려면 <Link href="/data/">파일 검증</Link>을 쓰세요.</p>
     </div>
   );
 }
