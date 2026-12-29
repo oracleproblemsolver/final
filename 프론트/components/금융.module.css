@@ -1,0 +1,26 @@
+.틀 { max-width: 680px; margin: 0 auto; }
+.위 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; margin-bottom: 14px; }
+.지갑, .시세 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; }
+.라벨 { font-size: 12.5px; color: #64748b; }
+.잔액 { display: block; font-size: 32px; line-height: 1.1; color: #0f172a; }
+.주소 { font-family: ui-monospace, monospace; font-size: 12px; color: #94a3b8; }
+.포인트 { margin-top: 10px; font-size: 13.5px; color: #334155; } .포인트 b { color: #4f46e5; } .포인트 small { color: #94a3b8; }
+.시세머리 { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+.뱃지 { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.피드 { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 13px; resize: vertical; }
+.시세설명 { font-size: 12.5px; color: #64748b; margin: 6px 0 0; }
+.송금 { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
+.송금 label { font-size: 14px; color: #334155; display: flex; align-items: center; gap: 8px; }
+.송금 input[type=number] { border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-size: 15px; width: 130px; }
+.체크 { cursor: pointer; }
+.요약 { font-size: 14px; color: #475569; } .요약 b { font-size: 16px; } .합 { margin-left: 8px; color: #64748b; } .모자람 { color: #dc2626; }
+.체결버튼 { background: #0f172a; color: #fff; border: none; border-radius: 10px; padding: 11px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.체결버튼:disabled { opacity: .5; cursor: default; }
+.결과 { text-align: center; font-weight: 600; margin: 10px 0; }
+.머리 { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; color: #475569; font-weight: 600; }
+.지움 { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 8px; padding: 5px 11px; font-size: 13px; cursor: pointer; }
+.기록 { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.기록 li { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #eef2f7; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+.기록 b { color: #dc2626; } .수수료 { color: #64748b; } .때 { margin-left: auto; color: #94a3b8; font-size: 12.5px; }
+.빔 { color: #94a3b8; text-align: center; padding: 18px; }
+@media (max-width: 560px) { .위 { grid-template-columns: 1fr; } }

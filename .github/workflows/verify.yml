@@ -16,6 +16,8 @@ jobs:
       - run: python test_통합.py
       - run: python test_공격.py
       - run: python test_통신.py && python test_게임.py && python test_게임판정.py && python test_이야기.py
+      - name: 금융(판정코인) Java 시험 — 블록체인 판정기로 체결
+        run: javac -encoding UTF-8 -d 금융/out 금융/src/com/pangjeong/finance/*.java && java -cp 금융/out com.pangjeong.finance.시험
       - run: python test_털이.py
       - run: python test_사차.py
       - run: python test_생성.py
