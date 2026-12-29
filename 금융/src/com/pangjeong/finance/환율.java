@@ -5,7 +5,7 @@ import java.util.*;
 public class 환율 {
     // 1 단위 통화 → CHF
     public final Map<String,Double> 대CHF = new LinkedHashMap<>();
-    public 환율() { 대CHF.put("CHF",1.0); 대CHF.put("USD",0.88); 대CHF.put("EUR",0.95); 대CHF.put("GBP",1.12); 대CHF.put("KRW",0.00066); }
+    public 환율() { 대CHF.put("CHF",1.0); 대CHF.put("USD",0.88); 대CHF.put("EUR",0.95); 대CHF.put("GBP",1.12); 대CHF.put("JPY",0.0058); 대CHF.put("KRW",0.00066); }
     public double 환율값(String from, String to) { return 대CHF.get(from) / 대CHF.get(to); }
     public long 변환(String from, String to, long 금액) { return Math.round(금액 * 환율값(from, to)); }
     /** 판정기에 넣을 피드 글: 삼각 사이클 USD/CHF · EUR/CHF · USD/EUR (구성상 일관). */

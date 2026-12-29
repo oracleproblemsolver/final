@@ -1,5 +1,6 @@
 // 게임 판정 — 게임 코드가 '주장한 식·계약'을 지키는지 백엔드가 판정한 결과(빌드 주입).
 import 목록 from "@/data/게임판정.json";
+import 성장계산기 from "@/components/성장계산기";
 import s from "@/components/판정기.module.css";
 
 export const metadata = { title: "게임 판정 — 판정틀" };
@@ -15,6 +16,7 @@ export default function GameCheck() {
         <p>게임을 하는 화면이 아니라, <b>게임 코드를 판정 대상</b>으로 세운 결과입니다. 성장 곡선·합산·자료형 한계 같은 게 ‘주장한 식’을 지키는지 백엔드가 가립니다.</p>
         <span className={s.주입}>빌드할 때 게임/판정.py 를 실행해 담은 값 · 증명 {참} · 반례 {반례}</span>
       </header>
+      <성장계산기 />
       <div className={s.목록}>
         {목록.map((m, i) => (
           <div key={i} className={s.칸}>

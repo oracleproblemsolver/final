@@ -3,10 +3,10 @@
 // 개인정보 없이 번호계좌로만. 라이브 서버(AWS)에 백엔드를 올리면 같은 기능이 서버에서 돈다.
 import { useEffect, useState } from "react";
 import * as 뱅 from "@/lib/은행로컬";
-import { 통화들 } from "@/lib/환율";
 import { 진동 } from "@/lib/브릿지";
 import s from "./금융.module.css";
 
+const { 통화들 } = 뱅;
 const 원 = (n) => Number(n).toLocaleString("ko-KR");
 
 export default function 금융() {
@@ -23,15 +23,16 @@ export default function 금융() {
   if (!계좌) return null;
   return (
     <div className={s.틀}>
-      <header className={s.머리}><h1>판정뱅크</h1><p>가입 없이 바로 써 보는 <b>연습용 통장</b>입니다. 진짜 돈이 아니고 이 브라우저에만 저장됩니다. 오른쪽 위 로그인과는 별개예요.</p></header>
+      <header className={s.머리}><h1>판정뱅크</h1><p><b>판정뱅크는 이 판정 시스템의 신뢰도를 높이기 위해 만들었습니다.</b> 1원만 틀려도 드러나는 환율·수수료·장부에 같은 판정 방식을 걸어, 계산이 맞는지 누구나 직접 확인할 수 있게 한 곳입니다.</p><p>여기는 가입 없이 쓰는 <b>연습용 통장</b>입니다. 진짜 돈이나 외화가 아니고 이 브라우저에만 저장됩니다. 오른쪽 위 로그인과는 별개예요.</p></header>
       <div className={s.계좌줄}>
         <div><span className={s.라벨}>번호계좌</span><b className={s.번호}>{계좌.번호}</b></div>
       </div>
       <div className={s.탭들}>
-        {["통장", "결제", "식별"].map((t) => <button key={t} className={탭 === t ? s.탭on : s.탭} onClick={() => 탭놓기(t)}>{t}</button>)}
+        {["통장", "외화·코인 사기", "결제", "식별"].map((t) => <button key={t} className={탭 === t ? s.탭on : s.탭} onClick={() => 탭놓기(t)}>{t}</button>)}
       </div>
 
       {탭 === "통장" && <통장 계좌={계좌} 반영={반영} />}
+      {탭 === "외화·코인 사기" && <외화 계좌={계좌} 반영={반영} />}
       {탭 === "결제" && <결제 계좌={계좌} 반영={반영} />}
       {탭 === "식별" && <식별 />}
 
@@ -57,6 +58,32 @@ function 통장({ 계좌, 반영 }) {
         <button className={s.출금} onClick={() => 반영(뱅.출금(통화, v), `출금 ${원(v)} ${통화}`)}>출금</button>
       </div>
       <div className={s.빠른}>{[10000, 50000, 100000].map((n) => <button key={n} onClick={() => 금액놓기(String(v + n))}>+{원(n)}</button>)}</div>
+      <내역 계좌={계좌} />
+    </section>
+  );
+}
+
+function 외화({ 계좌, 반영 }) {
+  const [내는, 내는놓기] = useState("KRW");
+  const [사는, 사는놓기] = useState("USD");
+  const [금액, 금액놓기] = useState("100");
+  const v = Math.floor(Number(금액)) || 0, 견적 = v > 0 && 내는 !== 사는 ? 뱅.외화견적(내는, 사는, v) : null;
+  return (
+    <section>
+      <div className={s.잔액줄}>{통화들.map((t) => <div key={t} className={s.잔액칸}><span>{t}</span><b>{원(계좌.잔액[t] || 0)}</b></div>)}</div>
+      <div className={s.결제블록}>
+        <div className={s.결제제목}>외화·코인 사기 <small>달러 · 엔 · 유로 · 파운드 · 프랑 · 연습 코인(PCN), 고정된 예시 환율</small></div>
+        <div className={s.결제줄}>
+          <input type="number" min={1} value={금액} aria-label="살 금액" onChange={(e) => 금액놓기(e.target.value)} />
+          <select value={사는} aria-label="살 통화" onChange={(e) => 사는놓기(e.target.value)}>{통화들.map((t) => <option key={t}>{t}</option>)}</select>
+          <span className={s.화살}>를</span>
+          <select value={내는} aria-label="낼 통화" onChange={(e) => 내는놓기(e.target.value)}>{통화들.map((t) => <option key={t}>{t}</option>)}</select>
+          <span className={s.소}>로 사기</span>
+        </div>
+        {견적 && <p>값 {원(견적.값)} + 수수료 1% {원(견적.수수료)} = <b>{원(견적.값 + 견적.수수료)} {내는}</b></p>}
+        <button className={s.주버튼} disabled={!견적} onClick={() => 반영(뱅.외화사기(내는, 사는, v), `${원(v)} ${사는} 샀습니다 (수수료 ${원(견적.수수료)} ${내는})`)}>사기</button>
+      </div>
+      <p>{내는} 잔액이 모자라면 '통장'에서 먼저 입금하세요. PCN 은 실제 가치가 없는 연습용 숫자입니다(1 PCN = 1,000원). 진짜 외화 매매는 환전업 등록, 진짜 코인 매매는 가상자산사업자 신고가 필요해 제공하지 않습니다.</p>
       <내역 계좌={계좌} />
     </section>
   );

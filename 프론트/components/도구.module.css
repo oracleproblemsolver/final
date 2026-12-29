@@ -1,0 +1,28 @@
+.판 { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; margin: 0 0 16px; min-width: 0; }
+.판 h2 { font-size: 18px; margin: 0 0 4px; color: #1e293b; } .판 h3 { font-size: 15px; margin: 0 0 4px; color: #1e293b; }
+.작게 { color: #64748b; font-size: 13px; margin: 4px 0 0; } .작게 a { color: #4338ca; text-decoration: underline; }
+.드롭 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 16px; border: 2px dashed #94a3b8; border-radius: 14px; background: #f8fafc; cursor: pointer; text-align: center; }
+.드롭:hover, .드롭:focus-within, .끌림 { border-color: #4f46e5; background: #eef2ff; } .드롭 b { font-size: 17px; } .드롭 small { color: #64748b; }
+.숨김 { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.줄 { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 12px; }
+.줄 label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: #475569; flex: 1 1 110px; min-width: 0; }
+.틀 input:not([type=range]):not([type=file]), .틀 select, .틀 textarea { border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 10px; font: inherit; font-size: 15px; background: #fff; color: #0f172a; width: 100%; }
+.틀 input[type=range] { width: 100%; accent-color: #4f46e5; }
+.버튼 { border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; border-radius: 9px; padding: 8px 13px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .버튼:hover { background: #e0e7ff; }
+.켜짐 { background: #3730a3; color: #fff; border-color: #3730a3; } .켜짐:hover { background: #312e81; }
+.오류 { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; font-size: 14px; }
+.큰 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 12px; } .큰 b { font-size: 34px; line-height: 1.1; } .큰 span { color: #475569; font-size: 14px; }
+.칸들 { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; margin: 10px 0; }
+.칸 { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 11px; min-width: 0; } .칸 span { display: block; font-size: 12px; color: #64748b; } .칸 b { font-size: 17px; color: #0f172a; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.참 { color: #15803d !important; } .거짓 { color: #b91c1c !important; } .미결 { color: #a16207 !important; } .기각 { color: #64748b !important; } .경 { color: #4338ca !important; }
+.표틀 { overflow: auto; max-height: 420px; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; } .표틀 table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.표틀 th { position: sticky; top: 0; background: #f1f5f9; text-align: left; padding: 8px 10px; white-space: nowrap; } .표틀 td { padding: 7px 10px; border-top: 1px solid #eef2f6; }
+.표틀 td.글 { min-width: 220px; }
+.갈래 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+.갈 { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; min-width: 0; } .갈 > span { font-size: 12.5px; font-weight: 700; color: #475569; } .갈 > b { display: block; font-size: 20px; margin: 2px 0 6px; }
+.갈 dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 13px; } .갈 dt { color: #64748b; } .갈 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .갈 p { font-size: 12.5px; color: #64748b; margin: 8px 0 0; }
+.셋 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; } .셋 > * { margin: 0; }
+.답 { margin: 14px 0 0; font-size: 15px; } .답 b { font-size: 22px; }
+.그림 { width: 100%; height: auto; display: block; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+.막대 { display: grid; grid-template-columns: 74px 1fr 48px; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; } .막대 i { display: block; height: 9px; background: #e2e8f0; border-radius: 9px; overflow: hidden; } .막대 i > i { background: #4f46e5; } .막대 span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.바로 { display: flex; flex-wrap: wrap; gap: 8px; } .바로 a { background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 8px 15px; font-size: 14px; } .바로 a:hover { border-color: #4f46e5; }
