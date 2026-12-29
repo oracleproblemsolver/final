@@ -1,60 +1,35 @@
-// 랜딩 (서버 컴포넌트, 정적 생성) — 소개카드(팩토리)·단계트리(컴포지트)·요약(퍼사드)을 조립한다.
+// 랜딩 — 쉬운 말로. 세 기능(데이터 판별 · 미니게임 · 입출금통장)만 안내한다.
 import Link from "next/link";
-import { 소개카드 } from "@/components/카드";
-import 단계트리 from "@/components/단계트리";
-import { 요약 } from "@/lib/데이터";
 
-const 갈래 = [
-  { 아이콘: "∫", 제목: "수치해석", 본문: "수렴차수·오차 분해로 재고 다중 나머지로 부동소수점 한계를 넘는다." },
-  { 아이콘: "⊗", 제목: "선형대수", 본문: "전달행렬·고윳값·프레드홀름 행렬식으로 구조를 읽는다." },
-  { 아이콘: "∏", 제목: "산술 텐서 기하", 본문: "높이·곱공식·아델로 비선형을 선형으로 매핑한다." },
-  { 아이콘: "◆", 제목: "대수기하", 제목짧: true, 본문: "나머지·극·divisor 로 각 부분을 정확한 대수 대상으로 드러낸다." },
+const 기능 = [
+  { 길: "/data/", 아이콘: "✓/✗", 제목: "데이터 참·거짓 판별", 본문: "CSV 파일을 올리면 각 줄의 값이 정해 둔 범위 안에 있는지 검사해 참·거짓·미결로 가려 줍니다." },
+  { 길: "/play/", 아이콘: "🎮", 제목: "미니게임", 본문: "값을 범위 안에 가두면 점수를 얻는 간단한 게임. 넓게/좁게 맞추며 참·거짓·미결을 익혀 보세요." },
+  { 길: "/finance/", 아이콘: "💳", 제목: "입출금통장", 본문: "번호로만 열리는 간단한 통장. 입금·출금하고 거래 내역을 확인합니다. 이름 같은 개인정보는 받지 않습니다." },
 ];
 
 export default function 홈() {
-  const q = 요약();
   return (
     <>
       <section className="hero">
-        <h1>계산이 주장을 지키는가,<br />참·거짓·미결로 가린다</h1>
-        <p>답을 구하는 솔버가 아니라, 남이 구한 결과가 <b>의도한 식·계약을 구간 L ≤ Q ≤ U 안에서 지키는지</b> 판별하는 검증기입니다.</p>
-        <p className="sub">기준은 ‘정답’ 이 아니라 ‘의도한 식’ — 참해를 몰라도 판정이 섭니다.</p>
+        <h1>값이 범위 안에 있나?<br />참·거짓으로 가려 줍니다</h1>
+        <p>어떤 값이 정해 둔 기준 범위를 지키는지 검사하는 웹입니다. 데이터로 확인하고, 게임으로 익히고, 간단한 통장도 써 볼 수 있어요.</p>
         <div className="cta">
-          <Link className="btn primary" href="/play/">미니게임 하기</Link>
-          <Link className="btn ghost" href="/game/">게임 판정기 보기</Link>
+          <Link className="btn primary" href="/data/">데이터 올려 보기</Link>
+          <Link className="btn ghost" href="/play/">미니게임</Link>
           <a className="btn ghost" href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a>
         </div>
       </section>
 
       <section className="sec">
-        <h2>무엇을 판별하나 — 3치 불린</h2>
-        <p className="lead">부등식 L ≤ Q ≤ U 를 불린으로 평가한다. 2치가 아니라 3치다.</p>
-        <div className="stats">
-          <div className="stat 참"><b>참</b><span>구간 안 · 증명 · 통과</span></div>
-          <div className="stat 거짓"><b>거짓</b><span>벗어남 · 반례</span></div>
-          <div className="stat 미결"><b>미결</b><span>경계 걸침</span></div>
-          <div className="stat"><b>기각</b><span>입력 오류</span></div>
+        <div className="feat">
+          {기능.map((f) => (
+            <Link key={f.길} href={f.길} className="featcard">
+              <span className="featicon">{f.아이콘}</span>
+              <b>{f.제목}</b>
+              <p>{f.본문}</p>
+            </Link>
+          ))}
         </div>
-      </section>
-
-      <section className="sec">
-        <h2>판정 4단 구조</h2>
-        <p className="lead">전역상수 → 매개변수 → 비교 → 종속변수 → return. 실패는 except 로.</p>
-        <단계트리 />
-      </section>
-
-      <section className="sec">
-        <h2>네 갈래 해석 (관점)</h2>
-        <p className="lead">한 대상을 네 관점으로 읽는다 — 해석이지 증명이 아니다.</p>
-        <div className="grid c4">
-          {갈래.map((g) => <소개카드 key={g.제목} 아이콘={g.아이콘} 제목={g.제목}>{g.본문}</소개카드>)}
-        </div>
-      </section>
-
-      <section className="sec">
-        <h2>게임 판정기 — 코드를 판정 대상으로</h2>
-        <p className="lead">메이플풍 게임 코드가 주장한 식·계약을 지키는지 판정한다. 대상 {q.전체}개 · 참 {q.참} · 거짓 {q.거짓} · 경향 {q.경향}.</p>
-        <Link className="btn primary" href="/game/">결과 보러 가기 →</Link>
       </section>
     </>
   );

@@ -6,9 +6,9 @@ export default function 미니게임안내() {
   return (
     <>
       <section className="hero" style={{ paddingBottom: 8 }}>
-        <h1 style={{ fontSize: 34 }}>달빛 구간계 — 미니게임</h1>
-        <p>판정자가 되어 세계의 주장을 <b>참·거짓·미결</b>로 가린다. 세 모드가 스토리의 세 장면과 이어진다.</p>
-        <p className="sub">달이 0점, 별(잔상)이 그 둘레를 순환하는 세계. WebGL·three.js 로 그린다.</p>
+        <h1 style={{ fontSize: 34 }}>미니게임</h1>
+        <p>움직이는 값을 <b>범위 안에 가두면</b> 점수를 얻어요. 좁게 맞출수록 높은 점수!</p>
+        <p className="sub">범위 안이면 참, 벗어나면 거짓, 경계에 걸치면 미결.</p>
       </section>
       <section className="sec" style={{ marginTop: 18 }}>
         <게임셸 />

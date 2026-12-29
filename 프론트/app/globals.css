@@ -53,3 +53,12 @@ a { color: inherit; text-decoration: none; }
 .stat.경향 b { color: #4f46e5; } .stat.미결 b { color: #ca8a04; }
 
 @media (max-width: 560px) { .hero h1 { font-size: 32px; } }
+
+/* 홈 기능 카드 */
+.feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.featcard { display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s, transform .1s; }
+.featcard:hover { border-color: #6366f1; box-shadow: 0 8px 24px rgba(99,102,241,.12); transform: translateY(-2px); }
+.featicon { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 12px; background: #eef2ff; font-size: 20px; margin-bottom: 12px; }
+.featcard b { display: block; font-size: 17px; color: #1e293b; margin-bottom: 6px; }
+.featcard p { margin: 0; color: #64748b; font-size: 13.5px; line-height: 1.6; }
+@media (max-width: 720px) { .feat { grid-template-columns: 1fr; } }

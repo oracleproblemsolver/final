@@ -1,0 +1,36 @@
+.틀 { max-width: 860px; margin: 0 auto; padding: 8px 4px 60px; }
+.머리 { text-align: center; margin-bottom: 22px; }
+.머리 h1 { font-size: 30px; color: #1e293b; margin: 0 0 8px; }
+.머리 p { color: #475569; margin: 4px 0; }
+.규칙 { font-size: 14px; }
+.규칙 span { font-weight: 700; }
+
+.업로드 { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 24px; }
+.드롭 { width: 100%; max-width: 520px; border: 2px dashed #cbd5e1; border-radius: 14px; padding: 30px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; background: #f8fafc; transition: border-color .15s, background .15s; }
+.드롭:hover { border-color: #6366f1; background: #eef2ff; }
+.드롭아이콘 { font-size: 30px; color: #6366f1; }
+.드롭 b { font-size: 16px; color: #1e293b; }
+.드롭 small { color: #64748b; font-size: 12.5px; }
+.드롭 code { background: #e2e8f0; padding: 1px 6px; border-radius: 5px; }
+.예시버튼 { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; padding: 9px 16px; border-radius: 9px; cursor: pointer; font-size: 14px; }
+.예시버튼:hover { background: #e0e7ff; }
+
+.오류 { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px; border-radius: 10px; text-align: center; }
+
+.요약 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+.파일 { font-size: 13px; color: #64748b; }
+.칸들 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+.칸 { border: 2px solid #e2e8f0; border-radius: 12px; padding: 14px; text-align: center; }
+.칸 b { display: block; font-size: 28px; line-height: 1; }
+.칸 span { font-size: 12.5px; color: #64748b; }
+.총평 { text-align: center; color: #334155; font-size: 14.5px; margin: 6px 0 0; }
+
+.표틀 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; }
+.표 { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.표 th { background: #f8fafc; color: #475569; text-align: left; padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
+.표 td { padding: 9px 14px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+.표 tr:last-child td { border-bottom: 0; }
+.뱃지 { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.더보기 { text-align: center; color: #94a3b8; font-size: 12.5px; padding: 10px; margin: 0; }
+
+@media (max-width: 560px) { .칸들 { grid-template-columns: repeat(2, 1fr); } }

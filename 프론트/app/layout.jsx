@@ -16,17 +16,16 @@ export default function RootLayout({ children }) {
           <Link href="/" className="brand">판정틀</Link>
           <nav className="navlinks">
             <Link href="/">소개</Link>
-            <Link href="/game/">게임 판정기</Link>
+            <Link href="/data/">데이터 판별</Link>
             <Link href="/play/">미니게임</Link>
-            <Link href="/collection/">도감</Link>
-            <Link href="/finance/">판정뱅크</Link>
+            <Link href="/finance/">입출금통장</Link>
             <a href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a>
           </nav>
         </header>
         <main className="wrap">{children}</main>
         <footer className="foot">
-          <p>해석이지 증명이 아니다 · 기준은 ‘정답’ 이 아니라 ‘의도한 식’</p>
-          <p className="dim">정적 생성(SSG) · 판정 데이터는 빌드 타임 주입 · 디자인 패턴은 프론트단에서</p>
+          <p>값이 기준 구간 안에 있으면 참, 벗어나면 거짓, 경계면 미결</p>
+          <p className="dim">자세한 원리와 구조는 <a href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub README</a> 에 있습니다 · 정적 사이트(SSG)</p>
         </footer>
       </body>
     </html>

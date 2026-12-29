@@ -55,7 +55,7 @@ export default function 모드가두기({ 점수올림, 알림놓기 }) {
     if(r.코드===2){ 목숨놓기(m=>{const n=m-1; if(n<=0){끝놓기(true); 알림놓기("게임 끝 — 다시 하기를 눌러라");} return n;}); }
     else { 점수올림(r.점수); x.speed=Math.min(1.8,x.speed+0.12); }
     x.phase=Math.random()*6.28; }
-  function 다시(){ g.current={L:0.4,U:0.6,truth:0.5,phase:0,speed:0.5,verdict:0,잠금:0}; 목숨놓기(3); 끝놓기(false); 기분놓기("기본"); 알림놓기("참값을 구간에 가두고 판정하라"); }
+  function 다시(){ g.current={L:0.4,U:0.6,truth:0.5,phase:0,speed:0.5,verdict:0,잠금:0}; 목숨놓기(3); 끝놓기(false); 기분놓기("기본"); 알림놓기("값을 범위 안에 가두세요"); }
 
   useEffect(()=>{ const cv=캔.current, gl=cv.getContext("webgl"); if(!gl){알림놓기("WebGL 미지원 브라우저"); return;}
     const pr=gl.createProgram(); gl.attachShader(pr,만들기(gl,gl.VERTEX_SHADER,정점셰이더)); gl.attachShader(pr,만들기(gl,gl.FRAGMENT_SHADER,조각셰이더)); gl.linkProgram(pr); gl.useProgram(pr);
