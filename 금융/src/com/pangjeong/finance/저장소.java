@@ -15,6 +15,7 @@ import java.util.regex.*;
 public class 저장소 {
     final Path 뿌리, 장부;
     public 저장소(String 폴더) { 뿌리 = Paths.get(폴더); 장부 = 뿌리.resolve("장부.xml"); try { Files.createDirectories(뿌리); } catch (IOException e) {} }
+    public String 폴더() { return 뿌리.toString(); }
 
     static String esc(String s){ return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;"); }
     static String unesc(String s){ return s.replace("&quot;","\"").replace("&gt;",">").replace("&lt;","<").replace("&amp;","&"); }

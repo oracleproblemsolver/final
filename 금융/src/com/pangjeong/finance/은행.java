@@ -28,10 +28,11 @@ public class 은행 {
     public final 수수료규칙 규칙 = new 수수료규칙();
     final SecureRandom 난수 = new SecureRandom();
     final 저장소 저장소;
+    public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -100,6 +101,7 @@ public class 은행 {
         if(c.잔(지불통화) < 지불액+수수료) return new 결과(false,"잔액 부족");
         if(면제됨) c.게임포인트-=규칙.쿠폰값;
         c.더(지불통화, -(지불액+수수료));
+        수익.기록(지불통화, 수수료, "현금수수료");   // 수수료는 은행 수익으로 적립(면제 거래는 0이라 안 쌓임)
         String 영수증=서명(a+"|현금|"+지불통화+"-"+지불액+"|수수료"+수수료+"|"+System.currentTimeMillis());
         저장소.저장(회원들,계좌들,세션들);
         return new 결과(true,"현금 결제 "+받는금액+" "+받는통화+" = "+지불액+" "+지불통화+" (수수료 "+수수료+(면제됨?", 포인트 면제":"")+")", Map.of("영수증",영수증,"지불액",지불액,"수수료",수수료));
