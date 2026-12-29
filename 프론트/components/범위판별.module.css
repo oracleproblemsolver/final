@@ -1,0 +1,7 @@
+.틀 { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; }
+.입력줄 { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.입력줄 input { flex:1; min-width:140px; border:1px solid #cbd5e1; border-radius:9px; padding:11px; font-size:17px; color:#1e293b; }
+.범위 { color:#64748b; font-size:13px; }
+.결과 { margin-top:14px; font-size:30px; font-weight:800; }
+.결과 small { display:block; font-size:13px; font-weight:500; color:#64748b; margin-top:2px; }
+.담기 { display:block; margin-top:10px; background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe; border-radius:8px; padding:7px 14px; font-size:12.5px; cursor:pointer; font-weight:600; }
