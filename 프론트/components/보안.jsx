@@ -1,8 +1,9 @@
 "use client";
 // 보안 — 백엔드 보안 모델을 브라우저에서 직접 돌려 보인다: 샤미르 금고(조각) · Merkle 식별 · scrypt/세션.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { 나눔, 복원, hex } from "@/lib/샤미르";
 import { 새번호, 루트, 경로, 확인 } from "@/lib/식별";
+import { 코드만들기, 검증, 남은초, 설정 as 인증설정 } from "@/lib/인증코드";
 import s from "./보안.module.css";
 
 export default function 보안() {
@@ -22,6 +23,15 @@ export default function 보안() {
   const 루트값 = useMemo(() => 루트(장부), [장부]);
   const 길 = useMemo(() => 경로(장부, 나), [장부]);
   const 참 = 확인(나, 길, 루트값);
+
+  // 30초 인증코드 데모 — 식별번호별 비밀로 지금 창의 코드를 만든다. 매초 갱신.
+  const [비밀티오티피] = useState("vault-secret-" + 나.slice(0, 4));
+  const [지금, 지금Set] = useState(() => Date.now() / 1000);
+  useEffect(() => { const t = setInterval(() => 지금Set(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
+  const 현재코드 = 코드만들기(나, 비밀티오티피, 지금);
+  const 남음 = 남은초(지금);
+  const [입력코드, 입력코드Set] = useState("");
+  const 검증결과 = 입력코드.length === 인증설정.자릿수 ? 검증(나, 비밀티오티피, 입력코드, 지금) : null;
 
   return (
     <div className={s.틀}>
@@ -70,6 +80,29 @@ export default function 보안() {
           <li><b>루트·관리자 없음</b> — 운영자라도 남의 계좌 내용을 못 본다.</li>
         </ul>
         <p className={s.주}>기밀성·가용성·무결성 세 원칙 — 자세한 건 <a href="/how/">원리</a>와 GitHub.</p>
+      </section>
+
+      <section className={s.블록}>
+        <h2>④ 30초 인증코드 — 식별번호를 '지금 창'으로 검증</h2>
+        <p className={s.설명}>DB·SQL·NoSQL 없이, 식별번호별 비밀을 노드 키스토어에 두고 검증은 <b>30초마다 바뀌는 코드</b>로 합니다(TOTP, HMAC-SHA256). 코드는 저장하지 않고 매 창마다 다시 계산돼요. 시계 오차는 ±1창까지 허용.</p>
+        <div className={s.식별칸}><span>내 식별번호</span><code>{나}</code></div>
+        <div className={s.식별칸}>
+          <span>지금 코드</span>
+          <code style={{ fontSize: "1.5rem", letterSpacing: ".25em", fontWeight: 800 }}>{현재코드}</code>
+          <small>{남음}초 뒤 갱신</small>
+        </div>
+        <div style={{ height: 6, background: "#eee", borderRadius: 4, overflow: "hidden", margin: ".3rem 0 .8rem" }}>
+          <div style={{ height: "100%", width: `${(남음 / 인증설정.주기) * 100}%`, background: "#2874a6", transition: "width 1s linear" }} />
+        </div>
+        <div className={s.줄}>
+          <label>코드 입력(검증)
+            <input inputMode="numeric" maxLength={인증설정.자릿수} value={입력코드}
+              onChange={(e) => 입력코드Set(e.target.value.replace(/[^0-9]/g, ""))} placeholder="6자리" />
+          </label>
+          {검증결과 === null ? <b className={s.대기}> 6자리 입력</b>
+            : 검증결과 ? <b className={s.참}> 참 — 유효한 코드</b>
+            : <b className={s.거짓}> 거짓 — 만료·오류</b>}
+        </div>
       </section>
     </div>
   );
