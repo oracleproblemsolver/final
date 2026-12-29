@@ -1,0 +1,23 @@
+.틀 { max-width: 880px; margin: 0 auto; padding: 8px 4px 60px; }
+.머리 { text-align: center; margin-bottom: 20px; }
+.머리 h1 { font-size: 29px; color: #1e293b; margin: 0 0 8px; }
+.머리 p { color: #64748b; margin: 0 auto; max-width: 620px; font-size: 14px; line-height: 1.65; }
+.필터 { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+.필터 a, .필터 span { font-size: 12.5px; padding: 5px 12px; border-radius: 999px; text-decoration: none; }
+.격자 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.칸 { display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; text-decoration: none; color: inherit; transition: border-color .15s; }
+.칸:hover { border-color: #6366f1; }
+.태그 { font-size: 11px; color: #6366f1; font-weight: 600; }
+.칸 b { display: block; color: #1e293b; font-size: 15px; margin: 2px 0 4px; }
+.칸 span { color: #64748b; font-size: 12.5px; line-height: 1.5; display: block; }
+.목록링크 { display: inline-block; margin-bottom: 14px; color: #4f46e5; text-decoration: none; font-size: 13.5px; }
+/* 상세 */
+.상세 { max-width: 680px; margin: 0 auto; padding: 8px 4px 60px; }
+.상세머리 { margin-bottom: 18px; }
+.분류뱃지 { display: inline-block; background: #eef2ff; color: #4338ca; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
+.상세머리 h1 { font-size: 30px; color: #1e293b; margin: 8px 0 6px; }
+.줄 { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+.줄 b { min-width: 100px; color: #64748b; font-weight: 600; }
+.줄 code { font-family: ui-monospace, monospace; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 6px; padding: 2px 8px; font-size: 13px; color: #334155; }
+.본문 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin: 16px 0; color: #334155; font-size: 14.5px; line-height: 1.7; }
+@media (max-width: 640px) { .격자 { grid-template-columns: 1fr 1fr; } }
