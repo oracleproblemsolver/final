@@ -25,8 +25,6 @@ public class 서버 {
             StringBuilder 잔=new StringBuilder("{"); boolean f=true; for(var e:c.잔액.entrySet()){ if(!f) 잔.append(","); 잔.append("\"").append(e.getKey()).append("\":").append(e.getValue()); f=false; } 잔.append("}");
             보냄(ex,200,"{\"성공\":true,\"잔액\":"+잔+",\"신용한도\":"+c.신용한도+",\"신용사용\":"+c.신용사용+",\"포인트\":"+c.게임포인트+",\"장부루트\":\""+은.장부루트()+"\"}"); });
         s.createContext("/api/예금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.전표예금(토큰(ex), m.get("전표")); }));
-        s.createContext("/api/충전주문", ex -> 인증(ex, 은.충전주문(토큰(ex), 롱(제이슨.읽기(몸(ex)),"금액"))));
-        s.createContext("/api/충전승인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.충전승인(토큰(ex), m.get("결제키"), m.get("주문번호"), 롱(m,"금액")); }));
         s.createContext("/api/출금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.출금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
         s.createContext("/api/현금결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.현금결제(토큰(ex), m.get("지불통화"), m.get("받는통화"), 롱(m,"받는금액"), "true".equals(m.get("면제"))); }));
         s.createContext("/api/크레딧결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧결제(토큰(ex), m.get("받는통화"), 롱(m,"받는금액")); }));

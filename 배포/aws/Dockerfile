@@ -14,7 +14,7 @@ WORKDIR /app
 ENV LC_ALL=C.UTF-8 LANG=C.UTF-8
 COPY 금융/src /app/금융/src
 RUN javac -encoding UTF-8 -d /app/금융/out /app/금융/src/com/pangjeong/finance/*.java \
- && jlink --add-modules java.base,jdk.httpserver,jdk.crypto.ec \
+ && jlink --add-modules java.base,jdk.httpserver \
       --strip-debug --no-header-files --no-man-pages --compress=zip-6 \
       --output /opt/minijre
 
