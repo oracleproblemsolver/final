@@ -1,5 +1,7 @@
 # 판정틀 통합 웹서비스
 
+![판정틀 전체 알고리즘 — 입력에서 네 갈래 해석을 거쳐 판정 4단 구조(전역상수 → 매개변수 → 비교 → 종속변수 → return)로, 결과 타입과 보안 저장까지의 흐름](전체알고리즘.svg)
+
 아홉 개 저장소(robot · disginPatten · Lean-editer · blockcalinOracle · oracle · Riman · NS · gap · guess)를 웹서비스 하나로 모은 것이다. 보안 설계와 남은 위험은 [보안.md](보안.md)에, TCP · UDP 통신은 [통신.md](통신.md)에 있다.
 
 **한 문장: 증명 못 하는 건 등식이 아니라 부등식 구간에 가둔다.**
