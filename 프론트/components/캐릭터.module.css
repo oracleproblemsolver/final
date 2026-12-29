@@ -1,0 +1,8 @@
+.나 { display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); animation: 둥실 3.2s ease-in-out infinite; }
+.눈 { animation: 깜빡 4s infinite; }
+.왼손 { animation: 손흔들L 3.2s ease-in-out infinite; transform-origin: 16px 72px; }
+.오른손 { animation: 손흔들R 3.2s ease-in-out infinite; transform-origin: 74px 72px; }
+@keyframes 둥실 { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes 깜빡 { 0%,92%,100% { opacity: 1; } 95% { opacity: .15; } }
+@keyframes 손흔들L { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-8deg); } }
+@keyframes 손흔들R { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(8deg); } }

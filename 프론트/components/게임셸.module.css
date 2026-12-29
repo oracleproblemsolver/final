@@ -1,0 +1,9 @@
+.셸 { max-width: 780px; margin: 0 auto; }
+.탭들 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.탭 { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 7px 15px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.탭:hover { border-color: #0ea5e9; color: #0369a1; }
+.켜짐 { background: #0f172a; border-color: #0f172a; color: #fff; }
+.점수 { margin-left: auto; font-size: 14px; color: #475569; }
+.점수 b { color: #0f172a; font-size: 18px; }
+.줄 { color: #64748b; font-size: 13.5px; margin: 0 0 6px; }
+.알림 { min-height: 20px; text-align: center; color: #0369a1; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
