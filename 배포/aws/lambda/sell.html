@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>직접 판매</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:28rem;margin:2.5rem auto;padding:0 1rem;color:#1c1c1c;background:#fafafa}h1{font-size:1.4rem}h2{font-size:1.05rem;margin-top:2rem}label{display:block;margin:.8rem 0 .2rem}input{width:100%;box-sizing:border-box;padding:.7rem;font:inherit;border:1px solid #bbb;border-radius:6px;background:#fff}button{padding:.7rem 1.1rem;margin:1rem .4rem 0 0;font:inherit;border:1px solid #b3261e;border-radius:6px;background:#b3261e;color:#fff;cursor:pointer}button.b{background:#fff;color:#b3261e}button:disabled{opacity:.5}li button{margin:.3rem .4rem 0 0;padding:.35rem .8rem}ul{padding:0;list-style:none}li{border-top:1px solid #ddd;padding:.6rem 0;overflow-wrap:anywhere}#m{margin-top:1.2rem;min-height:1.6em;overflow-wrap:anywhere}small,footer{color:#555}footer{margin-top:3rem;font-size:.85rem;border-top:1px solid #ddd;padding-top:.8rem}[hidden]{display:none}</style>
+<h1>직접 판매</h1><p>대금은 페이앱이 판매자 계좌로 바로 정산합니다. 이 사이트는 돈을 맡지 않습니다.</p>
+<form id="f1"><label for="n">계좌번호 (새로 만들 때는 비워 두세요)</label><input id="n" autocomplete="username"><label for="p">비밀번호 (8자 이상)</label><input id="p" type="password" autocomplete="current-password"><button>로그인</button><button type="button" class="b" id="o">새 계좌 만들기</button></form>
+<div id="d" hidden><p>계좌 <b id="a"></b><br>페이앱 아이디 <b id="i"></b></p>
+<form id="f2"><h2>1. 내 페이앱 연결</h2><p><small><a href="https://www.payapp.kr/" target="_blank" rel="noopener">페이앱</a>에 가입한 뒤 판매자 관리 사이트의 설정 &gt; 연동 정보에 있는 값을 넣으세요. 원문은 저장하지 않고 확인용 지문만 남깁니다.</small></p>
+<label for="u">페이앱 아이디</label><input id="u" required><label for="k">연동 KEY</label><input id="k" type="password" autocomplete="off" required><label for="v">연동 VALUE</label><input id="v" type="password" autocomplete="off" required><button>연결</button></form>
+<form id="f3"><h2>2. 상품 올리기</h2><label for="g">이름</label><input id="g" maxlength="60" required><label for="w">가격 (1,000원 ~ 1,000,000원)</label><input id="w" type="number" min="1000" max="1000000" required><button>올리기</button></form>
+<h2>내 상품</h2><ul id="l"></ul><h2>주문</h2><ul id="q"></ul><button type="button" class="b" id="x">로그아웃</button></div>
+<p id="m" role="status"></p><footer>이 사이트는 통신판매중개자이며 거래 당사자가 아닙니다. 상품 · 배송 · 환불 책임은 판매자에게 있고, 환불은 판매자가 페이앱에서 처리합니다.</footer>
+<script>
+const $ = i => document.getElementById(i), S = sessionStorage, say = s => { $("m").textContent = s; }, won = n => n.toLocaleString("ko-KR") + "원";
+async function api(p, b) { const t = S.getItem("t"); const r = await fetch("/api/" + encodeURIComponent(p), { method: b ? "POST" : "GET", headers: t ? { Authorization: "Bearer " + t } : {}, body: b && JSON.stringify(b) }); const d = await r.json(); d.ok = r.ok; return d; }
+const li = (text, ...more) => { const e = document.createElement("li"); e.append(text, ...more); return e; };
+const btn = (text, f) => { const b = document.createElement("button"); b.className = "b"; b.textContent = text; b.onclick = f; return b; };
+async function show() {
+  const d = S.getItem("t") ? await api("판매내역") : { ok: false }; if (!d.ok) S.removeItem("t");
+  $("f1").hidden = d.ok; $("d").hidden = !d.ok; if (!d.ok) return;
+  $("a").textContent = S.getItem("n") || ""; $("i").textContent = d.아이디 || "아직 연결 안 됨"; $("f3").hidden = !d.아이디;
+  $("l").replaceChildren(...(d.상품.length ? d.상품.map(p => { const u = location.origin + "/buy/" + p.상품번호; return li(p.이름 + " · " + won(p.가격), document.createElement("br"), btn("구매 링크 복사", async () => { try { await navigator.clipboard.writeText(u); say("복사했습니다: " + u); } catch { say(u); } }), btn("내리기", async () => { if (!confirm("이 상품을 내릴까요?")) return; say((await api("상품내림", { 상품번호: p.상품번호 })).말); show(); })); }) : [li("아직 없습니다.")]));
+  $("q").replaceChildren(...(d.주문.length ? d.주문.map(o => li(new Date(o.때).toLocaleString("ko-KR") + " · " + o.이름 + " · " + won(o.가격) + " · " + o.상태)) : [li("아직 없습니다.")]));
+}
+async function enter(p, b) { say("확인 중…"); const d = await api(p, b); $("p").value = ""; if (!d.ok) return say(d.말); S.setItem("t", d.토큰); S.setItem("n", d.계좌번호); say(p === "개설" ? "계좌번호를 꼭 적어 두세요: " + d.계좌번호 : ""); show(); }
+$("f1").onsubmit = e => { e.preventDefault(); enter("로그인", { 계좌번호: $("n").value.trim(), 비번: $("p").value }); };
+$("o").onclick = () => enter("개설", { 비번: $("p").value });
+$("x").onclick = () => { S.clear(); say(""); show(); };
+$("f2").onsubmit = async e => { e.preventDefault(); const d = await api("판매자등록", { 아이디: $("u").value.trim(), 연동키: $("k").value.trim(), 연동값: $("v").value.trim() }); $("k").value = $("v").value = ""; await show(); say(d.말); };
+$("f3").onsubmit = async e => { e.preventDefault(); const d = await api("상품등록", { 이름: $("g").value, 가격: Math.floor(+$("w").value) }); if (d.ok) e.target.reset(); await show(); say(d.말); };
+show();
+</script></html>

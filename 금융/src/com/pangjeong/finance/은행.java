@@ -29,11 +29,11 @@ public class 은행 {
     final SecureRandom 난수 = new SecureRandom();
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
-    final 로그인제한 제한; final 예금전표 전표;
+    final 로그인제한 제한; final 예금전표 전표; public final 직판 직판;
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -91,6 +91,14 @@ public class 은행 {
     }
     /** 웹 예금 — 소유자가 발행한 전표가 있어야만 들어간다. */
     public 결과 전표예금(String 토큰, String 표){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 예금전표.내용 v=전표.사용(a,표,System.currentTimeMillis()); return v==null? new 결과(false,"예금은 소유자가 발행한 전표가 필요함(틀림·만료·이미 씀)") : 예금(토큰,v.통화,v.금액); }
+    // ── 직판 : 판매자가 자기 페이앱 키로 직접 받는다. 잔액·장부와 섞이지 않는다 ──
+    public 결과 판매자등록(String 토큰, String 아이디, String 키, String 값) { String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 까닭=직판.등록(a,아이디,키,값); return new 결과(까닭==null, 까닭==null?"판매자로 등록됨":까닭); }
+    public 결과 상품등록(String 토큰, String 이름, long 가격) { String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 직판.상품 p=직판.올림(a,이름,가격); return p==null? new 결과(false,"판매자 등록 · 상품 이름 · 가격("+직판.최소+"~"+직판.최대+"원)을 확인") : new 결과(true,"상품을 올림",Map.of("상품번호",p.번호())); }
+    public 결과 상품내림(String 토큰, String 번호) { String a=누구(토큰); boolean ok=a!=null && 직판.내림(a,번호); return new 결과(ok, ok?"상품을 내림":"내릴 수 없는 상품"); }
+    public 결과 상품보기(String 번호) { 직판.상품 p=직판.보기(번호); return p==null? new 결과(false,"없는 상품") : new 결과(true,"상품",Map.of("이름",p.이름(),"가격",p.가격())); }
+    public 결과 주문(String 상품번호, String 전화, String 뿌리) { 직판.답 r=직판.주문하기(상품번호,전화,뿌리,System.currentTimeMillis()); return r.까닭()!=null? new 결과(false,r.까닭()) : new 결과(true,"주문됨",Map.of("주문번호",r.번호(),"결제주소",r.주소())); }
+    public 결과 주문상태(String 번호) { 직판.주문 o=직판.주문보기(번호); return o==null? new 결과(false,"없는 주문") : new 결과(true,o.상태()); }
+    public String 판매내역(String 토큰) { String a=누구(토큰); return a==null? null : 직판.내역(a); }
     String 발급(String 번호){ String t=새토큰(); 세션들.put(sha256(t.getBytes()), new 세션(번호)); return t; }
 
     public String 누구(String 토큰){ if(토큰==null) return null; 세션 s=세션들.get(sha256(토큰.getBytes())); if(s==null) return null;
