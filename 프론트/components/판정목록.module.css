@@ -1,0 +1,8 @@
+.탭들 { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+.탭 { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 6px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .12s ease; }
+.탭:hover { border-color: #0ea5e9; color: #0369a1; }
+.켜짐 { background: #0f172a; border-color: #0f172a; color: #fff; }
+.되돌림 { margin-left: auto; border: 1px solid #e2e8f0; background: #f8fafc; color: #64748b; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.되돌림:disabled { opacity: .45; cursor: default; }
+.격자 { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.빔 { color: #94a3b8; text-align: center; padding: 24px; }

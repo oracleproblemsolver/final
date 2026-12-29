@@ -85,7 +85,9 @@ class 게임판정:
 # ── 웹 화면용 JSON 생성·검사 (동작순서·사차지도 와 같은 생성물 방식) ──
 import json  # noqa: E402
 
-정적경로 = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "웹", "정적", "게임판정.json")
+_뿌리 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+정적경로 = os.path.join(_뿌리, "웹", "정적", "게임판정.json")       # 바닐라 화면(웹/서버.py 가 서빙)
+프론트경로 = os.path.join(_뿌리, "프론트", "data", "게임판정.json")  # Next 프론트(빌드 타임 주입)
 
 
 def 글():
@@ -93,8 +95,11 @@ def 글():
 
 
 def 생성():
-    with open(정적경로, "w", encoding="utf-8") as f:
-        f.write(글())
+    s = 글()
+    for 경로 in (정적경로, 프론트경로):
+        if os.path.isdir(os.path.dirname(경로)):
+            with open(경로, "w", encoding="utf-8") as f:
+                f.write(s)
 
 
 def 검사():

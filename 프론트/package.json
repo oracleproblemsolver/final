@@ -1,0 +1,17 @@
+{
+  "name": "pangjeong-front",
+  "version": "1.0.0",
+  "private": true,
+  "description": "판정틀 통합 웹서비스 프론트 — 모아둔 디자인 패턴을 프론트단에서 쓴다 (정적 생성 + 최적화)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "14.2.15",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}
