@@ -20,8 +20,9 @@ export default function 홈() {
         <p>답을 구하는 솔버가 아니라, 남이 구한 결과가 <b>의도한 식·계약을 구간 L ≤ Q ≤ U 안에서 지키는지</b> 판별하는 검증기입니다.</p>
         <p className="sub">기준은 ‘정답’ 이 아니라 ‘의도한 식’ — 참해를 몰라도 판정이 섭니다.</p>
         <div className="cta">
-          <Link className="btn primary" href="/game/">게임 판정기 보기</Link>
-          <a className="btn ghost" href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub 저장소</a>
+          <Link className="btn primary" href="/play/">미니게임 하기</Link>
+          <Link className="btn ghost" href="/game/">게임 판정기 보기</Link>
+          <a className="btn ghost" href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a>
         </div>
       </section>
 
