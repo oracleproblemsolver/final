@@ -30,3 +30,5 @@
 .연산 { min-width: 120px; font-size: 16px; padding: 10px 20px; } .버튼:disabled { opacity: .45; cursor: default; }
 .고르기 { margin: 0 0 12px; max-width: 320px; }
 .코드 { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 14px 16px; overflow: auto; max-height: 460px; font-size: 13px; line-height: 1.55; font-family: ui-monospace, "D2Coding", monospace; margin: 10px 0; }
+.알림 { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 12px; padding: 11px 15px; margin: 0 0 16px; font-size: 14.5px; overflow-wrap: anywhere; }
+.틀 textarea.편집 { font-family: ui-monospace, "D2Coding", Consolas, monospace; font-size: 14px; line-height: 1.6; background: #0f172a; color: #e2e8f0; border-color: #0f172a; border-radius: 12px; padding: 14px 16px; tab-size: 2; resize: vertical; margin-top: 4px; white-space: pre; overflow: auto; }

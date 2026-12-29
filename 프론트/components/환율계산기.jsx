@@ -18,8 +18,6 @@ export default function 환율계산기() {
   return (
     <div className={s.틀}>
       <header className={s.머리}>
-        <h1>환율 계산기</h1>
-        <p>CHF(스위스프랑) 기준 다통화 환산. 판정뱅크 결제에 쓰는 바로 그 환율표입니다.</p>
         <span className={s.뱃지} data-ok={결과.환율일관 === "증명"}>환율 사이클 일관: {결과.환율일관}
           <small> — 오라클 검증기가 A→B→C→A 곱이 1에 모이는지 판정</small></span>
       </header>

@@ -14,7 +14,7 @@ git fetch -q --depth 1 https://github.com/oracleproblemsolver/final $SHA; git ch
 git log -1 --format="commit %h %s"; L=배포/aws/lambda
 step verifier; (cd 오라클검증기/oracle-verifier; CARGO_TARGET_DIR=$B/t cargo build --release --locked 2>&1 | tail -2); cp $B/t/release/oracle-verifier $B/p/; strip $B/p/oracle-verifier || true
 step java; javac -encoding UTF-8 -d $B/out 금융/src/com/pangjeong/finance/*.java
-for t in 시험 수익시험 안전시험 직판시험 구독시험; do (cd $B; env 판정틀_금고=$B/src/금융/금고/금고.js 판정틀_오라클=$B/p/oracle-verifier java -cp $B/out com.pangjeong.finance.$t | tail -1); done
+for t in 시험 수익시험 안전시험 직판시험 구독시험 거래시험; do (cd $B; env 판정틀_금고=$B/src/금융/금고/금고.js 판정틀_오라클=$B/p/oracle-verifier java -cp $B/out com.pangjeong.finance.$t | tail -1); done
 echo 'Main-Class: com.pangjeong.finance.서버' > $B/m.txt; "$JH/bin/jar" cfm $B/p/bank.jar $B/m.txt -C $B/out .
 "$JH/bin/jlink" --add-modules java.base,jdk.httpserver,jdk.crypto.ec --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output $B/p/jre
 bash $L/pack-lib.sh $B/src $B/p/lib; cp 금융/금고/금고.js $B/p/vault.js; cp $L/index.mjs $L/buy.html $B/p/

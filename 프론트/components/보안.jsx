@@ -36,7 +36,6 @@ export default function 보안() {
   return (
     <div className={s.틀}>
       <header className={s.머리}>
-        <h1>보안 — 직접 돌려 보기</h1>
         <p>판정뱅크의 보안은 설명이 아니라 코드예요. 백엔드와 같은 방식을 이 화면에서 바로 돌려 봅니다.</p>
       </header>
 

@@ -21,7 +21,7 @@ const 예시 = "일자,사용량,온도\n" + Array.from({ length: 36 }, (_, i) =
 export default function 코드선택() {
   const [r, 놓기] = useState(null), [고른, 고른놓기] = useState(""), [주제, 주제놓기] = useState("BSD"), [바꿈, 바꿈놓기] = useState({});
   async function 연산(바이트, 이름, 셈) {
-    if (셈) await 구독자.파일확인(바이트.length); const 표 = await 파일읽기.읽기(바이트, 이름), 검 = new 파일검증(표), 추 = 검.추천(); if (셈) await 구독자.실행하기(표.행.length, 이름);
+    const 표 = await 파일읽기.읽기(바이트, 이름), 검 = new 파일검증(표), 추 = 검.추천(); if (셈) await 구독자.실행하기(표.행.length, 이름);
     const l = 검.열("하한"), u = 검.열("상한"), 쓸 = [추.값열, ...검.숫자열들().filter((i) => i !== 추.값열 && i !== l && i !== u && !파일검증.순번이름.test(표.머리[i].trim()))].slice(0, 8), 온 = 표.행.filter((x) => 쓸.every((i) => Number.isFinite(파일검증.수(x[i]))));
     const 값 = 온.map((x) => 파일검증.수(x[추.값열])); if (값.length < 2) throw new Error("숫자가 든 줄이 2개 이상 필요합니다."); const 열들 = Object.fromEntries(쓸.map((i) => [표.머리[i], 온.map((x) => 파일검증.수(x[i]))])), 기준 = 추.기준 === "파일" ? 검.판정하기(추).공통 : null;
     const 전 = new 자료전략(값, 열들, 기준); 놓기({ 이름, 열: 표.머리[추.값열], 값, 열들, 기준, 전, 후보: 전.후보들() }); 고른놓기(전.고르기().이름);
@@ -30,8 +30,6 @@ export default function 코드선택() {
   const t = 결과.find((x) => x.주제 === 주제), 경 = t.경향.map((x) => ({ ...x, 판정: 바꿈[x.검사] || x.판정, ...(바꿈[x.검사] && x.검사 === "BKM지표" ? { 추정: 바꿈[x.검사] === "경향 일치" ? 0.001 : x.추정 } : {}) })), 전략 = 전략표.고르기(주제, 경), 같 = 전략 === t.전략.이름;
   return (
     <div className={s.틀}>
-      <h1 style={{ margin: "0 0 4px" }}>코드 선택 전략</h1>
-      <p className={s.작게} style={{ marginBottom: 14 }}>답을 하나로 정해 놓지 않습니다. 자료의 경향을 네 관점에서 먼저 읽고, 그 경향에 유리한 계산법을 골라 코드로 만듭니다.</p>
       <올림 제목="경향을 읽을 자료 올리기" 열="숫자 열이 하나 이상" 예시={예시} 연산={연산} 비우기={() => 놓기(null)} />
       {r && <>
         <경향판 값={r.값} 글={[]} 열들={r.열들} 기준={r.기준} 제목={`관점별 경향: ${r.열}`} />

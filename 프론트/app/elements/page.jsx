@@ -6,7 +6,6 @@ const 색 = { "비금속":"#eafaf1","할로젠":"#fef9e7","비활성기체":"#f4
   "전이금속":"#eaf2f8","전이후금속":"#ebedef","준금속":"#e8f8f5","란타넘족":"#f9ebea","악티늄족":"#f6ddcc","미상":"#f2f3f4" };
 export default function Elements(){
   return (<div className={s.상세}>
-    <h1>주기율표 — 118원소</h1>
     <p className={s.설명}>화학의 물리적 의미는 전자쌍의 교류입니다. 각 원소의 전기음성도가 그 교류의 방향을 정합니다.
       원소를 눌러 상세를, <Link href="/bond/">결합 극성 판정</Link>에서 두 원소의 ΔEN 판정을 확인하세요.</p>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(90px,1fr))",gap:".4rem",marginTop:"1rem"}}>

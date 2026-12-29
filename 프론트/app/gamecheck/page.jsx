@@ -12,7 +12,6 @@ export default function GameCheck() {
   return (
     <div className={s.틀}>
       <header className={s.머리}>
-        <h1>게임 판정</h1>
         <p>게임을 하는 화면이 아니라, <b>게임 코드를 판정 대상</b>으로 세운 결과입니다. 성장 곡선·합산·자료형 한계 같은 게 ‘주장한 식’을 지키는지 백엔드가 가립니다.</p>
         <span className={s.주입}>빌드할 때 게임/판정.py 를 실행해 담은 값 · 증명 {참} · 반례 {반례}</span>
       </header>

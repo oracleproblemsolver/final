@@ -15,7 +15,6 @@ export default function 판매() {
   async function 내림(p) { if (!confirm(`'${p.이름}' 상품을 내릴까요?`)) return; const r = await 뱅.상품내림(p.상품번호); await 새로(); 말놓기(r.말); }
   return (
     <div className={s.틀}>
-      <h1>직접 판매</h1>
       <p>상품을 올리면 구매 링크가 생깁니다. 대금은 페이앱이 판매자 계좌로 바로 정산하고, 이 사이트는 돈을 맡지 않습니다.</p>
       <p><b>판매 수수료 1%</b>는 판매자의 크레딧에서 나갑니다(10원 = 1크레딧, 최소 1). 1만 원짜리가 팔리면 10크레딧이고, 판매가 취소되면 돌려줍니다. 크레딧 결제가 모의인 동안에는 받지 않습니다.</p>
       <ol className={s.순서}><li><a href="https://www.payapp.kr/" target="_blank" rel="noreferrer">페이앱</a>에 판매자로 가입합니다. 사업자가 아니어도 됩니다.</li><li>오른쪽 위에서 로그인하고 페이앱 연동 정보를 넣습니다.</li><li>상품을 올리고 구매 링크를 보냅니다.</li></ol>

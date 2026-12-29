@@ -94,6 +94,13 @@ public class 은행 {
         구독.주문(r.번호(),a,종류,대상,금액); return new 결과(true,"주문됨",Map.of("주문번호",r.번호(),"금액",금액,"결제주소",r.주소())); }
     public 결과 구독승인(String 토큰, String 번호, long 금액){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 말=구독.모의승인(a,번호,금액); return new 결과(말==null, 말==null?"지급됨":말); }
     public 결과 구독해지(String 토큰, boolean 취소){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 말=구독.해지(a,취소); return new 결과(말==null, 말==null?(취소?"해지를 취소했습니다.":"해지했습니다. 남은 기간은 그대로 씁니다."):말); }
+    private 결과 맺(String 말, String 됨){ return new 결과(말==null, 말==null?됨:말); }
+    public 결과 크레딧보내기(String 토큰, String 받는, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); if(받는==null || !계좌들.containsKey(받는.trim())) return new 결과(false,"받는 계좌번호를 확인하세요."); return 맺(구독.보내기(a,받는.trim(),값),"보냈습니다."); }
+    public 결과 크레딧출금(String 토큰, long 값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.출금(a,값),"출금 처리했습니다 (모의)."); }
+    public 결과 크레딧상품올림(String 토큰, String 이름, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 구독장부.상품 p=구독.올림(a,"c-"+새토큰().substring(0,16),이름,값); return p==null? new 결과(false,"상품 이름(60자까지)과 값("+구독장부.거래최소+"~"+구독장부.거래최대+" 크레딧)을 확인하세요.") : new 결과(true,"상품을 올렸습니다.",Map.of("상품번호",p.번호())); }
+    public 결과 크레딧상품보기(String 번호){ 구독장부.상품 p=구독.상품보기(번호); return p==null? new 결과(false,"없는 상품입니다.") : new 결과(true,"상품",Map.of("이름",p.이름(),"값",p.값())); }
+    public 결과 크레딧상품내림(String 토큰, String 번호){ String a=누구(토큰); boolean ok=a!=null && 구독.내림(a,번호); return new 결과(ok, ok?"상품을 내렸습니다.":"내릴 수 없는 상품입니다."); }
+    public 결과 크레딧상품사기(String 토큰, String 번호, long 본값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.사기(a,번호,본값),"샀습니다."); }
     public boolean 페이앱통보(String 글){ boolean ok=직판.통보(글); if(ok){ 직판.주문 o=직판.주문보기(직판.풀기(글).get("var1")); if(o!=null) { 구독.반영(o.번호(),o.상태()); if(!o.상품().equals("구독")) 구독.판매반영(o.번호(),o.계좌(),o.가격(),o.상태()); } } return ok; }
 
     // ── 확인서 : 서버가 직접 계산한 결과에 금고 주열쇠로 서명한다. 파일은 남기지 않고 지문과 셈만 ──

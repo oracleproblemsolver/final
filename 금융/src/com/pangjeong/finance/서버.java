@@ -35,6 +35,12 @@ public class 서버 {
         s.createContext("/api/구독주문", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, !은.횟수.세기("주문",주소(ex),은행.주문한도,System.currentTimeMillis())? new 은행.결과(false,"주문이 너무 많음 — 한 시간 뒤 다시") : 은.구독주문(토큰(ex), m.get("종류"), m.get("대상"), m.get("휴대폰"), 뿌리(ex))); });
         s.createContext("/api/구독승인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.구독승인(토큰(ex), m.get("주문번호"), 롱(m,"금액")); }));
         s.createContext("/api/구독해지", ex -> 처리(ex, b -> 은.구독해지(토큰(ex), "true".equals(제이슨.읽기(몸(ex)).get("취소")))));
+        s.createContext("/api/크레딧보내기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧보내기(토큰(ex), m.get("받는"), 롱(m,"값")); }));
+        s.createContext("/api/크레딧출금", ex -> 처리(ex, b -> 은.크레딧출금(토큰(ex), 롱(제이슨.읽기(몸(ex)),"값"))));
+        s.createContext("/api/크레딧상품올림", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.크레딧상품올림(토큰(ex), m.get("이름"), 롱(m,"값"))); });
+        s.createContext("/api/크레딧상품보기", ex -> 인증(ex, 은.크레딧상품보기(제이슨.읽기(몸(ex)).get("상품번호"))));
+        s.createContext("/api/크레딧상품내림", ex -> 처리(ex, b -> 은.크레딧상품내림(토큰(ex), 제이슨.읽기(몸(ex)).get("상품번호"))));
+        s.createContext("/api/크레딧상품사기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧상품사기(토큰(ex), m.get("상품번호"), 롱(m,"값")); }));
         s.createContext("/api/확인서발급", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.확인서(토큰(ex), m.get("지문"), m.get("요약"), 롱(m,"줄수"))); });   // 바깥에서는 못 부른다 (index.mjs 가 서버 계산 뒤에만)
         s.createContext("/api/확인서확인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); if(!은.횟수.세기("확인",주소(ex),은행.확인한도,System.currentTimeMillis())) return new 은행.결과(false,"확인이 너무 많음 — 한 시간 뒤 다시"); boolean ok=은.확인서맞나(m.get("지문"),m.get("요약"),m.get("때"),m.get("서명")); return new 은행.결과(ok, ok?"이 서버가 발급한 확인서가 맞습니다.":"맞지 않는 확인서입니다."); }));
         s.createContext("/api/주문", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, !은.횟수.세기("주문",주소(ex),은행.주문한도,System.currentTimeMillis())? new 은행.결과(false,"주문이 너무 많음 — 한 시간 뒤 다시") : 은.주문(m.get("상품번호"), m.get("휴대폰"), 뿌리(ex))); });

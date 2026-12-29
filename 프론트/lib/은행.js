@@ -39,3 +39,9 @@ export const 구독승인 = (주문번호, 금액) => 호출("/구독승인", { 
 export const 구독해지 = (취소) => 호출("/구독해지", { method: "POST", 몸: { 취소: String(!!취소) } });
 export const 서버검증 = (키, 매개, 이름, 자료) => 호출("/서버검증", { method: "POST", 몸: { 키, 매개, 이름, 자료 } });
 export const 확인서확인 = (지문, 요약, 때, 서명) => 호출("/확인서확인", { method: "POST", 몸: { 지문, 요약, 때, 서명 }, 인증: false });
+export const 크레딧보내기 = (받는, 값) => 호출("/크레딧보내기", { method: "POST", 몸: { 받는, 값 } });
+export const 크레딧출금 = (값) => 호출("/크레딧출금", { method: "POST", 몸: { 값 } });
+export const 크레딧상품올림 = (이름, 값) => 호출("/크레딧상품올림", { method: "POST", 몸: { 이름, 값 } });
+export const 크레딧상품내림 = (상품번호) => 호출("/크레딧상품내림", { method: "POST", 몸: { 상품번호 } });
+export const 크레딧상품보기 = (상품번호) => 호출("/크레딧상품보기", { method: "POST", 몸: { 상품번호 }, 인증: false });
+export const 크레딧상품사기 = (상품번호, 값) => 호출("/크레딧상품사기", { method: "POST", 몸: { 상품번호, 값 } });

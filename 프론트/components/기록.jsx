@@ -16,7 +16,6 @@ export default function 기록() {
   return (
     <div className={s.틀}>
       <header className={s.머리}>
-        <h1>기록</h1>
         <p>파일 검증·정상 범위 판정·게임 활동이 여기 쌓입니다. (이 브라우저에만 저장)</p>
       </header>
 

@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { 명세들, 코드판정 } from "../lib/코드판정.js";
+import { 파일읽기 } from "../lib/파일읽기.js";
+const 표 = await 파일읽기.읽기(new TextEncoder().encode(명세들.find((x) => x.파일).예시), "a.csv");
+const 돌 = (m, 코드) => { const j = new 코드판정(m, m.파일 ? 표 : null); j.미리(코드); const f = new Function(코드 + "\n;return 풀이;")(); return j.맺기(j.사례들.map((x) => { try { return { 값: f(...structuredClone(x)) }; } catch (e) { return { 오류: String(e) }; } })); };
+for (const m of 명세들) test(`${m.이름}: 바른 코드는 통과, 틀린 코드는 반례`, () => { const a = 돌(m, m.시작), b = 돌(m, m.틀린); assert.equal(a.판정, "통과", JSON.stringify(a.반례[0])); assert.equal(b.판정, "반례"); assert.ok(b.반례[0].까닭); assert.ok(a.전체 >= 20); });
+test("답이 없거나 형이 다르면 반례", () => { for (const m of 명세들) assert.equal(돌(m, "function 풀이(){ }").판정, "반례", m.이름); });
+test("지수함수: 답을 주는 함수는 거부", () => { const m = 명세들.find((x) => x.키 === "지수"); assert.throws(() => 돌(m, "function 풀이(x){return Math.exp(x)}")); assert.throws(() => 돌(m, "function 풀이(x){return Math['exp'](x)}")); assert.throws(() => 돌(m, "function 풀이(x){return 2.718281828459045**x}")); });
+test("중간에 멈추면 미결", () => { const m = 명세들[0], j = new 코드판정(m); assert.equal(j.맺기([{ 값: "참" }].slice(0, 0)).판정, "미결"); });

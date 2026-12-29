@@ -6,7 +6,6 @@ export const metadata = { title: "결합 극성 판정 — 전자쌍의 교류 �
 export default function Bond(){
   const 예 = ["Na-Cl","H-O","C-H","C-O","H-F","Fe-O","K-Br","C-N","Mg-O","Si-O","Al-Cl","N-H"];
   return (<div className={s.상세}>
-    <h1>결합 극성 판정 — 전자쌍의 교류</h1>
     <p className={s.설명}>화학 결합은 두 원자 사이 전자쌍의 교류입니다. 전기음성도 차 ΔEN이 그 치우침의 크기이고,
       이를 판정틀의 구간(L ≤ ΔEN &lt; U)에 넣으면 비극성·극성·이온이 판정됩니다. 전자가 아예 넘어가면 이온결합,
       금속끼리면 자유전자 바다(금속결합)로 ΔEN 구간 밖입니다.</p>

@@ -5,7 +5,6 @@ export const metadata = { title: "단위 변환기 — 판정틀" };
 export default function Convert() {
   return (
     <div className={s.틀}>
-      <header className={s.머리}><h1>단위 변환기</h1><p>온도·길이·무게·부피·속도·압력·에너지… 자주 쓰는 단위 변환. 각 변환은 정확한 공식으로, 방향도 바꿀 수 있습니다.</p></header>
       {변환분류.map((분류)=>(
         <div key={분류} className={s.그룹}>
           <h2>{분류}</h2>

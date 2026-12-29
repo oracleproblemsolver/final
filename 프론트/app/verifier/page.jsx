@@ -1,5 +1,6 @@
 // 판정기 결과 — 프론트가 아니라 백엔드(Rust 오라클 검증기)가 빌드 때 실제로 돌려 낸 판정을 보여준다.
 import 결과 from "@/data/판정결과.json";
+import 코드판정기 from "@/components/코드판정기";
 import s from "@/components/판정기.module.css";
 
 export const metadata = { title: "판정기 결과 — 판정틀" };
@@ -8,9 +9,9 @@ const 색 = { 증명: "#15803d", 반례: "#b91c1c", 미결: "#a16207" };
 export default function Verifier() {
   const c = 결과.합계;
   return (
+    <><코드판정기 />
     <div className={s.틀}>
       <header className={s.머리}>
-        <h1>판정기 결과</h1>
         <p>이 숫자들은 화면이 지어낸 게 아니라, 백엔드의 <b>오라클 검증기</b>가 실제로 돌려 낸 판정입니다. 각 레이어마다 수천~수만 가지 경우를 만들어 ‘의도한 식을 범위 안에서 지키는가’를 검사합니다.</p>
         <span className={s.주입}>빌드할 때 검증기를 실행해 담은 값 · 환율 사이클 일관: {결과.환율일관}</span>
       </header>
@@ -41,6 +42,6 @@ export default function Verifier() {
       </div>
 
       <p className={s.꼬리}>파일 검증이 ‘값 하나’를 보는 거라면, 판정기는 같은 원리로 ‘구현 전체’를 수천 번 두들겨 봅니다.</p>
-    </div>
+    </div></>
   );
 }

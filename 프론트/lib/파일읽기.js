@@ -1,15 +1,12 @@
 // 파일읽기 — 올린 파일(CSV·TSV·TXT·JSON·XLSX)을 {머리, 행, 첫줄} 표로 바꾼다. 브라우저 안에서만 돌고 어디에도 보내지 않는다.
 export class 파일읽기 {
   // ── 전역상수 ──
-  static 최대크기 = 20 * 1024 * 1024;
-  static 최대줄 = 200000;
-  static 최대풀림 = 200 * 1024 * 1024;
+  static 최대풀림 = Infinity;   // 브라우저에서는 크기를 막지 않는다. 서버(worker.js)는 40MB 로 낮춘다
 
   // ── 매개변수 → 비교 → 종속변수 → return ──
   static async 읽기(바이트, 이름) {
     const 꼬리 = (이름.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
     if (!바이트.length) throw new Error("빈 파일입니다.");
-    if (바이트.length > 파일읽기.최대크기) throw new Error("20MB 이하 파일만 볼 수 있습니다.");
     if (꼬리 === "xls") throw new Error("옛 엑셀(.xls)은 읽지 못합니다. 엑셀에서 .xlsx 나 CSV 로 저장해 주세요.");
     if (꼬리 === "xlsx") return 파일읽기.표로(await 파일읽기.엑셀(바이트));
     if (!["csv", "tsv", "txt", "json"].includes(꼬리)) throw new Error("CSV·TSV·TXT·JSON·XLSX 파일만 볼 수 있습니다.");
@@ -102,7 +99,6 @@ export class 파일읽기 {
     const 머리 = Array.from({ length: 폭 }, (_, i) => (!숫자뿐 && 줄들[0][i]) || `${i + 1}열`);
     const 행 = 숫자뿐 ? 줄들 : 줄들.slice(1);
     if (!행.length) throw new Error("머리글만 있고 데이터 줄이 없습니다.");
-    if (행.length > 파일읽기.최대줄) throw new Error("20만 줄까지만 볼 수 있습니다.");
     return { 머리, 행, 첫줄: 숫자뿐 ? 1 : 2, 줄번호: 줄번호 && (숫자뿐 ? 줄번호 : 줄번호.slice(1)), 시트 };
   }
 }

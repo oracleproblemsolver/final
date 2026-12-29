@@ -38,7 +38,7 @@ export default function 파일검증기({ 제목 = "파일 검증", 큰제목 = 
   async function 열기(바이트, 이름, 셈 = true) {
     const 나 = ++차례.current;
     try {
-      if (셈) await 구독자.파일확인(바이트.length);
+      
       const 표 = await 파일읽기.읽기(바이트, 이름), 검 = new 파일검증(표), 처음 = 검.추천(), r = 검.판정하기(처음);
       const 지문 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", 바이트))].map((x) => x.toString(16).padStart(2, "0")).join("");
       if (나 !== 차례.current) return;
@@ -69,7 +69,6 @@ export default function 파일검증기({ 제목 = "파일 검증", 큰제목 = 
     <div className={s.틀}>
       <section className={s.판}>
         <H style={{ margin: "0 0 4px", fontSize: 큰제목 ? 28 : 20 }}>{제목}</H>
-        <p className={s.작게} style={{ marginBottom: 12 }}>파일을 올리면 줄마다 참·거짓·미결을 가리고, 통과율과 여유, 네 갈래 경향성을 숫자로 보여 줍니다. 파일은 이 브라우저 안에서만 읽습니다. 서버 검증을 직접 누를 때만 보냅니다.</p>
         <올림 제목="파일 올리고 연산하기" 열="숫자가 든 표. 하한·상한 열이 있으면 그 기준으로 봅니다" 예시={보기들[0].csv} 연산={열기} 비우기={() => 파일놓기(null)} />
         {구 && <p className={s.작게}>이번 달 남은 실행 {Math.max(0, 구.한도.월실행 - 구.사용.실행).toLocaleString()}/{구.한도.월실행.toLocaleString()}회 · 크레딧 {구.크레딧.toLocaleString()} · 예시는 세지 않습니다. <Link href="/credit/">크레딧 충전</Link></p>}
       </section>

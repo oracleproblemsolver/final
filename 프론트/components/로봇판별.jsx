@@ -32,7 +32,6 @@ export default function 로봇판별() {
   const 밀 = (k, 이름, a, b, 단위) => <label key={k}><span>{이름}: <b>{v[k].toFixed(2)}</b> {단위}</span><input type="range" min={a} max={b} step="0.01" value={v[k]} onChange={(x) => 놓기({ ...v, [k]: +x.target.value })} /></label>;
   return (
     <div className={s.틀}>
-      <h1 style={{ margin: "0 0 4px" }}>로봇 판별</h1>
       <p className={s.작게} style={{ marginBottom: 14 }}>환자 곁에서 움직이는 2관절 팔의 명령을 0.01초마다 <b>그대로 · 줄여서 · 멈춤</b>으로 가립니다. 로봇/모델.py 와 같은 계산이고, 300개 표본에서 원본과 값이 같은지 시험했습니다. 보여 주기용이며 실제 장비를 제어하지 않습니다.</p>
       <div className={s.셋} style={{ marginBottom: 16 }}>
         <section className={s.판}><h2>자세와 명령을 움직여 보기</h2><팔 q={q} />

@@ -5,11 +5,7 @@ const 게임셸 = dynamic(() => import("@/components/게임셸"), { ssr: false, 
 export default function 미니게임안내() {
   return (
     <>
-      <section className="hero" style={{ paddingBottom: 8 }}>
-        <h1 style={{ fontSize: 34 }}>미니게임</h1>
-        <p>움직이는 값을 <b>범위 안에 가두면</b> 점수를 얻어요. 좁게 맞출수록 높은 점수!</p>
-        <p className="sub">범위 안이면 참, 벗어나면 거짓, 경계에 걸치면 미결.</p>
-      </section>
+      <p style={{ textAlign: "center", color: "#64748b" }}>범위 안이면 참, 벗어나면 거짓, 경계에 걸치면 미결.</p>
       <section className="sec" style={{ marginTop: 18 }}>
         <게임셸 />
       </section>

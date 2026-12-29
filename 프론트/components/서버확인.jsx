@@ -9,7 +9,7 @@ const 육사 = (b) => { let t = ""; for (let i = 0; i < b.length; i += 32768) t 
 export default function 서버확인({ 키, 매개, 이름, 바이트, 끝나면 }) {
   const [번호, 번호놓기] = useState(null), [r, 놓기] = useState(null), [바쁨, 바쁨놓기] = useState(false);
   useEffect(() => 지켜봄(번호놓기), []); useEffect(() => 놓기(null), [바이트]);
-  async function 하기() { 바쁨놓기(true); try { 놓기(바이트.length > 4 * 1048576 ? { 말: "서버 검증은 4MB 까지입니다." } : await 뱅.서버검증(키, 매개 ?? null, 이름, 육사(바이트))); } catch { 놓기({ 말: "서버에 연결할 수 없습니다. 잠시 뒤 다시 해 주세요." }); } 바쁨놓기(false); 끝나면?.(); }
+  async function 하기() { 바쁨놓기(true); try { 놓기(바이트.length > 4 * 1048576 ? { 말: "서버 검증은 4MB 까지입니다 (AWS 요청 크기 제한). 브라우저 연산에는 크기 제한이 없습니다." } : await 뱅.서버검증(키, 매개 ?? null, 이름, 육사(바이트))); } catch { 놓기({ 말: "서버에 연결할 수 없습니다. 잠시 뒤 다시 해 주세요." }); } 바쁨놓기(false); 끝나면?.(); }
   const 글 = r && 됨(r) ? JSON.stringify({ 지문: r.지문, 요약: r.요약, 때: r.때, 서명: r.서명 }, null, 1) : "";
   function 받기() { const u = URL.createObjectURL(new Blob([글], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = "확인서.json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
   return (

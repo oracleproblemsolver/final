@@ -39,7 +39,7 @@ async function stop() {
 }
 const java = (args, out) => spawn(ROOT + '/jre/bin/java', ['-Xmx96m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-Dsun.jnu.encoding=UTF-8', ...args],
     { cwd: W, stdio: ['ignore', out, 'inherit'], env: { PATH: process.env.PATH, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH || '', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8',
-      '판정틀_바인드': '127.0.0.1', '판정틀_금고': VAULT + '/vault.js', '판정틀_오라클': ROOT + '/oracle-verifier', ...(process.env.OPERATOR && { '판정틀_운영계좌': process.env.OPERATOR }) } });
+      '판정틀_바인드': '127.0.0.1', '판정틀_금고': VAULT + '/vault.js', '판정틀_오라클': ROOT + '/oracle-verifier', ...(process.env.OPERATOR && { '판정틀_운영계좌': process.env.OPERATOR }), ...(process.env.TRADE === '1' && { '판정틀_거래허가': '1' }) } });
 async function start() {
   const c = java(['-jar', ROOT + '/bank.jar', String(PORT)], 'ignore');
   child = c; c.once('exit', () => { if (child === c) { child = null; ver = -1; } });
@@ -100,8 +100,8 @@ const judge = job => new Promise((ok, no) => {
 async function verify(ev, body) {
   const auth = ev.headers?.authorization, ip = ev.requestContext?.http?.sourceIp; let q; try { q = JSON.parse(body); } catch { return err(400, '요청을 읽을 수 없음'); }
   await sync(); const me = await call('GET', encodeURI('/api/내구독'), auth, '', ip); if (me.statusCode !== 200) return err(401, '로그인 필요');
-  const bytes = Buffer.from(String(q.자료 || ''), 'base64'), 한도 = Math.min(MAX_FILE, JSON.parse(me.body).한도.파일MB * 1048576);
-  if (!bytes.length || bytes.length > 한도) return err(413, `서버 검증은 파일 하나에 ${한도 / 1048576}MB 까지입니다.`);
+  const bytes = Buffer.from(String(q.자료 || ''), 'base64'), 한도 = MAX_FILE;
+  if (!bytes.length || bytes.length > 한도) return err(413, `서버 검증은 ${한도 / 1048576}MB 까지입니다 (AWS 요청 크기 제한). 브라우저 연산에는 크기 제한이 없습니다.`);
   const r = await judge({ 키: String(q.키), 매개: q.매개 == null ? undefined : String(q.매개), 이름: String(q.이름 || ''), bytes: new Uint8Array(bytes) }); if (r.오류) return err(400, r.오류);
   const 지문 = createHash('sha256').update(bytes).digest('hex'), 요약 = [q.키, q.매개, r.줄수 + '줄', ...Object.entries(r.셈).map(([k, n]) => k + n), ...(r.실패 ? ['계산 못 함' + r.실패] : [])].filter(Boolean).join(' · ').slice(0, 300);
   const c = await post('/api/확인서발급', auth, JSON.stringify({ 지문, 요약, 줄수: r.줄수 }), ip); if (c.statusCode !== 200) return c;
@@ -129,7 +129,7 @@ function csp(p, raw) {
 }
 function file(ev, p, cache, statusCode = 200) {
   const raw = fs.readFileSync(p), zip = raw.length > 1024 && /\bgzip\b/.test(ev.headers?.['accept-encoding'] || '');
-  return { statusCode, headers: { 'Content-Type': (TYPE[p.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': HSTS, 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()', ...(p.endsWith('.html') && { 'Content-Security-Policy': csp(p, raw) }), ...(zip && { 'Content-Encoding': 'gzip' }) }, isBase64Encoded: true, body: (zip ? zlib.gzipSync(raw) : raw).toString('base64') };
+  return { statusCode, headers: { 'Content-Type': (TYPE[p.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': HSTS, 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()', ...(p.endsWith('.html') && { 'Content-Security-Policy': csp(p, raw) }), ...(p === WEB + '/runner.js' && { 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-eval'" }), ...(zip && { 'Content-Encoding': 'gzip' }) }, isBase64Encoded: true, body: (zip ? zlib.gzipSync(raw) : raw).toString('base64') };
 }
 function site(ev, path) {
   const p = normalize(WEB + path), is = f => fs.statSync(f, { throwIfNoEntry: false })?.isFile();
@@ -149,7 +149,7 @@ async function route(ev) {
   if (get && /^\/check\/?$/.test(path)) return { statusCode: 302, headers: { Location: '/strategy/' }, body: '' };
   if (get && !path.startsWith('/api')) return site(ev, path);
   if (path === '/hook/payapp') { if (method !== 'POST') return err(405, 'POST'); path = '/api/페이앱통보'; }
-  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|확인서확인|서버검증)$/.test(path))
+  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|확인서확인|서버검증|크레딧보내기|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기)$/.test(path))
     return path === '/api' || path === '/api/' ? { statusCode: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '판정뱅크 백엔드 가동 중. /api/환율 · /api/무결성 등으로 호출하세요.\n' } : err(404, '없는 주소');
   if (method === 'OPTIONS') return { statusCode: 204, headers: { ...J, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' }, body: '' };
   const body = ev.isBase64Encoded ? Buffer.from(ev.body || '', 'base64').toString('utf8') : ev.body || '';

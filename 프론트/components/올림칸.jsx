@@ -16,7 +16,7 @@ export default function 올림칸({ 실험 }) {
   if (!a) return null;
   async function 연산(바이트, 이름, 셈) {
     const [{ 파일읽기 }, { 일괄 }, { 구독자 }, { 기록추가 }] = await Promise.all([import("@/lib/파일읽기"), import("@/lib/일괄"), import("@/lib/내구독"), import("@/lib/기록")]);
-    if (셈) await 구독자.파일확인(바이트.length);
+    
     const 표 = await 파일읽기.읽기(바이트, 이름), 답 = 일괄.돌리기(a.키, 표, a.매개); if (셈) await 구독자.실행하기(표.행.length, 이름);
     const c = 답.셈, 거짓 = c.거짓 || 0, 참 = c.참 || 0, 미결 = c.미결 || 0; if (참 + 거짓 + 미결) 기록추가({ 종류: "데이터", 제목: `${a.제목}: ${이름}`, 참, 거짓, 미결, 전체: 표.행.length, 판정: 거짓 ? "거짓" : 미결 ? "미결" : "참" });
     놓기({ 이름, 바이트, ...답 }); 볼놓기(답.궤적 ? Object.keys(답.궤적)[0] : 답.경향열 || "");
