@@ -6,3 +6,8 @@ target/
 웹/웹.db*
 웹/금고/
 실패기록/
+금융/out/
+금융/data/
+금융/금고/조각/
+금융/금고/금고.xml
+도구/wabt/node_modules/

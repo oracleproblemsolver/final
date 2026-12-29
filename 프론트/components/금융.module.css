@@ -1,26 +1,60 @@
-.틀 { max-width: 680px; margin: 0 auto; }
-.위 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; margin-bottom: 14px; }
-.지갑, .시세 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; }
-.라벨 { font-size: 12.5px; color: #64748b; }
-.잔액 { display: block; font-size: 32px; line-height: 1.1; color: #0f172a; }
-.주소 { font-family: ui-monospace, monospace; font-size: 12px; color: #94a3b8; }
-.포인트 { margin-top: 10px; font-size: 13.5px; color: #334155; } .포인트 b { color: #4f46e5; } .포인트 small { color: #94a3b8; }
-.시세머리 { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
-.뱃지 { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-.피드 { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 13px; resize: vertical; }
-.시세설명 { font-size: 12.5px; color: #64748b; margin: 6px 0 0; }
-.송금 { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
-.송금 label { font-size: 14px; color: #334155; display: flex; align-items: center; gap: 8px; }
-.송금 input[type=number] { border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-size: 15px; width: 130px; }
-.체크 { cursor: pointer; }
-.요약 { font-size: 14px; color: #475569; } .요약 b { font-size: 16px; } .합 { margin-left: 8px; color: #64748b; } .모자람 { color: #dc2626; }
-.체결버튼 { background: #0f172a; color: #fff; border: none; border-radius: 10px; padding: 11px; font-size: 15px; font-weight: 700; cursor: pointer; }
-.체결버튼:disabled { opacity: .5; cursor: default; }
-.결과 { text-align: center; font-weight: 600; margin: 10px 0; }
-.머리 { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; color: #475569; font-weight: 600; }
-.지움 { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 8px; padding: 5px 11px; font-size: 13px; cursor: pointer; }
-.기록 { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.기록 li { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #eef2f7; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
-.기록 b { color: #dc2626; } .수수료 { color: #64748b; } .때 { margin-left: auto; color: #94a3b8; font-size: 12.5px; }
-.빔 { color: #94a3b8; text-align: center; padding: 18px; }
-@media (max-width: 560px) { .위 { grid-template-columns: 1fr; } }
+/* 판정뱅크 — 스위스 프라이빗뱅크 감성: 짙은 차콜/네이비, 금색 악센트, 절제. */
+.틀 { max-width: 920px; margin: 0 auto; padding: 24px 18px 80px; color: #e8e6df; }
+
+.머리 { text-align: center; padding: 28px 0 18px; border-bottom: 1px solid #2a2f3a; margin-bottom: 22px; }
+.로고 { font-family: Georgia, "Noto Serif KR", serif; font-size: 30px; letter-spacing: 1px; color: #e8e6df; }
+.부제 { font-size: 12px; color: #c9a227; letter-spacing: 3px; text-transform: uppercase; margin-left: 8px; }
+.강령 { margin: 10px 0 0; color: #9aa0ab; font-size: 13.5px; }
+
+.cia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; }
+.cia칸 { background: #171b22; border: 1px solid #262b35; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.cia칸 b { font-size: 14px; }
+.cia칸 small { color: #8b92a0; font-size: 11.5px; line-height: 1.5; }
+.c, .a, .i { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; color: #0e1117; }
+.c { background: #c9a227; } .a { background: #6fae8f; } .i { background: #9db4e0; }
+
+.인증 { background: #141821; border: 1px solid #262b35; border-radius: 14px; padding: 26px; text-align: center; }
+.인증 h3 { font-family: Georgia, serif; margin: 0 0 6px; color: #e8e6df; }
+.안내, .작은 { color: #8b92a0; font-size: 12.5px; line-height: 1.6; }
+.줄 { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+
+.주버튼 { background: #c9a227; color: #0e1117; border: 0; padding: 10px 18px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+.버튼 { background: #1e242e; color: #e8e6df; border: 1px solid #333b47; padding: 10px 16px; border-radius: 9px; cursor: pointer; }
+.주버튼:hover { filter: brightness(1.08); } .버튼:hover { border-color: #c9a227; }
+.링크 { background: none; border: 0; color: #9aa0ab; cursor: pointer; text-decoration: underline; font-size: 12.5px; }
+
+.대시 { background: #141821; border: 1px solid #262b35; border-radius: 14px; padding: 20px; }
+.계좌머리 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.라벨 { display: block; font-size: 11px; color: #8b92a0; letter-spacing: 2px; text-transform: uppercase; }
+.번호 { font-family: "SFMono-Regular", ui-monospace, monospace; font-size: 18px; color: #c9a227; }
+.잔액줄 { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.잔액칸 { background: #0f1319; border: 1px solid #262b35; border-radius: 10px; padding: 10px 14px; min-width: 96px; }
+.잔액칸 span { display: block; font-size: 11px; color: #8b92a0; } .잔액칸 b { font-size: 18px; }
+.비었음 { color: #8b92a0; font-size: 13px; padding: 8px; }
+.크레딧, .루트 { color: #9aa0ab; font-size: 12.5px; margin: 6px 0; }
+.루트 code { color: #9db4e0; background: #0f1319; padding: 2px 6px; border-radius: 5px; }
+
+.결제 { margin-top: 14px; border-top: 1px solid #262b35; padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.결제줄 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.결제줄 select, .결제줄 input, .입력 { background: #0f1319; border: 1px solid #333b47; color: #e8e6df; padding: 8px 10px; border-radius: 8px; }
+.결제줄 input { width: 110px; }
+.소라벨 { font-size: 12px; color: #8b92a0; min-width: 72px; }
+.화살 { color: #c9a227; } .체크 { font-size: 12.5px; color: #9aa0ab; display: flex; align-items: center; gap: 4px; }
+
+.아래 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+.패널 { background: #141821; border: 1px solid #262b35; border-radius: 14px; padding: 16px; }
+.패널 h4 { margin: 0 0 8px; font-family: Georgia, serif; }
+.뱃지 { font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+.환율표 { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 13px; color: #c3c8d1; }
+.무결성목록 { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.무결성목록 li { font-size: 12.5px; color: #c3c8d1; } .무결성목록 small { color: #8b92a0; display: block; margin-top: 1px; }
+.참 { color: #0e1117; background: #6fae8f; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.거짓 { color: #0e1117; background: #d98a8a; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.wasm { margin-top: 10px; font-size: 11.5px; color: #9db4e0; }
+
+.설정 { margin-top: 20px; background: #141821; border: 1px solid #262b35; border-radius: 12px; padding: 14px; }
+.설정 label { display: block; font-size: 12.5px; color: #9aa0ab; margin-bottom: 6px; } .설정 small { color: #727a88; }
+.입력 { flex: 1; min-width: 200px; }
+.알림 { position: sticky; bottom: 14px; margin-top: 18px; background: #0f1319; border: 1px solid #c9a227; color: #e8e6df; padding: 12px 14px; border-radius: 10px; font-size: 13px; text-align: center; }
+
+@media (max-width: 680px) { .cia, .아래 { grid-template-columns: 1fr; } }

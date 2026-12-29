@@ -1,0 +1,60 @@
+package com.pangjeong.finance;
+
+import com.sun.net.httpserver.*;
+import java.io.*;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/**
+ * 서버 — JDK 내장 HttpServer 로 결제 REST. WAS(톰캣 등)를 쓰지 않는다. 리버스 프록시 + VPN 뒤에 둔다(배포/프록시, 배포/vpn).
+ *   가용성(A): 경량 단일 프로세스, 외부 애플리케이션서버 장애점 없음.
+ *   토큰은 Authorization: Bearer <토큰> 헤더로. 응답은 제이슨.쓰기.
+ */
+public class 서버 {
+    static final 은행 은 = new 은행();
+
+    public static void main(String[] a) throws Exception {
+        int port = (a.length > 0) ? Integer.parseInt(a[0]) : 8099;
+        HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);  // 프록시/VPN 뒤 — 루프백만
+        s.createContext("/api/개설", ex -> 인증(ex, 은.개설(제이슨.읽기(몸(ex)).get("비번"))));
+        s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(m.get("계좌번호"), m.get("비번"))); });
+        s.createContext("/api/나", ex -> { 계좌 c=은.보기(토큰(ex)); if(c==null){ 보냄(ex,401,제이슨.쓰기("성공","false","말","로그인 필요")); return; }
+            StringBuilder 잔=new StringBuilder("{"); boolean f=true; for(var e:c.잔액.entrySet()){ if(!f) 잔.append(","); 잔.append("\"").append(e.getKey()).append("\":").append(e.getValue()); f=false; } 잔.append("}");
+            보냄(ex,200,"{\"성공\":true,\"잔액\":"+잔+",\"신용한도\":"+c.신용한도+",\"신용사용\":"+c.신용사용+",\"포인트\":"+c.게임포인트+",\"장부루트\":\""+은.장부루트()+"\"}"); });
+        s.createContext("/api/예금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.예금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
+        s.createContext("/api/출금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.출금(토큰(ex), m.get("통화"), 롱(m,"금액")); }));
+        s.createContext("/api/현금결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.현금결제(토큰(ex), m.get("지불통화"), m.get("받는통화"), 롱(m,"받는금액"), "true".equals(m.get("면제"))); }));
+        s.createContext("/api/크레딧결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧결제(토큰(ex), m.get("받는통화"), 롱(m,"받는금액")); }));
+        s.createContext("/api/상환", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.상환(토큰(ex), 롱(m,"금액CHF")); }));
+        s.createContext("/api/환율", ex -> { StringBuilder r=new StringBuilder("{\"성공\":true,\"대CHF\":{"); boolean f=true; for(var e:은.환율.대CHF.entrySet()){ if(!f) r.append(","); r.append("\"").append(e.getKey()).append("\":").append(e.getValue()); f=false; } 판정기.결과 v=은.환율.일관(50); r.append("},\"일관\":\"").append(v.있음?(v.증명?"증명":v.반례?"반례":"미결"):"검증기미빌드").append("\"}"); 보냄(ex,200,r.toString()); });
+        s.createContext("/api/무결성", ex -> { 무결성.보고 b=무결성.돌리기(은.계좌목록()); StringBuilder r=new StringBuilder("{\"성공\":true,\"전부참\":"+b.전부참()+",\"항목\":["); for(int i=0;i<b.항목.size();i++){ var p=b.항목.get(i); if(i>0) r.append(","); r.append("{\"질문\":\"").append(p.질문).append("\",\"해석\":\"").append(제이슨.esc(p.해석)).append("\",\"참\":").append(p.참).append(",\"근거\":\"").append(제이슨.esc(p.근거)).append("\"}"); } r.append("],\"cia\":\"").append(제이슨.esc(무결성.cia(은.계좌목록()))).append("\"}"); 보냄(ex,200,r.toString()); });
+        s.setExecutor(null);
+        System.out.println("판정뱅크 서버 127.0.0.1:"+port+" (WAS 아님 · 프록시/VPN 뒤)");
+        s.start();
+    }
+
+    /** 개설·로그인 응답 — 계좌번호·토큰·장부루트 포함(개인정보 없음). */
+    @SuppressWarnings("unchecked")
+    static void 인증(HttpExchange ex, 은행.결과 r) throws IOException {
+        if (옵션(ex)) return;
+        if (!r.성공) { 보냄(ex, 400, 제이슨.쓰기("성공","false","말",r.말)); return; }
+        Map<String,Object> v = (Map<String,Object>) r.값;
+        StringBuilder b = new StringBuilder("{\"성공\":true,\"말\":\"").append(제이슨.esc(r.말)).append("\"");
+        for (var e : v.entrySet()) b.append(",\"").append(e.getKey()).append("\":\"").append(제이슨.esc(String.valueOf(e.getValue()))).append("\"");
+        보냄(ex, 200, b.append("}").toString());
+    }
+
+    interface 핸들 { 은행.결과 하다(HttpExchange ex) throws IOException; }
+    static void 처리(HttpExchange ex, 핸들 h) throws IOException {
+        if (옵션(ex)) return;
+        try { 은행.결과 r = h.하다(ex); 보냄(ex, r.성공?200:400, 제이슨.쓰기("성공", String.valueOf(r.성공), "말", r.말)); }
+        catch (Exception e) { 보냄(ex, 500, 제이슨.쓰기("성공","false","말","오류: "+e.getMessage())); }
+    }
+    static boolean 옵션(HttpExchange ex) throws IOException { 머리(ex); if("OPTIONS".equals(ex.getRequestMethod())){ ex.sendResponseHeaders(204,-1); ex.close(); return true; } return false; }
+    static void 머리(HttpExchange ex){ var h=ex.getResponseHeaders(); h.add("Access-Control-Allow-Origin","*"); h.add("Access-Control-Allow-Headers","Authorization,Content-Type"); h.add("Access-Control-Allow-Methods","GET,POST,OPTIONS"); h.add("Content-Type","application/json; charset=utf-8"); }
+    static String 몸(HttpExchange ex) throws IOException { return new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8); }
+    static String 토큰(HttpExchange ex){ String h=ex.getRequestHeaders().getFirst("Authorization"); return (h!=null && h.startsWith("Bearer "))? h.substring(7) : null; }
+    static long 롱(Map<String,String> m, String k){ try { return Long.parseLong(m.getOrDefault(k,"0")); } catch(Exception e){ return 0; } }
+    static void 보냄(HttpExchange ex, int code, String body) throws IOException { 머리(ex); byte[] b=body.getBytes(StandardCharsets.UTF_8); ex.sendResponseHeaders(code, b.length); try(OutputStream os=ex.getResponseBody()){ os.write(b);} }
+}

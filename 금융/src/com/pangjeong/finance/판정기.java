@@ -39,4 +39,24 @@ public class 판정기 {
         } catch (Exception e) { r.있음 = false; r.설명 = "검증기 호출 실패: " + e.getMessage(); }
         return r;
     }
+
+    /** 범용 레이어 판정 — merkle(포함증명)·curve(타원곡선)·sort·median 등 '방법 자체'가 참인지.
+     *  식별·구별 방법(식별.java)이 밀레니엄 해석 위에 서 있음을 settlement 전에 인증하는 데 쓴다. */
+    public static 결과 레이어판정(String 층) {
+        결과 r = new 결과();
+        File bin = new File(경로());
+        if (!bin.isFile()) { r.있음 = false; r.설명 = "검증기 미빌드"; return r; }
+        String req = "{\"layer\":\"" + esc(층) + "\"}";
+        try {
+            ProcessBuilder pb = new ProcessBuilder(bin.getPath(), "json"); pb.redirectErrorStream(false);
+            Process p = pb.start();
+            try (OutputStream os = p.getOutputStream()) { os.write(req.getBytes(StandardCharsets.UTF_8)); }
+            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            p.waitFor();
+            r.증명 = out.contains("\"proved\":true");
+            r.반례 = out.contains("\"refuted\":true");
+            r.설명 = 층 + " 레이어: " + (r.증명 ? "방법 증명" : r.반례 ? "반례" : "미결");
+        } catch (Exception e) { r.있음 = false; r.설명 = "검증기 호출 실패: " + e.getMessage(); }
+        return r;
+    }
 }

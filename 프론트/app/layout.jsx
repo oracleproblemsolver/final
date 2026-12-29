@@ -19,7 +19,7 @@ export default function RootLayout({ children }) {
             <Link href="/game/">게임 판정기</Link>
             <Link href="/play/">미니게임</Link>
             <Link href="/collection/">도감</Link>
-            <Link href="/finance/">판정코인</Link>
+            <Link href="/finance/">판정뱅크</Link>
             <a href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a>
           </nav>
         </header>
