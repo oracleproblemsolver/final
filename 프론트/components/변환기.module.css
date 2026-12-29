@@ -1,0 +1,7 @@
+.틀 { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; }
+.줄 { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.줄 input { width:120px; border:1px solid #cbd5e1; border-radius:9px; padding:11px; font-size:18px; color:#1e293b; }
+.단위 { color:#64748b; font-size:15px; }
+.바꿈 { border:1px solid #c7d2fe; background:#eef2ff; color:#4338ca; border-radius:9px; padding:8px 12px; font-size:16px; cursor:pointer; }
+.결과 { font-size:24px; color:#4f46e5; min-width:80px; }
+.식 { color:#94a3b8; font-size:12.5px; margin:12px 0 0; }
