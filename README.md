@@ -4,23 +4,28 @@
 
 ## 화면 (프론트)
 
-정적 Next 사이트([`프론트/`](프론트/)). 기능 페이지 10개 — 아래는 주요 화면이다.
+정적 Next 사이트([`프론트/`](프론트/)). 기능 페이지 15개 — 아래는 주요 화면이다.
 
 <table>
 <tr>
-<td width="33%" align="center"><b>소개</b><br><img src="문서/화면/home.png" alt="소개 화면" width="100%"></td>
-<td width="33%" align="center"><b>데이터 참·거짓 판별</b><br><img src="문서/화면/data.png" alt="CSV 업로드 판별" width="100%"></td>
-<td width="33%" align="center"><b>즉석 판별</b><br><img src="문서/화면/check.png" alt="값+범위 즉석 판별" width="100%"></td>
+<td width="33%" align="center"><b>소개</b><br><img src="문서/화면/home.png" alt="소개" width="100%"></td>
+<td width="33%" align="center"><b>데이터 참·거짓 판별</b><br><img src="문서/화면/data.png" alt="데이터 판별" width="100%"></td>
+<td width="33%" align="center"><b>즉석 판별</b><br><img src="문서/화면/check.png" alt="즉석 판별" width="100%"></td>
 </tr>
 <tr>
-<td align="center"><b>판정기 결과 (백엔드 검증기)</b><br><img src="문서/화면/verifier.png" alt="오라클 검증기 결과" width="100%"></td>
-<td align="center"><b>게임 판정</b><br><img src="문서/화면/gamecheck.png" alt="게임 코드 판정" width="100%"></td>
-<td align="center"><b>미니게임</b><br><img src="문서/화면/play.png" alt="구간에 가두기 미니게임" width="100%"></td>
+<td width="33%" align="center"><b>환율 계산기</b><br><img src="문서/화면/exchange.png" alt="환율 계산기" width="100%"></td>
+<td width="33%" align="center"><b>판정기 결과 (백엔드 검증기)</b><br><img src="문서/화면/verifier.png" alt="판정기 결과" width="100%"></td>
+<td width="33%" align="center"><b>게임 판정</b><br><img src="문서/화면/gamecheck.png" alt="게임 판정" width="100%"></td>
 </tr>
 <tr>
-<td align="center"><b>판정뱅크 — 결제</b><br><img src="문서/화면/bank-pay.png" alt="환율 결제·크레딧·포인트 면제" width="100%"></td>
-<td align="center"><b>판정뱅크 — 식별번호·포함증명</b><br><img src="문서/화면/bank-id.png" alt="식별번호 Merkle 포함증명 곡선점" width="100%"></td>
-<td align="center"><b>기록 (통계)</b><br><img src="문서/화면/collection.png" alt="활동 기록과 판정 분포" width="100%"></td>
+<td width="33%" align="center"><b>보안 — 샤미르·Merkle 라이브</b><br><img src="문서/화면/security.png" alt="보안 데모" width="100%"></td>
+<td width="33%" align="center"><b>판정뱅크 — 식별번호·포함증명</b><br><img src="문서/화면/bank-id.png" alt="식별번호" width="100%"></td>
+<td width="33%" align="center"><b>미니게임</b><br><img src="문서/화면/play.png" alt="미니게임" width="100%"></td>
+</tr>
+<tr>
+<td width="33%" align="center"><b>기록 (통계)</b><br><img src="문서/화면/collection.png" alt="기록" width="100%"></td>
+<td width="33%" align="center"><b>밀레니엄 난제 — 네 갈래</b><br><img src="문서/화면/problems.png" alt="밀레니엄 난제" width="100%"></td>
+<td width="33%" align="center"><b>문서 허브</b><br><img src="문서/화면/docs.png" alt="문서" width="100%"></td>
 </tr>
 </table>
 
@@ -60,7 +65,7 @@
 
 아홉 개 저장소(robot · disginPatten · Lean-editer · blockcalinOracle · oracle · Riman · NS · gap · guess)를 웹서비스 하나로 모은 것이다. 보안 설계와 남은 위험은 [보안.md](보안.md)에, TCP · UDP 통신은 [통신.md](통신.md)에 있다.
 
-**프론트·앱·금융.** 얼굴과 확장은 코드로 따로 둔다 — Next 프론트는 [`프론트/`](프론트/)(기능 페이지 10개: 소개 · 데이터 판별 · 즉석 판별 · 판정기 · 게임 판정 · 미니게임 · 판정뱅크 · 기록 · 원리), Android 앱은 [`앱/`](앱/)(Java · WebView + 센서 브릿지), 그리고 [`금융/`](금융/)의 **판정뱅크**는 코인 거래가 아니라 스위스식 **번호계좌 결제**다 — 개인정보 없이 식별번호로만 구별하고(위 CIA 절), 밀레니엄 4질문(P-NP·호지·BSD·양밀스)을 형식화해 **무결성**을 검사하며, 환율은 저장소의 **블록체인 판정기**(`오라클검증기/oracle-verifier`)가 증명할 때만 체결한다. XML 무결성은 WASM 파서로도 확인하고(`프론트/lib/xml-wasm`), 라이브 서버는 jlink 최소 JRE 이미지로 AWS 프리티어에서 돈다(Java 백엔드 시험 29개).
+**프론트·앱·금융.** 얼굴과 확장은 코드로 따로 둔다 — Next 프론트는 [`프론트/`](프론트/)(기능 페이지 15개: 소개 · 데이터 판별 · 즉석 판별 · 환율 계산기 · 판정기 · 게임 판정 · 보안 · 판정뱅크 · 미니게임 · 기록 · 원리 · 밀레니엄 난제 · 문서 · FAQ), Android 앱은 [`앱/`](앱/)(Java · WebView + 센서 브릿지), 그리고 [`금융/`](금융/)의 **판정뱅크**는 코인 거래가 아니라 스위스식 **번호계좌 결제**다 — 개인정보 없이 식별번호로만 구별하고(위 CIA 절), 밀레니엄 4질문(P-NP·호지·BSD·양밀스)을 형식화해 **무결성**을 검사하며, 환율은 저장소의 **블록체인 판정기**(`오라클검증기/oracle-verifier`)가 증명할 때만 체결한다. XML 무결성은 WASM 파서로도 확인하고(`프론트/lib/xml-wasm`), 라이브 서버는 jlink 최소 JRE 이미지로 AWS 프리티어에서 돈다(Java 백엔드 시험 29개).
 
 **한 문장: 증명 못 하는 건 등식이 아니라 부등식 구간에 가둔다.**
 

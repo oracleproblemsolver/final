@@ -1,0 +1,26 @@
+.틀 { max-width: 720px; margin: 0 auto; padding: 8px 4px 60px; }
+.머리 { text-align: center; margin-bottom: 22px; }
+.머리 h1 { font-size: 30px; color: #1e293b; margin: 0 0 8px; }
+.머리 p { color: #64748b; margin: 0; font-size: 14px; }
+.블록 { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+.블록 h2 { font-size: 17px; color: #1e293b; margin: 0 0 8px; }
+.설명 { color: #64748b; font-size: 13.5px; line-height: 1.6; margin: 0 0 14px; }
+.줄 { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.줄 label { display: flex; flex-direction: column; font-size: 12px; color: #64748b; gap: 4px; }
+.줄 input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px; font-size: 14px; color: #1e293b; }
+.줄 label:first-child { flex: 1; } .줄 label:first-child input { min-width: 160px; }
+.조각들 { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.조각, .조각on { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.조각 { background: #f8fafc; border: 1px solid #e2e8f0; color: #64748b; } .조각on { background: #eef2ff; border: 1px solid #6366f1; color: #4338ca; }
+.조각 code, .조각on code { font-size: 11px; font-weight: 400; opacity: .8; }
+.판정줄 { font-size: 14px; color: #475569; }
+.대기 { color: #a16207; } .참 { color: #15803d; } .거짓 { color: #b91c1c; }
+.식별칸 { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; flex-wrap: wrap; }
+.식별칸 span { color: #64748b; min-width: 110px; }
+.식별칸 code { font-family: ui-monospace, monospace; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 6px; padding: 2px 8px; color: #334155; font-size: 12px; }
+.식별칸 small { color: #94a3b8; }
+.목록 { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
+.목록 li { font-size: 13.5px; color: #475569; padding-left: 16px; position: relative; line-height: 1.5; }
+.목록 li::before { content: "·"; position: absolute; left: 4px; color: #6366f1; font-weight: 700; }
+.목록 b { color: #1e293b; }
+.주 { color: #94a3b8; font-size: 12.5px; margin: 12px 0 0; } .주 a { color: #4f46e5; }

@@ -1,0 +1,8 @@
+.틀 { max-width: 720px; margin: 0 auto; padding: 8px 4px 60px; }
+.머리 { text-align: center; margin-bottom: 24px; }
+.머리 h1 { font-size: 30px; color: #1e293b; margin: 0 0 8px; }
+.머리 p { color: #64748b; margin: 0; font-size: 14px; }
+.큐 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
+.큐 h2 { font-size: 16px; color: #1e293b; margin: 0 0 8px; }
+.큐 p { color: #475569; font-size: 14px; line-height: 1.65; margin: 0; }
+.큐 a { color: #4f46e5; }
