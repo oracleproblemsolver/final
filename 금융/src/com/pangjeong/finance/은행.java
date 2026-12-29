@@ -29,11 +29,11 @@ public class 은행 {
     final SecureRandom 난수 = new SecureRandom();
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
-    final 로그인제한 제한; final 예금전표 전표;
+    final 로그인제한 제한; final 예금전표 전표; final 충전원장 충전; 승인기 승인기 = 토스승인.환경(System.getenv());
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 충전 = new 충전원장(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -91,6 +91,25 @@ public class 은행 {
     }
     /** 웹 예금 — 소유자가 발행한 전표가 있어야만 들어간다. */
     public 결과 전표예금(String 토큰, String 표){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 예금전표.내용 v=전표.사용(a,표,System.currentTimeMillis()); return v==null? new 결과(false,"예금은 소유자가 발행한 전표가 필요함(틀림·만료·이미 씀)") : 예금(토큰,v.통화,v.금액); }
+    /** PG 충전 1 — 결제창을 열기 전에 금액을 서버에 적는다. 클라이언트키는 공개용이라 내보내도 된다. */
+    public 결과 충전주문(String 토큰, long 금액) {
+        String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요");
+        if(승인기==null) return new 결과(false,"카드 충전은 아직 열리지 않음(PG 열쇠 없음)");
+        충전원장.주문 o=충전.새로(a,금액,System.currentTimeMillis());
+        if(o==null) return new 결과(false,"충전은 "+충전원장.최소+"~"+충전원장.최대+"원, 끝내지 않은 주문은 "+충전원장.열린한도+"개까지");
+        return new 결과(true,"주문됨",Map.of("주문번호",o.번호,"금액",o.금액,"클라이언트키",System.getenv().getOrDefault("판정틀_토스_클라이언트키","")));
+    }
+    /** PG 충전 2 — 적어 둔 금액과 맞고 PG 가 승인해야만 원화 잔액에 넣는다. 끝난 주문은 다시 불러도 더 넣지 않는다. */
+    public 결과 충전승인(String 토큰, String 결제키, String 주문번호, long 금액) {
+        String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요");
+        if(승인기==null) return new 결과(false,"카드 충전은 아직 열리지 않음(PG 열쇠 없음)");
+        충전원장.주문 o=충전.찾기(주문번호,a);
+        if(o==null || o.금액!=금액 || 결제키==null || 결제키.isBlank() || 결제키.length()>200) return new 결과(false,"주문과 맞지 않는 결제");
+        if(o.끝남()) return new 결과(true,"이미 충전된 주문");
+        String 까닭=승인기.승인(결제키,주문번호,금액); if(까닭!=null) return new 결과(false,까닭);
+        충전.끝(o,결제키); 결과 r=예금(토큰,"KRW",금액);
+        return r.성공? new 결과(true,"충전 "+금액+" KRW") : r;
+    }
     String 발급(String 번호){ String t=새토큰(); 세션들.put(sha256(t.getBytes()), new 세션(번호)); return t; }
 
     public String 누구(String 토큰){ if(토큰==null) return null; 세션 s=세션들.get(sha256(토큰.getBytes())); if(s==null) return null;

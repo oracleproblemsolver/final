@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>판정뱅크 원화 충전</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:26rem;margin:2.5rem auto;padding:0 1rem;color:#1c1c1c;background:#fafafa}h1{font-size:1.4rem}label{display:block;margin:.8rem 0 .2rem}
+input{width:100%;box-sizing:border-box;padding:.7rem;font:inherit;border:1px solid #bbb;border-radius:6px;background:#fff}button{padding:.7rem 1.1rem;margin:1rem .4rem 0 0;font:inherit;border:1px solid #b3261e;border-radius:6px;background:#b3261e;color:#fff;cursor:pointer}
+button.b{background:#fff;color:#b3261e}button:disabled{opacity:.5}#m{margin-top:1.2rem;min-height:1.6em;white-space:pre-wrap;overflow-wrap:anywhere}#t{background:#fff3cd;padding:.6rem .8rem;border-radius:6px}[hidden]{display:none}</style>
+<h1>판정뱅크 원화 충전</h1><p id="t" hidden>테스트 결제입니다. 실제로 돈이 나가지 않습니다.</p>
+<form id="f1"><label for="n">계좌번호 (새로 만들 때는 비워 두세요)</label><input id="n" autocomplete="username"><label for="p">비밀번호 (8자 이상)</label><input id="p" type="password" autocomplete="current-password">
+<button>로그인</button><button type="button" class="b" id="o">새 계좌 만들기</button></form>
+<form id="f2" hidden><p>계좌 <b id="a"></b><br>원화 잔액 <b id="w"></b>원</p><label for="v">충전할 금액 (100원 ~ 1,000,000원)</label><input id="v" type="number" min="100" max="1000000" step="1" value="10000" required><button id="g">결제하기</button><button type="button" class="b" id="x">로그아웃</button></form>
+<p id="m" role="status"></p>
+<script>
+const $ = i => document.getElementById(i), S = sessionStorage, say = s => { $("m").textContent = s; };
+async function api(p, b) { const t = S.getItem("t"); const r = await fetch("/api/" + encodeURIComponent(p), { method: b ? "POST" : "GET", headers: t ? { Authorization: "Bearer " + t } : {}, body: b && JSON.stringify(b) }); const d = await r.json(); d.ok = r.ok; return d; }
+async function show() { const d = S.getItem("t") ? await api("나") : { ok: false }; if (!d.ok) S.removeItem("t"); $("f1").hidden = d.ok; $("f2").hidden = !d.ok; if (d.ok) { $("a").textContent = S.getItem("n") || ""; $("w").textContent = (d.잔액.KRW || 0).toLocaleString("ko-KR"); } return d.ok; }
+async function enter(p, b) { say("확인 중…"); const d = await api(p, b); $("p").value = ""; if (!d.ok) return say(d.말); S.setItem("t", d.토큰); S.setItem("n", d.계좌번호); say(p === "개설" ? "계좌번호를 꼭 적어 두세요: " + d.계좌번호 : ""); show(); }
+$("f1").onsubmit = e => { e.preventDefault(); enter("로그인", { 계좌번호: $("n").value.trim(), 비번: $("p").value }); };
+$("o").onclick = () => enter("개설", { 비번: $("p").value });
+$("x").onclick = () => { S.clear(); say(""); show(); };
+$("f2").onsubmit = async e => {
+  e.preventDefault(); $("g").disabled = true; say("결제창을 여는 중…");
+  try {
+    const value = Math.floor(+$("v").value), d = await api("충전주문", { 금액: value }); if (!d.ok) return say(d.말);
+    const key = d.클라이언트키; $("t").hidden = !key.startsWith("test_");
+    await new Promise((ok, no) => { if (window.TossPayments) return ok(); const s = document.createElement("script"); s.src = "https://js.tosspayments.com/v2/standard"; s.onload = ok; s.onerror = () => no(new Error("결제 모듈을 불러오지 못함")); document.head.append(s); });
+    const here = location.origin + "/pay", toss = TossPayments(key), customerKey = TossPayments.ANONYMOUS;
+    const q = { orderId: d.주문번호, orderName: "판정뱅크 원화 충전", successUrl: here, failUrl: here };
+    if (key.includes("_gck_")) {
+      const w = toss.widgets({ customerKey }); await w.setAmount({ value, currency: "KRW" });
+      const win = await w.renderPaymentWindow({ orderName: q.orderName, variantKey: { paymentMethod: "DEFAULT", agreement: "AGREEMENT" } });
+      win.on("paymentRequest", () => w.requestPayment(q).catch(x => say(x.message))); win.on("cancel", () => say("결제를 취소했습니다."));
+    } else await toss.payment({ customerKey }).requestPayment({ method: "CARD", amount: { value, currency: "KRW" }, ...q });
+    say("");
+  } catch (x) { say(x.message || String(x)); } finally { $("g").disabled = false; }
+};
+(async () => {
+  const q = new URLSearchParams(location.search), k = q.get("paymentKey");
+  if (!await show()) { if (k) say("결제를 마무리하려면 10분 안에 로그인한 뒤 이 페이지를 새로고침하세요."); return; }
+  if (k) { say("결제 확인 중…"); const d = await api("충전승인", { 결제키: k, 주문번호: q.get("orderId"), 금액: q.get("amount") }); say(d.말); if (d.ok) history.replaceState(null, "", "/pay"); show(); }
+  else if (q.get("code")) { say("결제가 끝나지 않았습니다: " + (q.get("message") || q.get("code"))); history.replaceState(null, "", "/pay"); }
+})();
+</script></html>
