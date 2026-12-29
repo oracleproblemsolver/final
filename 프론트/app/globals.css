@@ -15,7 +15,7 @@ a { color: inherit; text-decoration: none; }
 .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
   padding: 14px 22px; background: rgba(255,255,255,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 800; font-size: 18px; letter-spacing: -.02em; }
-.navlinks { display: flex; gap: 18px; font-size: 14px; font-weight: 600; color: var(--dim); }
+.navlinks { display: flex; gap: 18px; font-size: 14px; font-weight: 600; color: var(--dim); flex-wrap:wrap;row-gap:6px;justify-content:flex-end}
 .navlinks a:hover { color: var(--ink); }
 
 .wrap { max-width: var(--max); margin: 0 auto; padding: 32px 22px 48px; }

@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "주입": "python3 ../도구/프론트주입.py || true",
+    "prebuild": "npm run 주입"
   },
   "dependencies": {
     "next": "14.2.15",

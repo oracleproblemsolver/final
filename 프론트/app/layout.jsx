@@ -18,7 +18,8 @@ export default function RootLayout({ children }) {
             <Link href="/">소개</Link>
             <Link href="/data/">데이터 판별</Link>
             <Link href="/check/">즉석 판별</Link>
-            <Link href="/samples/">예제</Link>
+            <Link href="/verifier/">판정기</Link>
+            <Link href="/gamecheck/">게임 판정</Link>
             <Link href="/play/">미니게임</Link>
             <Link href="/finance/">입출금통장</Link>
             <Link href="/collection/">기록</Link>
