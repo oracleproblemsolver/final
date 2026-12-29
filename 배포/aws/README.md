@@ -24,7 +24,10 @@ docker run -d --name 판정뱅크 -p 8099:8099 -v 판정뱅크data:/app/금융/d
 `-v` 볼륨으로 계좌 XML(`금융/data`)을 영속화한다. 금고 조각은 이미지 안에서 초기화된다
 (운영에선 조각을 다른 노드/볼륨에 분리해 두는 걸 권장 — 배포/vpn 참고).
 
-## 2) EC2 프리티어 수동
+## 2) EC2 프리티어 — 한 방 스크립트 (가장 쉬움, 무료)
+`배포/aws/ec2-userdata.sh` 를 EC2 시작 때 **사용자 데이터**에 붙여넣으면, 부팅 시 Docker 설치→이미지 빌드→컨테이너 기동→nginx 프록시까지 자동으로 된다. 이후 `certbot --nginx -d <도메인>` 으로 무료 TLS 만 발급하면 끝. t3.micro(1GB)로 충분.
+
+## 3) EC2 프리티어 수동
 1. Amazon Linux 2023 / Ubuntu t3.micro 기동, 보안그룹에서 443(HTTPS)만 열기(8099는 열지 말 것).
 2. Docker 설치 → 위 build/run.
 3. `배포/프록시/nginx.conf` 로 nginx 리버스 프록시(TLS 종단) 설치, `/api/` 를 `127.0.0.1:8099` 로 넘김.
