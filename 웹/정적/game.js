@@ -180,3 +180,27 @@ class 곡선판 {
 const 판 = new 놀이판(document.getElementById("판"));
 new 곡선판(document.getElementById("곡선"), document.getElementById("보기"), document.getElementById("보기글"));
 (function 돌기() { 판.한틱(); 판.그리기(); 판.표쓰기(); requestAnimationFrame(돌기); })();
+
+// ── 판정 패널: 게임 판정기 결과(게임/판정.py → /static/게임판정.json)를 표로 그린다 (서버가 만든 자료, 직접 계산 안 함) ──
+class 판정패널 {
+  constructor(몸, 주) { this.몸 = 몸; this.주 = 주; }
+  색(판정) { return ({ "증명": "증명", "통과": "증명", "경향 일치": "경향", "반례": "반례", "어긋남": "반례" })[판정] || "미결"; }
+  그리기(행들) {
+    for (const r of 행들) {
+      const tr = document.createElement("tr");
+      const 항 = document.createElement("td"); 항.textContent = r.항목;
+      const 대 = document.createElement("td"); 대.textContent = r.대상; 대.title = r.설명;
+      const 판 = document.createElement("td");
+      const 뱃 = document.createElement("span"); 뱃.className = "뱃지 " + this.색(r.판정); 뱃.textContent = r.판정;
+      판.appendChild(뱃);
+      tr.append(항, 대, 판); this.몸.appendChild(tr);
+    }
+    const 반례 = 행들.filter(r => r.판정 === "반례").length;
+    this.주.textContent = `대상 ${행들.length}개 · 반례 ${반례}개(오버플로·발산) → 두 자리 분해로 고쳐 증명. 기준은 '정답'이 아니라 '의도한 식'.`;
+  }
+}
+
+fetch("/static/게임판정.json")
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(행들 => new 판정패널(document.getElementById("판정몸"), document.getElementById("판정주")).그리기(행들))
+  .catch(() => { const p = document.getElementById("판정주"); if (p) p.textContent = "판정 결과를 불러오지 못했습니다 (python 게임/판정.py --json 으로 생성)."; });

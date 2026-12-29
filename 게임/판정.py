@@ -82,10 +82,35 @@ class 게임판정:
         return [나._성장곡선(), 나._스케일링(분), 나._오버플로(분), 나._정확합산(분), 나._발산(분), 나._치트()]
 
 
+# ── 웹 화면용 JSON 생성·검사 (동작순서·사차지도 와 같은 생성물 방식) ──
+import json  # noqa: E402
+
+정적경로 = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "웹", "정적", "게임판정.json")
+
+
+def 글():
+    return json.dumps(게임판정().돌리기(), ensure_ascii=False, indent=1) + "\n"
+
+
+def 생성():
+    with open(정적경로, "w", encoding="utf-8") as f:
+        f.write(글())
+
+
+def 검사():
+    with open(정적경로, encoding="utf-8") as f:
+        같음 = f.read() == 글()
+    print(("[통과] " if 같음 else "[실패] ") + "웹/정적/게임판정.json 이 게임판정 과 같음")
+    return 같음
+
+
 if __name__ == "__main__":
-    import json
-    for 행 in 게임판정().돌리기():
-        print(f"[{행['판정']}] {행['항목']} — {행['대상']}")
-        print(f"    {행['설명']}")
-    print()
-    print(json.dumps(게임판정().돌리기(), ensure_ascii=False, indent=1))
+    if "--json" in sys.argv:
+        생성()
+        print(f"썼다: {정적경로}")
+    elif "--검사" in sys.argv:
+        sys.exit(0 if 검사() else 1)
+    else:
+        for 행 in 게임판정().돌리기():
+            print(f"[{행['판정']}] {행['항목']} — {행['대상']}")
+            print(f"    {행['설명']}")

@@ -28,6 +28,12 @@
     <label>보기 레벨 <input id="보기" type="range" min="1" max="600" value="1"></label>
     <span id="보기글"></span>
   </section>
+  <section id="판정절" aria-live="polite">
+    <h2>판정 결과 — 이 게임이 주장을 지키는가</h2>
+    <p>게임을 하는 화면이 아니라, 게임 코드를 <b>판정 대상</b>으로 세운 결과입니다 (<code>게임/판정.py</code>). 답을 구하지 않고, 주장한 식·계약을 지키는지 가립니다 — 증명 · 반례 · 경향 일치 · 통과.</p>
+    <table id="판정표"><thead><tr><th>항목</th><th>대상 (수식)</th><th>판정</th></tr></thead><tbody id="판정몸"></tbody></table>
+    <p id="판정주"></p>
+  </section>
 </main>
 <script src="/static/game.js"></script>
 </body>

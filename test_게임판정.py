@@ -5,8 +5,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from 게임.판정 import 게임판정  # noqa: E402
+from 게임.판정 import 게임판정, 글, 정적경로  # noqa: E402
 
+뿌리 = os.path.dirname(os.path.abspath(__file__))
 결과 = []
 
 
@@ -29,7 +30,23 @@ def 판정시험():
     검사("치트: 거부가 4건 이상 기록됨 (깨진·모르는·허용 안 된 칸·폭주)", "거부 4건" in 행들["치트(서버 권위)"]["설명"] or "거부 5건" in 행들["치트(서버 권위)"]["설명"] or "거부 6건" in 행들["치트(서버 권위)"]["설명"], 행들["치트(서버 권위)"]["설명"])
 
 
+def 화면시험():
+    # 생성물 동기화: 웹/정적/게임판정.json 이 게임판정 과 같아야 한다 (동작순서·사차지도 와 같은 방식)
+    with open(정적경로, encoding="utf-8") as f:
+        같음 = f.read() == 글()
+    검사("웹 자료: 웹/정적/게임판정.json 이 게임판정 과 같음 (python 게임/판정.py --json 으로 생성)", 같음, "생성물이 오래됨")
+    # 라우트 등록: /game 화면이 판정 JSON 을 같은 출처에서 가져올 수 있어야 한다
+    서 = open(os.path.join(뿌리, "웹", "서버.py"), encoding="utf-8").read()
+    검사("서버: /static/게임판정.json 정적 라우트가 application/json 으로 등록됨",
+        '"/static/게임판정.json"' in 서 and "application/json" in 서)
+    gjs = open(os.path.join(뿌리, "웹", "정적", "game.js"), encoding="utf-8").read()
+    ghtml = open(os.path.join(뿌리, "웹", "정적", "game.html"), encoding="utf-8").read()
+    검사("화면: game.js 가 판정 JSON 을 fetch 해 표로 그리고, game.html 에 판정 절이 있음",
+        '/static/게임판정.json' in gjs and 'id="판정몸"' in ghtml)
+
+
 if __name__ == "__main__":
     판정시험()
+    화면시험()
     print(f"\n{sum(결과)}/{len(결과)} 통과")
     sys.exit(0 if all(결과) else 1)

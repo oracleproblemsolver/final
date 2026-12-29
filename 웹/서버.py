@@ -43,7 +43,9 @@ from 웹.웹틀 import 웹환경  # noqa: E402
          # 횡스크롤 성장 데모 (게임/규칙.py 를 JS 로 옮긴 판 — 게임/서버.py 가 서버 권위판)
          "/game": (os.path.join(정적, "game.html"), "text/html; charset=utf-8"),
          "/static/game.js": (os.path.join(정적, "game.js"), "text/javascript; charset=utf-8"),
-         "/static/game.css": (os.path.join(정적, "game.css"), "text/css; charset=utf-8")}
+         "/static/game.css": (os.path.join(정적, "game.css"), "text/css; charset=utf-8"),
+         # 게임 판정기 결과 (게임/판정.py 가 만든 생성물 — python 게임/판정.py --json)
+         "/static/게임판정.json": (os.path.join(정적, "게임판정.json"), "application/json; charset=utf-8")}
 
 
 # ═══ 실행기: 쓰기 액터 · 계산 일꾼 · 사건 처리 ═══
