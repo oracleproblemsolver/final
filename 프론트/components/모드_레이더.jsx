@@ -4,6 +4,9 @@
 //   센서: getUserMedia(카메라) · DeviceOrientation(나침반). 없으면 데모 모드로 합성 배경 + 드래그 조준.
 //   패턴: 상태(센서/조준 상태기)·전략(신호 종류→판정)·옵저버(RAF + 센서 이벤트).
 import { useEffect, useRef, useState } from "react";
+import { 위치구독, 방위거리, 진동 } from "@/lib/브릿지";
+import { 소리 } from "@/lib/소리";
+import { 도감추가 } from "@/lib/도감";
 import s from "./모드.module.css";
 
 const 종류 = [
@@ -11,14 +14,20 @@ const 종류 = [
   { t: "거짓", 색: "#f87171", 점: 40 },
   { t: "미결", 색: "#fde047", 점: 25 },
 ];
-const FOV = 46; // 화면 시야각(도)
+const FOV = 46;      // 화면 시야각(도)
+const 사정 = 150;    // 신호 사정거리(m) — dist=1 에 해당
 
-function 신호(){ const k=종류[Math.floor(Math.random()*종류.length)]; return { bearing: Math.random()*360, dist: 0.3+Math.random()*0.65, ...k, 스캔: 0 }; }
+function 랜덤종류(){ return 종류[Math.floor(Math.random()*종류.length)]; }
+function 신호(){ return { bearing: Math.random()*360, dist: 0.3+Math.random()*0.65, ...랜덤종류(), 스캔: 0 }; }
+// 실제 GPS 좌표 둘레에 신호를 뿌린다 (20~130m)
+function 신호지오(lat, lon){ const θ=Math.random()*2*Math.PI, dm=20+Math.random()*110;
+  const dLat=dm*Math.cos(θ)/111320, dLon=dm*Math.sin(θ)/(111320*Math.cos(lat*Math.PI/180));
+  return { lat: lat+dLat, lon: lon+dLon, bearing:0, dist:0.5, ...랜덤종류(), 스캔:0 }; }
 function 정규(a){ a=((a+180)%360+360)%360-180; return a; }
 
 export default function 모드레이더({ 점수올림, 알림놓기 }) {
   const 랩=useRef(null); const 캔=useRef(null); const 비디오=useRef(null);
-  const g=useRef({ heading:0, blips:Array.from({length:6},신호), 조준:null, flash:0, flashc:"#67e8f9" });
+  const g=useRef({ heading:0, blips:Array.from({length:6},신호), 조준:null, flash:0, flashc:"#67e8f9", user:{lat:null,lon:null} });
   const [센서,센서놓기]=useState("데모");  // 데모 | 켜짐
   const [조준중,조준중놓기]=useState(false);
 
@@ -33,20 +42,24 @@ export default function 모드레이더({ 점수올림, 알림놓기 }) {
       const D = typeof DeviceOrientationEvent !== "undefined" ? DeviceOrientationEvent : null;
       if (D && typeof D.requestPermission === "function") { const p = await D.requestPermission(); if (p !== "granted") throw 0; }
     } catch { /* 방위 거부 — 드래그 조준 유지 */ }
+    try { 소리.스캔(); } catch {}   // 제스처에서 오디오 잠금 해제
     센서놓기("켜짐"); 알림놓기("센서 켜짐 — 기기를 돌려 신호를 레티클에 맞춰라");
   }
 
   function 포획(){ const x=g.current; if(!x.조준) { 알림놓기("조준된 신호가 없다 — 레티클에 맞춰라"); return; }
     const b=x.조준; x.flash=24; x.flashc=b.색;
-    알림놓기(`포획 — ${b.t} 신호 판정 (+${b.점})`); 점수올림(b.점);
-    const i=x.blips.indexOf(b); if(i>=0) x.blips.splice(i,1,신호()); x.조준=null; 조준중놓기(false);
+    진동(60); 소리.포획(b.t); 도감추가(b.t, { 거리: Math.round(b.dist*사정) });
+    알림놓기(`포획 — ${b.t} 신호 판정 (+${b.점}) · 도감 기록`); 점수올림(b.점);
+    const 지오 = x.user.lat!=null; const i=x.blips.indexOf(b);
+    if(i>=0) x.blips.splice(i,1, 지오? 신호지오(x.user.lat,x.user.lon) : 신호());
+    x.조준=null; 조준중놓기(false);
   }
 
   useEffect(()=>{ const cv=캔.current, c=cv.getContext("2d"); const host=랩.current; const H=380;
     function fit(){ const d=Math.min(devicePixelRatio,2); cv.width=cv.clientWidth*d; cv.height=H*d; c.setTransform(d,0,0,d,0,0); } fit(); window.addEventListener("resize",fit);
-    // 방위 센서
-    function ori(e){ const h = e.webkitCompassHeading!=null ? e.webkitCompassHeading : (e.alpha!=null ? 360-e.alpha : null); if(h!=null) g.current.heading=h; }
-    window.addEventListener("deviceorientation",ori,true);
+    // 위치·방위 구독 — 네이티브 앱이면 네이티브 센서, 아니면 geolocation + 나침반
+    const 해지 = 위치구독(({lat,lon,heading})=>{ const x=g.current; if(heading!=null) x.heading=heading;
+      if(lat!=null){ if(x.user.lat==null){ x.blips=Array.from({length:6},()=>신호지오(lat,lon)); 알림놓기("위치 획득 — 주변에 신호를 스폰했다"); } x.user.lat=lat; x.user.lon=lon; } });
     // 데모: 드래그/버튼으로 heading
     let drag=null;
     function dn(e){ drag=(e.touches?e.touches[0].clientX:e.clientX); }
@@ -73,7 +86,8 @@ export default function 모드레이더({ 점수올림, 알림놓기 }) {
       const cx=W/2, cy=H/2;
       // 신호 배치 + 조준
       let best=null,bestd=1e9;
-      for(const b of x.blips){ const rel=정규(b.bearing-x.heading); if(Math.abs(rel)>FOV) continue;
+      for(const b of x.blips){ if(b.lat!=null && x.user.lat!=null){ const r=방위거리(x.user.lat,x.user.lon,b.lat,b.lon); b.bearing=r.방위; b.dist=Math.max(0.1,Math.min(1,r.거리/사정)); }
+        const rel=정규(b.bearing-x.heading); if(Math.abs(rel)>FOV) continue;
         const sx=cx+(rel/FOV)*(W*0.5-30); const sy=cy+ (b.dist-0.6)*H*0.5; const r=10+(1-b.dist)*14;
         b.스캔=Math.max(b.스캔, 1-Math.min(1,Math.abs(sy-스캔y)/40));
         // 글로우
@@ -100,7 +114,7 @@ export default function 모드레이더({ 점수올림, 알림놓기 }) {
       raf=requestAnimationFrame(fr); } raf=requestAnimationFrame(fr);
     function key(e){ if(e.key==="ArrowLeft"){g.current.heading=(g.current.heading-4+360)%360; e.preventDefault();} else if(e.key==="ArrowRight"){g.current.heading=(g.current.heading+4)%360; e.preventDefault();} else if(e.key===" "||e.key==="Enter"){포획(); e.preventDefault();} }
     window.addEventListener("keydown",key);
-    return ()=>{ cancelAnimationFrame(raf); window.removeEventListener("resize",fit); window.removeEventListener("deviceorientation",ori,true); window.removeEventListener("keydown",key);
+    return ()=>{ cancelAnimationFrame(raf); window.removeEventListener("resize",fit); 해지 && 해지(); window.removeEventListener("keydown",key);
       cv.removeEventListener("mousedown",dn); window.removeEventListener("mousemove",mv); window.removeEventListener("mouseup",up); cv.removeEventListener("touchstart",dn); window.removeEventListener("touchmove",mv); window.removeEventListener("touchend",up);
       const v=비디오.current; if(v&&v.srcObject){ v.srcObject.getTracks().forEach(t=>t.stop()); } };
   },[]);
