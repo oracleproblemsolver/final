@@ -39,7 +39,7 @@ sys.path.insert(0, 여기)
 
 # 시간을 재는(부하 받으면 흔들리는) 시험·내부에서 이미 병렬인 시험 — 병렬 묶음이 끝난 뒤 하나씩, 깨끗한 부하에서.
 직렬목록 = ["test_가속.py", "비교실험.py", "자동변이.py", "측정_병렬.py", "로봇_커버리지.py", "로봇_러스트검증.py",
-          "test_웹.py", "test_통합.py", "test_공격.py", "test_통신.py", "test_게임.py", "test_게임판정.py", "test_털이.py", "test_사차.py", "test_분할.py", "test_생성.py", "test_텐서.py", "test_과부하.py", "test_나비에차수.py", "test_고차원.py", "test_스핀편향.py", "test_로봇_오계.py",
+          "test_웹.py", "test_통합.py", "test_공격.py", "test_통신.py", "test_게임.py", "test_게임판정.py", "test_이야기.py", "test_털이.py", "test_사차.py", "test_분할.py", "test_생성.py", "test_텐서.py", "test_과부하.py", "test_나비에차수.py", "test_고차원.py", "test_스핀편향.py", "test_로봇_오계.py",
           "로봇_실시간_궤적비교.py", "로봇_실시간_틀비교.py", "로봇_실시간_HIL.py",
           "로봇_실시간_공간틀비교.py", "로봇_실시간_공간HIL.py", "로봇_실시간_오계틀비교.py"]
 
