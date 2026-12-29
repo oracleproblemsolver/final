@@ -1,0 +1,28 @@
+.틀 { max-width: 760px; margin: 0 auto; padding: 8px 4px 60px; }
+.머리 { text-align: center; margin-bottom: 22px; }
+.머리 h1 { font-size: 30px; color: #1e293b; margin: 0 0 8px; }
+.머리 p { color: #64748b; margin: 0; font-size: 14px; }
+.칸들 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.칸 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; text-align: center; }
+.칸 b { display: block; font-size: 30px; color: #1e293b; line-height: 1; }
+.칸 span { font-size: 12.5px; color: #64748b; }
+.분포 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+.분포머리 { font-size: 14px; color: #334155; margin-bottom: 10px; font-weight: 600; } .분포머리 small { color: #94a3b8; font-weight: 400; }
+.바 { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: #f1f5f9; }
+.바 div { transition: width .3s; }
+.범례 { display: flex; gap: 16px; margin-top: 10px; font-size: 13px; color: #475569; }
+.범례 i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.목록틀 { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
+.목록머리 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.목록머리 h2 { font-size: 16px; margin: 0; color: #1e293b; }
+.비우기 { background: #f8fafc; border: 1px solid #e2e8f0; color: #94a3b8; border-radius: 8px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; }
+.비우기:hover { color: #b91c1c; border-color: #fecaca; }
+.빈 { color: #94a3b8; text-align: center; padding: 20px; font-size: 14px; }
+.목록 { list-style: none; padding: 0; margin: 0; }
+.목록 li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; }
+.목록 li:last-child { border-bottom: 0; }
+.종류 { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #eef2ff; color: #4338ca; white-space: nowrap; }
+.종류[data-k="게임"] { background: #ecfeff; color: #0e7490; } .종류[data-k="데이터"] { background: #f0fdf4; color: #15803d; } .종류[data-k="즉석"] { background: #fef9c3; color: #854d0e; }
+.제목 { flex: 1; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.뱃지 { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.때 { font-size: 11.5px; color: #94a3b8; white-space: nowrap; }

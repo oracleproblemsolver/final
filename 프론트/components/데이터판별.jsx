@@ -1,7 +1,9 @@
 "use client";
 // 데이터 참·거짓 판별 — CSV 파일을 올리면 각 줄을 '값이 범위 안인가'로 검사한다. 브라우저에서 바로.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { 판별하기, 예시CSV } from "@/lib/판별";
+import { 기록추가 } from "@/lib/기록";
+import { 불러, 저장 } from "@/lib/브릿지";
 import s from "./데이터판별.module.css";
 
 const 색 = { 참: "#15803d", 거짓: "#b91c1c", 미결: "#a16207", 기각: "#64748b" };
@@ -10,7 +12,16 @@ export default function 데이터판별() {
   const [결과, 결과놓기] = useState(null);
   const [파일명, 파일명놓기] = useState("");
 
-  function 처리(글, 이름) { 파일명놓기(이름); 결과놓기(판별하기(글)); }
+  // 예제 페이지에서 넘어온 데이터가 있으면 바로 판별
+  useEffect(() => {
+    const 미리 = 불러("데이터_미리", null);
+    if (미리 && 미리.글) { 저장("데이터_미리", null); 처리(미리.글, 미리.이름 || "예제.csv"); }
+  }, []);
+
+  function 처리(글, 이름) {
+    파일명놓기(이름); const r = 판별하기(글); 결과놓기(r);
+    if (!r.오류) 기록추가({ 종류: "데이터", 제목: 이름, 참: r.참, 거짓: r.거짓, 미결: r.미결, 전체: r.전체, 판정: r.요약판정 });
+  }
   function 파일선택(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => 처리(String(r.result), f.name); r.readAsText(f); }
   function 예시() { 처리(예시CSV, "예시.csv"); }
 

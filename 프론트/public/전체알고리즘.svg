@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 980" font-family="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Segoe UI',sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect x="8" y="8" width="1064" height="964" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
+
+  <text x="540" y="44" text-anchor="middle" font-size="25" font-weight="700" fill="#0f172a">판정틀 통합 웹서비스 — 전체 알고리즘</text>
+  <text x="540" y="67" text-anchor="middle" font-size="13" fill="#64748b">증명 못 하는 건 등식이 아니라 부등식 구간에 가둔다 · 해석이지 증명이 아니다</text>
+
+  <!-- 무엇을 판정하나 -->
+  <rect x="120" y="80" width="840" height="50" rx="10" fill="#ecfeff" stroke="#a5f3fc"/>
+  <text x="540" y="101" text-anchor="middle" font-size="14" font-weight="700" fill="#155e75">무엇을 판별하나 — '이 계산이 의도한 식·계약을 구간 안에서 지키는가' 의 참 / 거짓 (원 명제의 참·거짓이 아니다)</text>
+  <text x="540" y="120" text-anchor="middle" font-size="12.5" fill="#0e7490">부등식 L ≤ Q ≤ U 를 불린으로 평가 · 3치 → 참(구간 안) · 거짓(벗어남) · 미결(경계 걸침)</text>
+
+  <!-- 입력 -->
+  <rect x="380" y="150" width="320" height="40" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="540" y="175" text-anchor="middle" font-size="15" font-weight="600" fill="#312e81">입력 — 난제 · 연구 대상 · 요청</text>
+  <line x1="540" y1="190" x2="540" y2="214" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <!-- 네 갈래 관점 -->
+  <rect x="150" y="214" width="780" height="70" rx="11" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="540" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">네 갈래 해석 (관점) — 증명 아님</text>
+  <g font-size="13.5" font-weight="600" fill="#3730a3">
+    <rect x="166" y="243" width="180" height="32" rx="7" fill="#e0e7ff" stroke="#c7d2fe"/><text x="256" y="264" text-anchor="middle">수치해석</text>
+    <rect x="356" y="243" width="180" height="32" rx="7" fill="#e0e7ff" stroke="#c7d2fe"/><text x="446" y="264" text-anchor="middle">선형대수</text>
+    <rect x="546" y="243" width="180" height="32" rx="7" fill="#e0e7ff" stroke="#c7d2fe"/><text x="636" y="264" text-anchor="middle">산술 텐서 기하</text>
+    <rect x="736" y="243" width="180" height="32" rx="7" fill="#e0e7ff" stroke="#c7d2fe"/><text x="826" y="264" text-anchor="middle">대수기하</text>
+  </g>
+  <line x1="540" y1="284" x2="540" y2="310" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <text x="540" y="328" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">판정 4단 구조 — 핵심 알고리즘 (전역상수 → 매개변수 → 비교 → 종속변수 → return)</text>
+
+  <!-- 4단 -->
+  <rect x="210" y="336" width="500" height="52" rx="9" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="232" y="359" font-size="14.5" font-weight="700" fill="#0c4a6e">① 전역상수 · default &#160;—&#160; for 미분연산자</text>
+  <text x="232" y="378" font-size="12.5" fill="#334155">점화식 R(z·h) 를 넣는다 — 연산자는 안 바뀌고 대상만 바뀐다</text>
+  <line x1="460" y1="388" x2="460" y2="404" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <rect x="210" y="404" width="500" height="52" rx="9" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="232" y="427" font-size="14.5" font-weight="700" fill="#0c4a6e">② 매개변수 · 초기조건 &#160;—&#160; if 독립시행</text>
+  <text x="232" y="446" font-size="12.5" fill="#334155">적분구간 [0, N·h] 를 낳는다 (분포 · 허용 마스크)</text>
+  <line x1="460" y1="456" x2="460" y2="472" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <rect x="210" y="472" width="500" height="52" rx="9" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="232" y="495" font-size="14.5" font-weight="700" fill="#0c4a6e">③ 비교 · 비교자료형</text>
+  <text x="232" y="514" font-size="12.5" fill="#334155">참값을 L ≤ Q ≤ U 부등식 구간으로 비교 (초월수는 구간으로만 만남)</text>
+  <line x1="460" y1="524" x2="460" y2="540" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <rect x="210" y="540" width="500" height="52" rx="9" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="232" y="563" font-size="14.5" font-weight="700" fill="#0c4a6e">④ 종속변수 · 상속 &#160;—&#160; try → return</text>
+  <text x="232" y="582" font-size="12.5" fill="#334155">Σ 가중 · Re R^N 집계 → 판정 값 하나</text>
+
+  <!-- except 분기 -->
+  <rect x="742" y="438" width="248" height="76" rx="9" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="866" y="466" text-anchor="middle" font-size="14" font-weight="700" fill="#9a3412">except — 판정예외</text>
+  <text x="866" y="488" text-anchor="middle" font-size="12.5" fill="#7c2d12">입력 · 설정 거부 (기각 사슬)</text>
+  <text x="866" y="505" text-anchor="middle" font-size="12.5" fill="#7c2d12">실패도 '값' 으로 돌려준다</text>
+  <line x1="710" y1="476" x2="742" y2="476" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <line x1="460" y1="592" x2="460" y2="620" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <!-- 결과 타입 -->
+  <rect x="150" y="620" width="780" height="70" rx="11" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="540" y="640" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">판정 결과 — 3치 불린 (참 · 거짓 · 미결)</text>
+  <g font-size="13.5" font-weight="600" fill="#166534">
+    <rect x="166" y="650" width="170" height="30" rx="7" fill="#dcfce7" stroke="#86efac"/><text x="251" y="670" text-anchor="middle">참 · 증명 (구간 안)</text>
+    <rect x="346" y="650" width="170" height="30" rx="7" fill="#fee2e2" stroke="#fecaca"/><text x="431" y="670" text-anchor="middle" fill="#991b1b">거짓 · 반례 (벗어남)</text>
+    <rect x="526" y="650" width="170" height="30" rx="7" fill="#fef9c3" stroke="#fde047"/><text x="611" y="670" text-anchor="middle" fill="#854d0e">미결 (경계 걸침)</text>
+    <rect x="706" y="650" width="208" height="30" rx="7" fill="#fee2e2" stroke="#fecaca"/><text x="810" y="670" text-anchor="middle" fill="#991b1b">기각 · 자원초과</text>
+  </g>
+  <line x1="540" y1="690" x2="540" y2="716" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <!-- 서빙 -->
+  <rect x="180" y="716" width="190" height="46" rx="9" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="275" y="744" text-anchor="middle" font-size="13.5" font-weight="600" fill="#334155">격리 실행 · 병렬</text>
+  <line x1="370" y1="739" x2="408" y2="739" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="408" y="716" width="330" height="46" rx="9" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="573" y="736" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">XML 저장(DB·WAS 없음) — 털어도 가져갈 게 없음</text>
+  <text x="573" y="753" text-anchor="middle" font-size="11" fill="#b91c1c">식별번호로만 구별 · 개인정보 0 · 루트·관리자 없음 · 카드번호 안 받음</text>
+  <line x1="738" y1="739" x2="776" y2="739" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="776" y="716" width="124" height="46" rx="9" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="838" y="738" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">웹 화면 ·</text>
+  <text x="838" y="753" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">판정뱅크</text>
+
+  <text x="540" y="800" text-anchor="middle" font-size="12.5" fill="#64748b">같은 부등식 구간이 미분(nCr) · 유한요소 · 난제 네 갈래 · 세션 보안 · 무한차원 행렬식 · 번호계좌 결제로 이어진다</text>
+  <text x="540" y="822" text-anchor="middle" font-size="12.5" font-weight="600" fill="#475569">기준은 '정답' 이 아니라 '의도한 식' — 참해를 몰라도 판정이 선다</text>
+
+  <!-- CIA 3원칙 띠 : 밀레니엄 해석을 무결성 체크로 응용 -->
+  <rect x="120" y="846" width="840" height="112" rx="12" fill="#0f172a"/>
+  <text x="540" y="872" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e2e8f0">기밀성 · 가용성 · 무결성 — 세 원칙을 모두 지킨 웹</text>
+  <g>
+    <rect x="140" y="884" width="256" height="62" rx="9" fill="#13203b" stroke="#c9a227"/>
+    <text x="156" y="906" font-size="12.5" font-weight="700" fill="#c9a227">C · 기밀성</text>
+    <text x="156" y="924" font-size="11" fill="#cbd5e1">개인정보 0 · 식별번호 · scrypt</text>
+    <text x="156" y="939" font-size="11" fill="#cbd5e1">세션 SHA-256 · 샤미르 금고(Node)</text>
+
+    <rect x="412" y="884" width="256" height="62" rx="9" fill="#13203b" stroke="#6fae8f"/>
+    <text x="428" y="906" font-size="12.5" font-weight="700" fill="#6fae8f">A · 가용성</text>
+    <text x="428" y="924" font-size="11" fill="#cbd5e1">DB·WAS 없음 · XML · 정적 프론트</text>
+    <text x="428" y="939" font-size="11" fill="#cbd5e1">리버스 프록시 + VPN · 비루트</text>
+
+    <rect x="684" y="884" width="256" height="62" rx="9" fill="#13203b" stroke="#9db4e0"/>
+    <text x="700" y="906" font-size="12.5" font-weight="700" fill="#9db4e0">I · 무결성</text>
+    <text x="700" y="924" font-size="11" fill="#cbd5e1">밀레니엄 4질문을 형식화해 검사</text>
+    <text x="700" y="939" font-size="11" fill="#cbd5e1">P-NP·호지·BSD·양밀스 → 참/거짓</text>
+  </g>
+</svg>

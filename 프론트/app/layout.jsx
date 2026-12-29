@@ -17,8 +17,12 @@ export default function RootLayout({ children }) {
           <nav className="navlinks">
             <Link href="/">소개</Link>
             <Link href="/data/">데이터 판별</Link>
+            <Link href="/check/">즉석 판별</Link>
+            <Link href="/samples/">예제</Link>
             <Link href="/play/">미니게임</Link>
             <Link href="/finance/">입출금통장</Link>
+            <Link href="/collection/">기록</Link>
+            <Link href="/how/">원리</Link>
             <a href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a>
           </nav>
         </header>
