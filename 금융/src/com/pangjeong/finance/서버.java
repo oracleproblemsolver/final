@@ -34,6 +34,9 @@ public class 서버 {
         s.createContext("/api/실행", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.실행(토큰(ex), 롱(m,"줄수"), m.get("이름")); }));
         s.createContext("/api/구독주문", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, !은.횟수.세기("주문",주소(ex),은행.주문한도,System.currentTimeMillis())? new 은행.결과(false,"주문이 너무 많음 — 한 시간 뒤 다시") : 은.구독주문(토큰(ex), m.get("종류"), m.get("대상"), m.get("휴대폰"), 뿌리(ex))); });
         s.createContext("/api/구독승인", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.구독승인(토큰(ex), m.get("주문번호"), 롱(m,"금액")); }));
+        s.createContext("/api/환불신청", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.환불신청(토큰(ex), m.get("주문번호"), 롱(m,"환불액")); }));
+        s.createContext("/api/환불취소", ex -> 처리(ex, b -> 은.환불취소(토큰(ex), 제이슨.읽기(몸(ex)).get("주문번호"))));
+        s.createContext("/api/환불완료", ex -> 처리(ex, b -> 은.환불완료(토큰(ex), 제이슨.읽기(몸(ex)).get("주문번호"))));
         s.createContext("/api/구독해지", ex -> 처리(ex, b -> 은.구독해지(토큰(ex), "true".equals(제이슨.읽기(몸(ex)).get("취소")))));
         s.createContext("/api/크레딧보내기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧보내기(토큰(ex), m.get("받는"), 롱(m,"값")); }));
         s.createContext("/api/크레딧출금", ex -> 처리(ex, b -> 은.크레딧출금(토큰(ex), 롱(제이슨.읽기(몸(ex)),"값"))));

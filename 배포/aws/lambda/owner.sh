@@ -1,9 +1,33 @@
 #!/bin/bash
-# bash owner.sh voucher <계좌번호> <통화> <금액>  |  bash owner.sh revenue  |  bash owner.sh operator <계좌번호>   크레딧 결제를 받을 운영자 계좌(페이앱 연결된 계좌)를 정함  |  bash owner.sh board <글번호> 가림|확인|지움   신고된 글 처리      (AWS 소유자 로그인 상태의 CloudShell 에서)
+# AWS 소유자 로그인 상태의 CloudShell 에서:
+#   bash owner.sh operator [계좌번호]        실제 결제를 켠다. 판매자 정보를 물어보고 사이트에 보인다 (다시 돌리면 고친다)
+#   bash owner.sh mock                       모의 결제로 되돌린다
+#   bash owner.sh board <글번호> 가림|확인|지움   신고된 글 처리
+#   bash owner.sh voucher <계좌번호> <통화> <금액>  |  bash owner.sh revenue  |  bash owner.sh sales
 set -euo pipefail
-C=$1; shift; O=$(mktemp)
-if [ "$C" = operator ]; then [[ "$1" =~ ^CH-판정-[0-9A-F]{10}$ ]] || { echo '계좌번호를 확인하세요'; exit 1; }
-  aws lambda update-function-configuration --region ap-southeast-2 --function-name pangjeong-bank --environment "{\"Variables\":{\"TABLE\":\"pangjeong-bank\",\"OPERATOR\":\"$1\"}}" --query LastUpdateStatus --output text; exit; fi
-P=$(python3 -c 'import json,sys;print(json.dumps({"cmd":sys.argv[1],"args":sys.argv[2:]}))' "$C" "$@")
-aws lambda invoke --region ap-southeast-2 --function-name pangjeong-bank --cli-binary-format raw-in-base64-out --payload "$P" "$O" >/dev/null
-python3 -c 'import json,sys;print(json.load(open(sys.argv[1])))' "$O"
+export LC_ALL=C.UTF-8 LANG=C.UTF-8 AWS_PAGER= AWS_DEFAULT_REGION=ap-southeast-2
+N=pangjeong-bank; C=${1:-}; [ $# -gt 0 ] && shift
+call() { local P O; P=$(python3 -c 'import json,sys;print(json.dumps({"cmd":sys.argv[1],"args":sys.argv[2:]}))' "$@"); O=$(mktemp); aws lambda invoke --function-name $N --cli-binary-format raw-in-base64-out --payload "$P" "$O" >/dev/null; python3 -c 'import json,sys;print(json.load(open(sys.argv[1])))' "$O"; }
+# 지금 설정에 덮어쓸 것만 바꾼다 (다른 설정은 그대로)
+setenv() { aws lambda get-function-configuration --function-name $N --query Environment.Variables --output json > /tmp/env.now; python3 - "$@" <<'P'
+import json,sys
+v=json.load(open('/tmp/env.now')) or {}
+for a in sys.argv[1:]:
+    k,x=a.split('=',1); v.pop(k,None)
+    if x: v[k]=x
+json.dump({'Variables':v},open('/tmp/env.new','w'))
+P
+  aws lambda update-function-configuration --function-name $N --environment file:///tmp/env.new --query LastUpdateStatus --output text >/dev/null; aws lambda wait function-updated-v2 --function-name $N; rm -f /tmp/env.now /tmp/env.new; }
+ask() { local v; while :; do read -rp "$1: " v </dev/tty; v=$(echo "$v" | sed 's/^ *//;s/ *$//'); [ -n "$v" ] || [ "${2:-}" = 빈칸 ] && break; echo '  꼭 필요합니다.' >&2; done; echo "$v"; }
+if [ "$C" = mock ]; then setenv OPERATOR=; echo '모의 결제로 바꿨습니다.'; exit; fi
+if [ "$C" = operator ]; then
+  A=${1:-}; [ -n "$A" ] || A=$(ask '사이트 계좌번호 (내 계좌에 있는 CH-판정-…)')
+  [[ "$A" =~ ^CH-판정-[0-9A-F]{10}$ ]] || { echo '사이트 계좌번호가 아닙니다. 은행 계좌가 아니라 사이트 오른쪽 위 "내 계좌" 의 CH-판정-… 을 넣으세요.'; exit 1; }
+  [ "$(call check "$A")" = 연결됨 ] || { echo '이 계좌에 페이앱이 연결돼 있지 않습니다. 사이트의 직접 판매(/sell/) 화면에서 먼저 연결하세요.'; exit 1; }
+  echo; echo '판매자 정보를 넣으세요. 법에 따라 사이트에 그대로 보입니다. 주민등록번호 · 비밀번호는 넣지 마세요.'
+  S1=$(ask '상호'); S2=$(ask '대표자 이름'); S3=$(ask '주소'); S4=$(ask '전화번호'); S5=$(ask '이메일'); S6=$(ask '사업자등록번호 (없으면 Enter)' 빈칸); S7=$(ask '통신판매업 신고번호 (없으면 Enter)' 빈칸)
+  J=$(python3 -c 'import json,sys;print(json.dumps({k:v[:120] for k,v in zip(["상호","대표자","주소","전화","이메일","사업자등록번호","통신판매업"],sys.argv[1:]) if v},ensure_ascii=False))' "$S1" "$S2" "$S3" "$S4" "$S5" "$S6" "$S7")
+  echo; echo "$J"; read -rp '이대로 실제 결제를 켤까요? (y/n) ' Y </dev/tty; [ "$Y" = y ] || { echo '켜지 않았습니다.'; exit 1; }
+  setenv "OPERATOR=$A" "SELLER=$J"; echo '실제 결제를 켰습니다. 크레딧 화면에서 1,000원을 결제해 확인하세요.'; exit
+fi
+call "$C" "$@"

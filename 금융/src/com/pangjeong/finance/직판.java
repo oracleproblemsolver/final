@@ -39,6 +39,7 @@ public class 직판 {
         if (판매자들.values().stream().anyMatch(p -> p.아이디.equals(아이디) && !p.계좌.equals(계좌))) return "이미 다른 계좌에 등록된 페이앱 아이디";
         판매자들.put(계좌, new 판매자(계좌, 아이디, 지문(아이디, 키), 지문(아이디, 값))); 저장(); return null;
     }
+    public synchronized boolean 연결됨(String 계좌) { return 판매자들.containsKey(계좌); }
     public synchronized 상품 올림(String 계좌, String 이름, long 가격) {
         if (!판매자들.containsKey(계좌) || 빔(이름) || 이름.length() > 이름길이 || 가격 < 최소 || 가격 > 최대 || 상품들.values().stream().filter(p -> p.계좌.equals(계좌)).count() >= 상품한도) return null;
         상품 p = new 상품("p-" + 난수(8), 계좌, 이름.trim(), 가격); 상품들.put(p.번호, p); 저장(); return p;

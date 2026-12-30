@@ -172,6 +172,7 @@ async function boardList(ev, body) {
   const r = await post('/api/게시판', auth, JSON.stringify({ 정렬, 쪽 }), ip);
   if (!auth && r.statusCode === 200) { if (lists.size > 50) lists.clear(); lists.set(key, { t: Date.now(), r }); } return r;
 }
+const seller = () => { try { const v = JSON.parse(process.env.SELLER || ''); return ['상호', '대표자', '주소', '전화', '이메일'].every(k => typeof v[k] === 'string' && v[k].trim()) ? v : null; } catch { return null; } };
 async function route(ev) {
   const method = ev.requestContext?.http?.method || 'GET';
   let path; try { path = decodeURI(ev.rawPath || '/'); } catch { return err(400, '잘못된 주소'); }
@@ -181,19 +182,22 @@ async function route(ev) {
   if (get && /^\/check\/?$/.test(path)) return { statusCode: 302, headers: { Location: '/strategy/' }, body: '' };
   if (get && !path.startsWith('/api')) return site(ev, path);
   if (path === '/hook/payapp') { if (method !== 'POST') return err(405, 'POST'); path = '/api/페이앱통보'; }
-  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|확인서확인|서버검증|크레딧보내기|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
+  else if (get && path === '/api/판매자정보') return { statusCode: 200, headers: { ...J, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ 성공: true, 실제: !!process.env.OPERATOR, 판매자: seller() }) };
+  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|환불신청|환불취소|환불완료|확인서확인|서버검증|크레딧보내기|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
     return path === '/api' || path === '/api/' ? { statusCode: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '판정뱅크 백엔드 가동 중. /api/환율 · /api/무결성 등으로 호출하세요.\n' } : err(404, '없는 주소');
   if (method === 'OPTIONS') return { statusCode: 204, headers: { ...J, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' }, body: '' };
   const body = ev.isBase64Encoded ? Buffer.from(ev.body || '', 'base64').toString('utf8') : ev.body || '';
   if (path === '/api/서버검증') return method === 'POST' ? verify(ev, body) : err(405, 'POST');
   if (body.length > 16384) return err(413, '요청이 너무 큼');
   if (method !== 'POST' && !/^\/api\/(나|환율|무결성|판매내역|내구독|내게시)$/.test(path)) return err(405, 'POST');
+  // Real payments stay closed until the owner has filled in who the seller is (owner.sh operator asks for it).
+  if (path === '/api/구독주문' && process.env.OPERATOR && !seller()) return err(503, '판매자 정보를 등록하는 중이라 아직 결제할 수 없습니다.');
   if (path === '/api/게시판') return boardList(ev, body);
   return post(path, ev.headers?.authorization, body, ev.requestContext?.http?.sourceIp, ev.requestContext?.domainName, method);
 }
 // Owner tools: only a direct IAM-signed invoke has no requestContext; the public URL always adds one.
 async function owner({ cmd, args = [] }) {
-  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리' }[cmd]; if (!cls) return '모르는 명령';
+  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리', check: '운영확인' }[cmd]; if (!cls) return '모르는 명령';
   await sync();
   const c = java(['-cp', ROOT + '/bank.jar', 'com.pangjeong.finance.' + cls, ...args.map(String)], 'pipe'); let o = ''; c.stdout.on('data', d => o += d);
   await new Promise(r => c.once('close', r));

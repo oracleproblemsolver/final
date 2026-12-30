@@ -56,3 +56,8 @@ export const 글응원 = (번호, 값) => 호출("/글응원", { method: "POST",
 export const 댓글쓰기 = (번호, 본문) => 호출("/댓글쓰기", { method: "POST", 몸: { 번호, 본문 } });
 export const 댓글지움 = (번호) => 호출("/댓글지움", { method: "POST", 몸: { 번호 } });
 export const 별명짓기 = (이름) => 호출("/별명", { method: "POST", 몸: { 이름 } });
+// 환불과 판매자 정보
+export const 환불신청 = (주문번호, 환불액) => 호출("/환불신청", { method: "POST", 몸: { 주문번호, 환불액 } });
+export const 환불취소 = (주문번호) => 호출("/환불취소", { method: "POST", 몸: { 주문번호 } });
+export const 환불완료 = (주문번호) => 호출("/환불완료", { method: "POST", 몸: { 주문번호 } });
+export const 판매자정보 = () => 호출("/판매자정보", { 인증: false });

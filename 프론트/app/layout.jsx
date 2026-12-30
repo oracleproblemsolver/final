@@ -1,6 +1,7 @@
 // [디자인 패턴] 템플릿 메서드(Template Method) — 모든 페이지가 공유하는 골격(헤더·본문·푸터).
 //   패턴들/행동22_템플릿메서드.py 의 프론트판. 페이지는 본문(children)만 끼운다.
 import Link from "next/link";
+import 판매자표시 from "@/components/판매자표시";
 import 화면틀 from "@/components/화면틀";
 import 로그인 from "@/components/로그인";
 import "./globals.css";
@@ -37,6 +38,8 @@ export default function RootLayout({ children }) {
             <div><b>서비스</b><Link href="/board/">통과 순위 게시판</Link><Link href="/credit/">크레딧과 요금제</Link><Link href="/trade/">크레딧 거래</Link><Link href="/finance/">판정뱅크</Link><Link href="/sell/">직접 판매</Link><Link href="/revenue/">수익 구조</Link><Link href="/play/">미니게임</Link><Link href="/collection/">기록</Link></div>
             <div><b>알아보기</b><Link href="/how/">원리</Link><Link href="/problems/">난제 계산</Link><Link href="/patterns/">디자인 패턴 27</Link><Link href="/modules/">모듈</Link><Link href="/glossary/">용어집</Link><Link href="/faq/">FAQ</Link><Link href="/docs/">문서</Link></div>
           </div>
+          <판매자표시 />
+          <p style={{ margin: "6px 0" }}><Link href="/terms/">이용약관</Link> · <Link href="/refund/">환불 규정</Link> · <Link href="/privacy/"><b>개인정보 처리방침</b></Link></p>
           <p className="dim">값이 기준 구간 안에 있으면 참, 벗어나면 거짓, 경계면 미결 · 정적 사이트(SSG) · <a href="https://github.com/oracleproblemsolver/final" target="_blank" rel="noreferrer">GitHub</a></p>
         </footer>
       </body>

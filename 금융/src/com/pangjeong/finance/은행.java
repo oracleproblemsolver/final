@@ -94,6 +94,9 @@ public class 은행 {
         구독.주문(r.번호(),a,종류,대상,금액); return new 결과(true,"주문됨",Map.of("주문번호",r.번호(),"금액",금액,"결제주소",r.주소())); }
     public 결과 구독승인(String 토큰, String 번호, long 금액){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 말=구독.모의승인(a,번호,금액); return new 결과(말==null, 말==null?"지급됨":말); }
     public 결과 구독해지(String 토큰, boolean 취소){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); String 말=구독.해지(a,취소); return new 결과(말==null, 말==null?(취소?"해지를 취소했습니다.":"해지했습니다. 남은 기간은 그대로 씁니다."):말); }
+    public 결과 환불신청(String 토큰, String 번호, long 본액){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.환불신청(a,번호,본액),"환불을 신청했습니다. 영업일 3일 안에 결제한 수단으로 돌려드립니다."); }
+    public 결과 환불취소(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.환불취소(a,번호),"환불 신청을 거뒀습니다."); }
+    public 결과 환불완료(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.환불완료(a,번호),"환불을 끝낸 것으로 표시했습니다."); }
     private 결과 맺(String 말, String 됨){ return new 결과(말==null, 말==null?됨:말); }
     public 결과 크레딧보내기(String 토큰, String 받는, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); if(받는==null || !계좌들.containsKey(받는.trim())) return new 결과(false,"받는 계좌번호를 확인하세요."); return 맺(구독.보내기(a,받는.trim(),값),"보냈습니다."); }
     public 결과 크레딧출금(String 토큰, long 값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.출금(a,값),"출금 처리했습니다 (모의)."); }

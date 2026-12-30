@@ -3,7 +3,7 @@ const 일 = (키, 제목, 열, 예시, 매개) => ({ 키, 제목, 열, 예시, �
 const 앞 = (p, a) => p.startsWith(a), 끝말 = (p) => decodeURIComponent(p.split("/").filter(Boolean)[1] || "");
 export function 안내(길) {
   const p = 길.endsWith("/") ? 길 : 길 + "/";
-  if (["/", "/data/", "/strategy/", "/credit/", "/cert/", "/lab/", "/trade/", "/board/"].includes(p)) return null;           // 자기 업로드가 있거나 계산할 것이 없는 화면
+  if (["/", "/data/", "/strategy/", "/credit/", "/cert/", "/lab/", "/trade/", "/board/", "/refund/", "/terms/", "/privacy/"].includes(p)) return null;           // 자기 업로드가 있거나 계산할 것이 없는 화면
   if (p === "/robot/") return 일("로봇", "로봇 명령 로그 판별", "q1, q2, w1, w2", "q1,q2,w1,w2\n-0.8,1.2,0.1,0.1\n-0.8,1.2,0.4,0.2\n-0.8,1.2,0.8,0.3\n-0.8,1.2,1.5,0.4\n-0.9,1.1,-0.2,0.1\n-1.19,1.2,-0.2,0.0\n0.99,1.2,0.4,0\n-0.5,1.4,,0.2");
   if (p === "/ref/") return 일("참조", "여러 항목을 한꺼번에 판정", "항목, 값", "항목,값\n체온,36.4\n체온,36.5\n체온,36.6\n체온,36.8\n체온,36.9\n체온,37.0\n체온,37.1\n체온,37.3\n체온,37.3\n체온,37.5\n체온,37.6\n체온,37.8\n체온,37.8\n체온,38.0");
   if (앞(p, "/ref/")) return 일("참조하나", "이 기준으로 파일 전체 판정", "값", null, 끝말(p));
