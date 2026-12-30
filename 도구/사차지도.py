@@ -27,7 +27,7 @@ sys.path.insert(0, 뿌리기본)
 class 사차지도:
     # ── 전역상수 (default) ──
     칸이름 = ("for", "if", "try", "except", "칸 밖")
-    빼는길 = ("보관", "다른틀", "__pycache__", "target", "준비됨", "node_modules", ".git", "인증자료", "실패기록")
+    빼는길 = ("보관", "다른틀", "__pycache__", "target", "준비됨", "node_modules", ".git", "인증자료", "실패기록", "py")   # py: 빌드할 때 만드는 프론트/public/py
     재구성범위 = ("게임/", "통신/", "웹/털이.py", "웹/이메일함.py", "웹/경향감시.py", "웹/원격금고.py", "틀/판정뼈대.py", "도구/사차지도.py", "배포/", "생성/")
     _if함수 = {"filter", "any", "all", "sorted", "min", "max"}
     _try함수 = {"sum", "reduce"}
