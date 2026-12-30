@@ -183,7 +183,7 @@ async function route(ev) {
   if (get && !path.startsWith('/api')) return site(ev, path);
   if (path === '/hook/payapp') { if (method !== 'POST') return err(405, 'POST'); path = '/api/페이앱통보'; }
   else if (get && path === '/api/판매자정보') return { statusCode: 200, headers: { ...J, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ 성공: true, 실제: !!process.env.OPERATOR, 판매자: seller() }) };
-  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|환불신청|환불취소|환불완료|확인서확인|서버검증|크레딧보내기|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
+  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|환불신청|환불취소|환불완료|확인서확인|서버검증|크레딧보내기|크레딧돌려주기|크레딧환불요청|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
     return path === '/api' || path === '/api/' ? { statusCode: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '판정뱅크 백엔드 가동 중. /api/환율 · /api/무결성 등으로 호출하세요.\n' } : err(404, '없는 주소');
   if (method === 'OPTIONS') return { statusCode: 204, headers: { ...J, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' }, body: '' };
   const body = ev.isBase64Encoded ? Buffer.from(ev.body || '', 'base64').toString('utf8') : ev.body || '';

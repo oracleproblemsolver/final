@@ -10,7 +10,8 @@ public class 환불시험 {
     static String 새(String 비번){ return (String) 구독시험.값(은.개설(비번)).get("토큰"); }
     static void 통보(String 주문, int 결제, long 값, String 상태){ 은.페이앱통보("userid=owner1&linkkey=K1&linkval=V1&var1="+주문+"&mul_no=77"+결제+"&price="+값+"&pay_state="+상태); }
     static String[] 삼(String 토큰, String 종류, String 대상, long 값){ String o=(String) 구독시험.값(은.구독주문(토큰,종류,대상,"01012345678","https://x.example")).get("주문번호"); int k=번; 통보(o,k,값,"4"); return new String[]{o,""+k}; }
-    static long 액(String 토큰, String 주문){ Matcher m=Pattern.compile("\"주문번호\":\""+주문+"\"[^}]*?\"환불액\":(\\d+)").matcher(은.내구독(토큰)); return m.find()? Long.parseLong(m.group(1)) : -1; }
+    static long 액(String 토큰, String 주문){ return 액(은,토큰,주문); }
+    static long 액(은행 은, String 토큰, String 주문){ Matcher m=Pattern.compile("\"주문번호\":\""+주문+"\"[^}]*?\"환불액\":(\\d+)").matcher(은.내구독(토큰)); return m.find()? Long.parseLong(m.group(1)) : -1; }
     static boolean 상태(String 토큰, String 주문, String 상){ return Pattern.compile("\"주문번호\":\""+주문+"\"[^}]*?\"상태\":\""+상+"\"").matcher(은.내구독(토큰)).find(); }
     static long 크(String 토큰){ return 구독시험.셈(은.내구독(토큰),"크레딧"); }
     static void 씀(String 토큰, int k){ for(int i=0;i<k;i++) 은.실행(토큰,1,"x"); }

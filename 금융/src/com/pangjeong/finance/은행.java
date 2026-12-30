@@ -98,12 +98,14 @@ public class 은행 {
     public 결과 환불취소(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.환불취소(a,번호),"환불 신청을 거뒀습니다."); }
     public 결과 환불완료(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.환불완료(a,번호),"환불을 끝낸 것으로 표시했습니다."); }
     private 결과 맺(String 말, String 됨){ return new 결과(말==null, 말==null?됨:말); }
-    public 결과 크레딧보내기(String 토큰, String 받는, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); if(받는==null || !계좌들.containsKey(받는.trim())) return new 결과(false,"받는 계좌번호를 확인하세요."); return 맺(구독.보내기(a,받는.trim(),값),"보냈습니다."); }
+    public 결과 크레딧보내기(String 토큰, String 받는, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); if(받는==null || !계좌들.containsKey(받는.trim())) return new 결과(false,"받는 계좌번호를 확인하세요."); return 맺(구독.보내기(a,받는.trim(),값,"t-"+새토큰().substring(0,16)),"보냈습니다."); }
+    public 결과 크레딧돌려주기(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.돌려주기(a,번호),"환불해 줬습니다."); }
+    public 결과 크레딧환불요청(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.돌려달라(a,번호),"판매자에게 환불을 요청했습니다."); }
     public 결과 크레딧출금(String 토큰, long 값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.출금(a,값),"출금 처리했습니다 (모의)."); }
     public 결과 크레딧상품올림(String 토큰, String 이름, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 구독장부.상품 p=구독.올림(a,"c-"+새토큰().substring(0,16),이름,값); return p==null? new 결과(false,"상품 이름(60자까지)과 값("+구독장부.거래최소+"~"+구독장부.거래최대+" 크레딧)을 확인하세요.") : new 결과(true,"상품을 올렸습니다.",Map.of("상품번호",p.번호())); }
     public 결과 크레딧상품보기(String 번호){ 구독장부.상품 p=구독.상품보기(번호); return p==null? new 결과(false,"없는 상품입니다.") : new 결과(true,"상품",Map.of("이름",p.이름(),"값",p.값())); }
     public 결과 크레딧상품내림(String 토큰, String 번호){ String a=누구(토큰); boolean ok=a!=null && 구독.내림(a,번호); return new 결과(ok, ok?"상품을 내렸습니다.":"내릴 수 없는 상품입니다."); }
-    public 결과 크레딧상품사기(String 토큰, String 번호, long 본값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.사기(a,번호,본값),"샀습니다."); }
+    public 결과 크레딧상품사기(String 토큰, String 번호, long 본값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.사기(a,번호,본값,"t-"+새토큰().substring(0,16)),"샀습니다."); }
     public boolean 페이앱통보(String 글){ boolean ok=직판.통보(글); if(ok){ 직판.주문 o=직판.주문보기(직판.풀기(글).get("var1")); if(o!=null) { 구독.반영(o.번호(),o.상태()); if(!o.상품().equals("구독")) 구독.판매반영(o.번호(),o.계좌(),o.가격(),o.상태()); } } return ok; }
 
     // ── 게시판 : 서버 검증을 통과한 항목이 많은 글일수록 위에 ──

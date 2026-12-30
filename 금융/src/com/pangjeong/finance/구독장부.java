@@ -15,18 +15,21 @@ public class 구독장부 {
     static final long 기간 = 30L*86400000, 최대줄수 = 1_000_000; static final int 원당크레딧 = 10, 기록수 = 20, 대기수 = 5, 상품수 = 20; static final long 거래최소 = 2, 거래최대 = 100_000; static final String 운영 = "운영";
     static final int 전액일 = 7, 공제율 = 10; static final long 하루 = 86400000L, 보관 = 5L*365*하루;   // 환불 규정 (프론트 /refund/ 와 같은 값) · 결제 기록은 5년
     static final ZoneId 서울 = ZoneId.of("Asia/Seoul");
-    static class 칸 { String 요금제="무료", 상태="", 달=""; long 끝=0, 수=0, 크레딧=0, 모의=0; }
+    static class 칸 { String 요금제="무료", 상태="", 달=""; long 끝=0, 수=0, 크레딧=0, 모의=0, 받음=0; }   // 받음: 크레딧 가운데 다른 회원에게 받은 몫. 먼저 쓰고, 돈으로 환불되지 않는다
     static class 주문 { String 번호, 계좌, 종류, 대상, 상태; long 금액, 때, 승인때, 시작, 환불액, 환불몫, 신청때; boolean 모의; }
+    static class 거래 { String 번호, 주는, 받는, 이름, 상태="끝"; long 값, 떼, 산몫, 때; boolean 모의, 요청; }
+    static final int 거래기록 = 3000; static final long 되돌림 = 90L*하루;
     static class 줄 { String 계좌, 사유; long 변화, 잔액, 때; }
-    private final Path 파일; private final Map<String,칸> 칸들 = new LinkedHashMap<>(); private final Map<String,주문> 주문들 = new LinkedHashMap<>(); private final List<줄> 줄들 = new ArrayList<>(); private final Map<String,상품> 상품들 = new LinkedHashMap<>();
+    private final Path 파일; private final Map<String,칸> 칸들 = new LinkedHashMap<>(); private final Map<String,주문> 주문들 = new LinkedHashMap<>(); private final List<줄> 줄들 = new ArrayList<>(); private final Map<String,상품> 상품들 = new LinkedHashMap<>(); private final Map<String,거래> 거래들 = new LinkedHashMap<>();
     LongSupplier 시계 = System::currentTimeMillis; String 운영계좌 = System.getenv("판정틀_운영계좌"); boolean 거래허가 = "1".equals(System.getenv("판정틀_거래허가"));
 
     public 구독장부(String 폴더) {
         파일 = Paths.get(폴더).resolve("구독.xml"); if (!Files.isRegularFile(파일)) return;
         String x; try { x = Files.readString(파일); } catch (IOException e) { throw new UncheckedIOException(e); }
-        for (String s : 저장소.조각(x,"구독칸")) { 칸 c = new 칸(); c.요금제=a(s,"요금제"); c.상태=a(s,"상태"); c.달=a(s,"달"); c.끝=l(s,"끝"); c.수=l(s,"수"); c.크레딧=l(s,"크레딧"); c.모의=l(s,"모의"); 칸들.put(a(s,"계좌"), c); }
+        for (String s : 저장소.조각(x,"구독칸")) { 칸 c = new 칸(); c.요금제=a(s,"요금제"); c.상태=a(s,"상태"); c.달=a(s,"달"); c.끝=l(s,"끝"); c.수=l(s,"수"); c.크레딧=l(s,"크레딧"); c.모의=l(s,"모의"); c.받음=l(s,"받음"); 칸들.put(a(s,"계좌"), c); }
         for (String s : 저장소.조각(x,"구독주문")) { 주문 o = new 주문(); o.번호=a(s,"번호"); o.계좌=a(s,"계좌"); o.종류=a(s,"종류"); o.대상=a(s,"대상"); o.상태=a(s,"상태"); o.금액=l(s,"금액"); o.때=l(s,"때"); o.승인때=l(s,"승인때"); o.시작=l(s,"시작"); o.환불액=l(s,"환불액"); o.환불몫=l(s,"환불몫"); o.신청때=l(s,"신청때"); o.모의=a(s,"모의").equals("true"); 주문들.put(o.번호, o); }
         for (String s : 저장소.조각(x,"크레딧상품")) 상품들.put(a(s,"번호"), new 상품(a(s,"번호"), a(s,"계좌"), a(s,"이름"), l(s,"값")));
+        for (String s : 저장소.조각(x,"크레딧거래")) { 거래 t = new 거래(); t.번호=a(s,"번호"); t.주는=a(s,"주는"); t.받는=a(s,"받는"); t.이름=a(s,"이름"); t.상태=a(s,"상태"); t.값=l(s,"값"); t.떼=l(s,"떼"); t.산몫=l(s,"산몫"); t.때=l(s,"때"); t.모의=a(s,"모의").equals("true"); t.요청=a(s,"요청").equals("true"); 거래들.put(t.번호, t); }
         for (String s : 저장소.조각(x,"구독줄")) { 줄 z = new 줄(); z.계좌=a(s,"계좌"); z.사유=a(s,"사유"); z.변화=l(s,"변화"); z.잔액=l(s,"잔액"); z.때=l(s,"때"); 줄들.add(z); }
     }
     boolean 실제() { return 운영계좌 != null && !운영계좌.isBlank(); }
@@ -36,9 +39,11 @@ public class 구독장부 {
     }
     private long 잔(칸 c) { return 실제() ? c.크레딧 : c.모의; }
     private void 더(String 계좌, 칸 c, long v, String 사유) {
-        if (실제()) c.크레딧 += v; else c.모의 += v; 줄 z = new 줄(); z.계좌=계좌; z.사유=사유+(실제()?"":" (모의)"); z.변화=v; z.잔액=잔(c); z.때=시계.getAsLong(); 줄들.add(z);
+        if (실제()) { c.크레딧 += v; if (v < 0) c.받음 = Math.max(0, c.받음 + v); } else c.모의 += v; 줄 z = new 줄(); z.계좌=계좌; z.사유=사유+(실제()?"":" (모의)"); z.변화=v; z.잔액=잔(c); z.때=시계.getAsLong(); 줄들.add(z);
         int 셈 = 0; for (int i = 줄들.size()-1; i >= 0; i--) if (줄들.get(i).계좌.equals(계좌) && ++셈 > 기록수) 줄들.remove(i);
     }
+    /** 산 크레딧에서만 빼거나 더한다 (환불 · 결제 취소). 받은 몫은 그대로 둔다. */
+    private void 더산(String 계좌, 칸 c, long v, String 사유) { long 전 = c.받음; 더(계좌, c, v, 사유); c.받음 = Math.min(전, c.크레딧); }
     /** 실행 한 번 — 되면 null, 아니면 까닭. */
     public synchronized String 실행(String 계좌, long 줄수, String 이름) {
         if (줄수 < 0 || 줄수 > 최대줄수) return "줄 수 오류"; 칸 c = 칸(계좌); int 한도 = 요금제들.get(c.요금제).월실행;
@@ -67,7 +72,7 @@ public class 구독장부 {
         주문 o = 주문들.get(번호); if (o == null || o.모의 || o.종류.equals("수수료")) return;
         if (상태.equals("결제됨") && o.상태.equals("대기")) 지급(o);
         else if ((상태.equals("취소됨") || 상태.equals("일부취소")) && o.상태.equals("완료")) { 칸 c = 칸(o.계좌);
-            if (o.종류.equals("크레딧")) { long 뺌 = Math.min(c.크레딧, 팩들.get(o.대상).크레딧); if (뺌 > 0) 더(o.계좌, c, -뺌, "결제 취소: "+o.대상+" 팩"); } else if (c.요금제.equals(o.대상)) { c.끝 -= 기간; }
+            if (o.종류.equals("크레딧")) { long 뺌 = Math.min(c.크레딧, 팩들.get(o.대상).크레딧); if (뺌 > 0) 더산(o.계좌, c, -뺌, "결제 취소: "+o.대상+" 팩"); } else if (c.요금제.equals(o.대상)) { c.끝 -= 기간; }
             o.상태 = "취소"; 저장(); }
         else if ((상태.equals("취소됨") || 상태.equals("일부취소")) && o.상태.equals("환불요청")) { o.상태 = "환불됨"; 저장(); }   // 몫은 신청할 때 이미 거뒀다
         else if (상태.equals("취소됨") && o.상태.equals("대기")) { o.상태 = "취소"; 저장(); }
@@ -80,7 +85,7 @@ public class 구독장부 {
     private 환불셈 환불셈(주문 o) {
         if (o.모의 || !o.상태.equals("완료") || o.종류.equals("수수료")) return new 환불셈(0,0);
         long 이제 = 시계.getAsLong(), 몫, 온; boolean 전 = !날(이제).isAfter(날(산때(o)).plusDays(전액일)); 칸 c = 칸(o.계좌);
-        if (o.종류.equals("크레딧")) { 온 = 팩들.get(o.대상).크레딧; long 뒤 = 0; boolean 지남 = false; for (주문 p : 주문들.values()) { if (p == o) { 지남 = true; continue; } if (!p.모의 && p.계좌.equals(o.계좌) && p.종류.equals("크레딧") && p.상태.equals("완료") && (산때(p) > 산때(o) || 산때(p) == 산때(o) && 지남)) 뒤 += 팩들.get(p.대상).크레딧; } 몫 = Math.min(온, Math.max(0, c.크레딧 - 뒤)); }   // 먼저 산 것부터 쓴 것으로 본다
+        if (o.종류.equals("크레딧")) { 온 = 팩들.get(o.대상).크레딧; long 뒤 = 0; boolean 지남 = false; for (주문 p : 주문들.values()) { if (p == o) { 지남 = true; continue; } if (!p.모의 && p.계좌.equals(o.계좌) && p.종류.equals("크레딧") && p.상태.equals("완료") && (산때(p) > 산때(o) || 산때(p) == 산때(o) && 지남)) 뒤 += 팩들.get(p.대상).크레딧; } 몫 = Math.min(온, Math.max(0, c.크레딧 - c.받음 - 뒤)); }   // 먼저 산 것부터 쓴 것으로 본다
         else { 온 = 30; long 시작 = o.시작 > 0 ? o.시작 : 산때(o), 지난 = 이제 < 시작 ? 0 : (이제-시작)/하루+1; boolean 안씀 = 전 && c.수 <= 요금제들.get("무료").월실행; 몫 = 안씀 ? 온 : Math.max(0, 온-지난); }
         long 액 = o.금액*몫/온; return new 환불셈(전 ? 액 : 액*(100-공제율)/100, 몫);
     }
@@ -89,7 +94,7 @@ public class 구독장부 {
     public synchronized String 환불신청(String 계좌, String 번호, long 본액) {
         주문 o = 번호 == null ? null : 주문들.get(번호); if (o == null || !o.계좌.equals(계좌) || o.모의 || o.종류.equals("수수료") || !o.상태.equals("완료")) return "환불을 신청할 수 없는 결제입니다."; if (나중것있음(o)) return "나중에 산 요금제부터 신청해 주세요.";
         환불셈 v = 환불셈(o); if (v.액 < 1) return "남은 것이 없어 환불할 금액이 없습니다."; if (v.액 != 본액) return "환불 금액이 바뀌었습니다. 새로 확인해 주세요."; 칸 c = 칸(계좌);
-        if (o.종류.equals("크레딧")) { o.환불몫 = v.몫; 더(계좌, c, -v.몫, "환불 신청: "+o.대상+" 팩"); } else { o.환불몫 = c.요금제.equals(o.대상) ? 되돌릴기간(o) : 0; c.끝 -= o.환불몫; }
+        if (o.종류.equals("크레딧")) { o.환불몫 = v.몫; 더산(계좌, c, -v.몫, "환불 신청: "+o.대상+" 팩"); } else { o.환불몫 = c.요금제.equals(o.대상) ? 되돌릴기간(o) : 0; c.끝 -= o.환불몫; }
         o.환불액 = v.액; o.신청때 = 시계.getAsLong(); o.상태 = "환불요청"; 저장(); return null;
     }
     public synchronized String 환불취소(String 계좌, String 번호) {
@@ -124,13 +129,28 @@ public class 구독장부 {
     boolean 거래됨() { return !실제() || 거래허가; }
     static long 거래수수료(long 값) { return Math.max(1, (값 + 99) / 100); }
     synchronized long 쌓인수수료() { 칸 c = 칸들.get(운영); return c == null ? 0 : 잔(c); }
-    private String 이체(String 주는, String 받는, long 값, String 뜻) {
+    private String 이체(String 주는, String 받는, long 값, String 뜻, String 번호) {
         if (!거래됨()) return "크레딧 거래는 아직 열리지 않았습니다."; if (값 < 거래최소 || 값 > 거래최대) return "크레딧은 "+거래최소+"개에서 "+거래최대+"개까지 보낼 수 있습니다."; if (주는.equals(받는) || 받는.equals(운영)) return "자기 자신에게는 보낼 수 없습니다.";
         칸 c = 칸(주는); if (잔(c) < 값) return "크레딧이 모자랍니다 (잔액 "+잔(c)+")."; long 떼 = 거래수수료(값);
-        더(주는, c, -값, 뜻+" 보냄"); 더(받는, 칸(받는), 값-떼, 뜻+" 받음 (수수료 "+떼+" 뺌)"); 칸 우 = 칸(운영); if (실제()) 우.크레딧 += 떼; else 우.모의 += 떼; 저장(); return null;
+        long 산몫 = 실제() ? Math.max(0, 값 - c.받음) : 값; 칸 r = 칸(받는);
+        더(주는, c, -값, 뜻+" 보냄"); 더(받는, r, 값-떼, 뜻+" 받음 (수수료 "+떼+" 뺌)"); if (실제()) r.받음 += 값-떼;
+        if (번호 != null) { 거래 t = new 거래(); t.번호=번호; t.주는=주는; t.받는=받는; t.이름=짧게(뜻); t.값=값; t.떼=떼; t.산몫=산몫; t.때=시계.getAsLong(); t.모의=!실제(); 거래들.put(번호, t); 거래들.values().removeIf(o -> t.때-o.때 > 365L*하루); while (거래들.size() > 거래기록) 거래들.remove(거래들.keySet().iterator().next()); }
+        칸 우 = 칸(운영); if (실제()) 우.크레딧 += 떼; else 우.모의 += 떼; 저장(); return null;
     }
-    public synchronized String 보내기(String 주는, String 받는, long 값) { return 이체(주는, 받는, 값, "크레딧"); }
-    public synchronized String 응원(String 주는, String 받는, long 값) { return 이체(주는, 받는, 값, "게시판 응원"); }
+    public synchronized String 보내기(String 주는, String 받는, long 값, String 번호) { return 이체(주는, 받는, 값, "크레딧", 번호); }
+    // ── 회원끼리의 환불: 판 사람이 돌려주면 산 사람은 낸 만큼 그대로 받고, 운영자도 수수료를 돌려준다 ──
+    private 거래 되돌릴(String 번호) { 거래 t = 번호 == null ? null : 거래들.get(번호); return t == null || !t.상태.equals("끝") || t.모의 == 실제() || 시계.getAsLong()-t.때 > 되돌림 ? null : t; }
+    public synchronized String 돌려달라(String 계좌, String 번호) { 거래 t = 되돌릴(번호); if (t == null || !t.주는.equals(계좌)) return "환불을 요청할 수 없는 거래입니다."; if (t.요청) return "이미 요청했습니다."; t.요청 = true; 저장(); return null; }
+    public synchronized String 돌려주기(String 계좌, String 번호) {
+        거래 t = 되돌릴(번호); if (t == null || !t.받는.equals(계좌)) return "돌려줄 수 없는 거래입니다."; 칸 r = 칸(계좌), c = 칸(t.주는), 우 = 칸(운영); long 순 = t.값-t.떼;
+        if (잔(r) < 순) return "돌려줄 크레딧이 모자랍니다 (필요 "+순+", 잔액 "+잔(r)+")."; if (잔(우) < t.떼) return "지금은 돌려줄 수 없습니다.";
+        더(계좌, r, -순, "환불해 줌: "+t.이름); if (실제()) 우.크레딧 -= t.떼; else 우.모의 -= t.떼; 더(t.주는, c, t.값, "환불받음: "+t.이름); if (실제()) c.받음 += t.값-t.산몫; t.상태 = "환불됨"; 저장(); return null;
+    }
+    private String 거래글(String 계좌) {
+        List<거래> l = new ArrayList<>(거래들.values()); Collections.reverse(l); StringJoiner j = new StringJoiner(",");
+        l.stream().filter(t -> t.모의 != 실제() && (t.주는.equals(계좌) || t.받는.equals(계좌))).limit(30).forEach(t -> { boolean 냄 = t.주는.equals(계좌); j.add(제이슨.쓰기("거래번호",t.번호,"이름",t.이름,"방향",냄?"보냄":"받음","값",냄?t.값:t.값-t.떼,"때",t.때,"상태",t.상태,"요청",t.요청,"되나",되돌릴(t.번호)!=null)); }); return "\"거래들\":["+j+"]";
+    }
+    public synchronized String 응원(String 주는, String 받는, long 값) { return 이체(주는, 받는, 값, "게시판 응원", null); }
     public synchronized String 요금제(String 계좌) { return 칸(계좌).요금제; }
     public synchronized String 출금(String 계좌, long 값) {
         if (실제()) return "현금 출금은 등록이 필요한 업무라 열지 않았습니다."; 칸 c = 칸(계좌); if (값 < 1 || 값 > 거래최대) return "출금할 크레딧을 확인하세요."; if (잔(c) < 값) return "크레딧이 모자랍니다 (잔액 "+잔(c)+").";
@@ -142,16 +162,17 @@ public class 구독장부 {
     }
     public synchronized 상품 상품보기(String 번호) { return 번호 == null ? null : 상품들.get(번호); }
     public synchronized boolean 내림(String 계좌, String 번호) { 상품 p = 상품보기(번호); if (p == null || !p.계좌.equals(계좌)) return false; 상품들.remove(번호); 저장(); return true; }
-    public synchronized String 사기(String 계좌, String 번호, long 본값) { 상품 p = 상품보기(번호); return p == null ? "없는 상품입니다." : p.값 != 본값 ? "값이 바뀌었습니다. 다시 확인하세요." : 이체(계좌, p.계좌, p.값, "'"+짧게(p.이름)+"'"); }
+    public synchronized String 사기(String 계좌, String 번호, long 본값, String 거래번호) { 상품 p = 상품보기(번호); return p == null ? "없는 상품입니다." : p.값 != 본값 ? "값이 바뀌었습니다. 다시 확인하세요." : 이체(계좌, p.계좌, p.값, "'"+짧게(p.이름)+"'", 거래번호); }
     public synchronized String 보기(String 계좌) {
         칸 c = 칸(계좌); 요금 h = 요금제들.get(c.요금제); StringJoiner g = new StringJoiner(","), 품 = new StringJoiner(","); for (상품 p : 상품들.values()) if (p.계좌.equals(계좌)) 품.add(제이슨.쓰기("상품번호",p.번호,"이름",p.이름,"값",p.값)); for (int i = 줄들.size()-1; i >= 0; i--) { 줄 z = 줄들.get(i); if (z.계좌.equals(계좌)) g.add(제이슨.쓰기("변화",z.변화,"잔액",z.잔액,"사유",z.사유,"때",z.때)); }
-        return "{\"성공\":true,\"결제\":\""+(실제()?"페이앱":"모의")+"\",\"요금제\":\""+c.요금제+"\",\"한도\":{\"월실행\":"+h.월실행+"},\"거래\":"+거래됨()+",\"상품\":["+품+"],\"사용\":{\"실행\":"+c.수+"},\"크레딧\":"+잔(c)+",\"구독\":"+(c.끝>0? 제이슨.쓰기("요금제",c.요금제,"상태",c.상태,"끝",c.끝) : "null")+","+결제글(계좌)+",\"기록\":["+g+"]}";
+        return "{\"성공\":true,\"결제\":\""+(실제()?"페이앱":"모의")+"\",\"요금제\":\""+c.요금제+"\",\"한도\":{\"월실행\":"+h.월실행+"},\"거래\":"+거래됨()+",\"상품\":["+품+"],\"사용\":{\"실행\":"+c.수+"},\"크레딧\":"+잔(c)+",\"받은크레딧\":"+(실제()? c.받음 : 0)+","+거래글(계좌)+",\"구독\":"+(c.끝>0? 제이슨.쓰기("요금제",c.요금제,"상태",c.상태,"끝",c.끝) : "null")+","+결제글(계좌)+",\"기록\":["+g+"]}";
     }
     private static String 짧게(String s) { String t = s == null ? "" : s.replaceAll("[\\p{Cntrl}]", " "); return t.length() > 40 ? t.substring(0,40) : t; }
     private static String a(String s, String k) { return 저장소.attr(s, k); } private static long l(String s, String k) { return 저장소.롱(s, k); }
     private void 저장() {
         StringBuilder b = new StringBuilder("<구독들>\n");
-        칸들.forEach((k,c) -> 적음(b,"구독칸","계좌",k,"요금제",c.요금제,"상태",c.상태,"달",c.달,"끝",c.끝,"수",c.수,"크레딧",c.크레딧,"모의",c.모의));
+        칸들.forEach((k,c) -> 적음(b,"구독칸","계좌",k,"요금제",c.요금제,"상태",c.상태,"달",c.달,"끝",c.끝,"수",c.수,"크레딧",c.크레딧,"모의",c.모의,"받음",c.받음));
+        for (거래 t : 거래들.values()) 적음(b,"크레딧거래","번호",t.번호,"주는",t.주는,"받는",t.받는,"이름",t.이름,"상태",t.상태,"값",t.값,"떼",t.떼,"산몫",t.산몫,"때",t.때,"모의",t.모의,"요청",t.요청);
         for (주문 o : 주문들.values()) 적음(b,"구독주문","번호",o.번호,"계좌",o.계좌,"종류",o.종류,"대상",o.대상,"상태",o.상태,"금액",o.금액,"때",o.때,"승인때",o.승인때,"시작",o.시작,"환불액",o.환불액,"환불몫",o.환불몫,"신청때",o.신청때,"모의",o.모의);
         for (상품 p : 상품들.values()) 적음(b,"크레딧상품","번호",p.번호,"계좌",p.계좌,"이름",p.이름,"값",p.값);
         for (줄 z : 줄들) 적음(b,"구독줄","계좌",z.계좌,"사유",z.사유,"변화",z.변화,"잔액",z.잔액,"때",z.때);

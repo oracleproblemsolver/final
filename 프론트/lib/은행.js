@@ -61,3 +61,5 @@ export const 환불신청 = (주문번호, 환불액) => 호출("/환불신청",
 export const 환불취소 = (주문번호) => 호출("/환불취소", { method: "POST", 몸: { 주문번호 } });
 export const 환불완료 = (주문번호) => 호출("/환불완료", { method: "POST", 몸: { 주문번호 } });
 export const 판매자정보 = () => 호출("/판매자정보", { 인증: false });
+export const 크레딧돌려주기 = (거래번호) => 호출("/크레딧돌려주기", { method: "POST", 몸: { 거래번호 } });
+export const 크레딧환불요청 = (거래번호) => 호출("/크레딧환불요청", { method: "POST", 몸: { 거래번호 } });

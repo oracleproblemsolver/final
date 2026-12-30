@@ -38,6 +38,8 @@ public class 서버 {
         s.createContext("/api/환불취소", ex -> 처리(ex, b -> 은.환불취소(토큰(ex), 제이슨.읽기(몸(ex)).get("주문번호"))));
         s.createContext("/api/환불완료", ex -> 처리(ex, b -> 은.환불완료(토큰(ex), 제이슨.읽기(몸(ex)).get("주문번호"))));
         s.createContext("/api/구독해지", ex -> 처리(ex, b -> 은.구독해지(토큰(ex), "true".equals(제이슨.읽기(몸(ex)).get("취소")))));
+        s.createContext("/api/크레딧돌려주기", ex -> 처리(ex, b -> 은.크레딧돌려주기(토큰(ex), 제이슨.읽기(몸(ex)).get("거래번호"))));
+        s.createContext("/api/크레딧환불요청", ex -> 처리(ex, b -> 은.크레딧환불요청(토큰(ex), 제이슨.읽기(몸(ex)).get("거래번호"))));
         s.createContext("/api/크레딧보내기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧보내기(토큰(ex), m.get("받는"), 롱(m,"값")); }));
         s.createContext("/api/크레딧출금", ex -> 처리(ex, b -> 은.크레딧출금(토큰(ex), 롱(제이슨.읽기(몸(ex)),"값"))));
         s.createContext("/api/크레딧상품올림", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.크레딧상품올림(토큰(ex), m.get("이름"), 롱(m,"값"))); });
