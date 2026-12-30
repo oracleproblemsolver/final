@@ -1,5 +1,7 @@
 # 판정틀 통합 웹서비스
 
+**사이트:** https://dsjhp5he743hutvsvwuwzthl4i0wjiik.lambda-url.ap-southeast-2.on.aws/
+
 ![판정틀 전체 알고리즘 — 입력에서 네 갈래 해석을 거쳐 판정 4단 구조(전역상수 → 매개변수 → 비교 → 종속변수 → return)로, 결과 타입, 코드 선택 전략과 편집기, 서버 서명과 게시판까지의 흐름](전체알고리즘.svg)
 
 ## 화면 (프론트)
