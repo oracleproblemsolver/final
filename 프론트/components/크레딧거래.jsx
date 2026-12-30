@@ -19,7 +19,7 @@ export default function 크레딧거래() {
   const n = Math.floor(Number(값)) || 0, 모의 = !v || v.결제 === "모의", 막 = v && !v.거래;
   return (
     <div className={s.틀}>
-      {(모의 || 막) && <p className={s.알림}>{막 ? "크레딧 거래는 아직 열리지 않았습니다." : <>지금 크레딧은 <b>모의</b>입니다. 거래 · 수수료 · 출금이 모두 서버 원장에 기록되지만 실제 돈은 움직이지 않습니다.</>}</p>}
+      {v && (모의 || 막) && <p className={s.알림}>{막 ? "크레딧 거래는 아직 열리지 않았습니다." : <>지금 크레딧은 <b>모의</b>입니다. 거래 · 수수료 · 출금이 모두 서버 원장에 기록되지만 실제 돈은 움직이지 않습니다.</>}</p>}
       {말 && <p className={s.알림} role="status">{말}</p>}
       {번호 === null ? <section className={s.판}><h2>로그인이 필요합니다</h2><p>오른쪽 위에서 로그인하거나 계좌를 만드세요. 이름이나 연락처는 받지 않습니다.</p></section> : v && <>
         <section className={s.판}><h2>내 크레딧</h2><p className={s.큰}><b className={s.경}>{v.크레딧.toLocaleString()}</b><span>{v.받은크레딧 > 0 && <>받은 크레딧 {v.받은크레딧.toLocaleString()} 포함 · </>}내 계좌번호 <b style={{ fontSize: 16, userSelect: "all" }}>{번호}</b></span></p>{!모의 && <p className={s.작게}>다른 회원에게 받은 크레딧은 이 사이트에서 쓰거나 다시 보낼 수 있지만 이 사이트가 돈으로 환불하지는 않습니다. 쓸 때는 받은 크레딧부터 나갑니다.</p>}</section>
