@@ -63,3 +63,12 @@ export const 환불완료 = (주문번호) => 호출("/환불완료", { method: 
 export const 판매자정보 = () => 호출("/판매자정보", { 인증: false });
 export const 크레딧돌려주기 = (거래번호) => 호출("/크레딧돌려주기", { method: "POST", 몸: { 거래번호 } });
 export const 크레딧환불요청 = (거래번호) => 호출("/크레딧환불요청", { method: "POST", 몸: { 거래번호 } });
+// 경매장 — 크레딧 ↔ 물건 · 도움 · 현금
+export const 경매장 = (번호) => 호출("/경매장", { method: "POST", 몸: { 번호: 번호 || "" } });
+export const 경매올리기 = (몸) => 호출("/경매올리기", { method: "POST", 몸 });
+export const 경매수락 = (번호) => 호출("/경매수락", { method: "POST", 몸: { 번호 } });
+export const 경매입찰 = (번호, 값) => 호출("/경매입찰", { method: "POST", 몸: { 번호, 값 } });
+export const 경매현금 = (번호, 휴대폰) => 호출("/경매현금", { method: "POST", 몸: { 번호, 휴대폰 } });
+export const 경매일 = (번호, 일) => 호출("/경매일", { method: "POST", 몸: { 번호, 일 } });
+export const 경매판단 = (번호, 결정) => 호출("/경매판단", { method: "POST", 몸: { 번호, 결정 } });
+export const 경매말 = (번호, 말) => 호출("/경매말", { method: "POST", 몸: { 번호, 말 } });

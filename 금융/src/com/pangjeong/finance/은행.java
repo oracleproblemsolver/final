@@ -29,12 +29,12 @@ public class 은행 {
     final SecureRandom 난수 = new SecureRandom();
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
-    final 로그인제한 제한; final 예금전표 전표; public final 직판 직판; public final 구독장부 구독; public final 게시판 게시; final 횟수제한 횟수;
+    final 로그인제한 제한; final 예금전표 전표; public final 직판 직판; public final 구독장부 구독; public final 게시판 게시; public final 경매장 경매; final 횟수제한 횟수;
     static final int 세션한도 = 5, 개설한도 = 5, 주문한도 = 20, 확인한도 = 60, 글쓰기한도 = 20, 댓글한도 = 30, 계좌한도 = 1200;
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 구독 = new 구독장부(s.폴더()); 게시 = new 게시판(s.폴더()); 횟수 = new 횟수제한(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 구독 = new 구독장부(s.폴더()); 경매 = new 경매장(s.폴더(), 구독, 직판); 게시 = new 게시판(s.폴더()); 횟수 = new 횟수제한(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -98,15 +98,36 @@ public class 은행 {
     public 결과 환불취소(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.환불취소(a,번호),"환불 신청을 거뒀습니다."); }
     public 결과 환불완료(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.환불완료(a,번호),"환불을 끝낸 것으로 표시했습니다."); }
     private 결과 맺(String 말, String 됨){ return new 결과(말==null, 말==null?됨:말); }
-    public 결과 크레딧보내기(String 토큰, String 받는, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); if(받는==null || !계좌들.containsKey(받는.trim())) return new 결과(false,"받는 계좌번호를 확인하세요."); return 맺(구독.보내기(a,받는.trim(),값,"t-"+새토큰().substring(0,16)),"보냈습니다."); }
+    // ── 경매장 : 올리기 · 입찰 · 수락 · 현금. 주소는 바꾼 값으로만 남기고, AI 는 바깥(index.mjs)에서 준 점수 ──
+    public String 경매보기(String 토큰, String 번호){ String a=누구(토큰); return a==null? null : 경매.보기(a,번호); }
+    public 결과 경매올리기(String 토큰, String 주소, String 종류, boolean 내가줌, long 값, long 원, String 대신, long 날, long 즉시){ String a=누구(토큰); if(a==null) return 손님; 경매.망적기(a,주소); String[] r=경매.올리기(a,"x-"+새토큰().substring(0,16),종류,내가줌,값,원,대신,날,즉시); return r[0]==null? new 결과(false,r[1]) : new 결과(true,"경매장에 올렸습니다.",Map.of("번호",r[0])); }
+    private static final String 멈춤말="평소와 다른 움직임이라 운영자가 확인할 때까지 거래를 멈췄습니다. 크레딧은 맡아 두고, 되돌리면 그대로 돌아갑니다.";
+    private String 시작말(String 번호){ return 경매.멈췄나(번호)? 멈춤말 : "거래를 시작했습니다. 받았다고 할 때까지 크레딧을 맡아 둡니다."; }
+    public 결과 경매수락(String 토큰, String 주소, String 번호, int AI){ String a=누구(토큰); if(a==null) return 손님; 경매.망적기(a,주소); return 맺(경매.수락(a,번호,AI),시작말(번호)); }
+    public 결과 경매입찰(String 토큰, String 주소, String 번호, long 값, int AI){ String a=누구(토큰); if(a==null) return 손님; 경매.망적기(a,주소); return 맺(경매.입찰(a,번호,값,AI),"입찰했습니다. 다른 사람이 더 높게 부르면 바로 돌려드립니다."); }
+    public 결과 경매현금(String 토큰, String 주소, String 번호, String 전화, String 뿌리, int AI){ String a=누구(토큰); if(a==null) return 손님; 경매.망적기(a,주소); String[] r=경매.현금주문(a,번호,전화,뿌리,AI); return r[0]==null? new 결과(false,r[1]) : new 결과(true,"주문됨",Map.of("결제주소",r[0])); }
+    public 결과 경매일(String 토큰, String 번호, String 일){ String a=누구(토큰); return a==null? 손님 : 맺(경매.하기(a,번호,일),"처리했습니다."); }
+    public 결과 경매말(String 토큰, String 번호, String 말){ String a=누구(토큰); return a==null? 손님 : 맺(경매.말하기(a,번호,말),"상대에게 전했습니다."); }
+    public 결과 경매판단(String 토큰, String 번호, String 결정){ String a=누구(토큰); return a==null? 손님 : 맺(경매.판단(a,번호,결정),"처리했습니다."); }
+    /** 거래 앞에 index.mjs 만 부른다: 규칙 점수가 애매할 때 AI 에게 물을 숫자. 계좌번호는 넣지 않는다. */
+    public String 거래살핌(String 토큰, String 주소, String 일, Map<String,String> m){ String a=누구(토큰); if(a==null || !구독.실제() || !구독.거래됨()) return "{}"; 경매.망적기(a,주소); long 값=서버.롱(m,"값"); 수상탐지.판정 p=null;
+        if("크레딧보내기".equals(일)){ String b=m.get("받는"); if(b!=null && 계좌들.containsKey(b.trim())) p=경매.살핌(a,b.trim(),값,0); }
+        else if("글응원".equals(일)){ String b=게시.글쓴이(a,m.get("번호")); if(b!=null) p=경매.살핌(a,b,값,0); }
+        else if("크레딧상품사기".equals(일)){ 구독장부.상품 s=구독.상품보기(m.get("상품번호")); if(s!=null) p=경매.살핌(a,s.계좌(),s.값(),0); }
+        else p=경매.살핌(a,m.get("번호"));
+        return p==null || !p.물어볼까()? "{}" : p.특징(); }
+    private String 막나(String a, String b, long 값, int AI){ return 구독.실제() && 구독.거래됨() && 경매.살핌(a,b,값,0).위험(AI)? "평소와 다른 움직임이라 막았습니다. 경매장에서 거래하면 운영자가 확인한 뒤 이어 갈 수 있습니다." : null; }
+    public 결과 크레딧보내기(String 토큰, String 받는, long 값){ return 크레딧보내기(토큰,받는,값,null,0); }
+    public 결과 크레딧보내기(String 토큰, String 받는, long 값, String 주소, int AI){ String a=누구(토큰); if(a!=null) 경매.망적기(a,주소); if(a==null) return new 결과(false,"로그인 필요"); if(받는==null || !계좌들.containsKey(받는.trim())) return new 결과(false,"받는 계좌번호를 확인하세요."); String 막=막나(a,받는.trim(),값,AI); if(막!=null) return new 결과(false,막); return 맺(구독.보내기(a,받는.trim(),값,"t-"+새토큰().substring(0,16)),"보냈습니다."); }
     public 결과 크레딧돌려주기(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.돌려주기(a,번호),"환불해 줬습니다."); }
     public 결과 크레딧환불요청(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.돌려달라(a,번호),"판매자에게 환불을 요청했습니다."); }
     public 결과 크레딧출금(String 토큰, long 값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.출금(a,값),"출금 처리했습니다 (모의)."); }
     public 결과 크레딧상품올림(String 토큰, String 이름, long 값){ String a=누구(토큰); if(a==null) return new 결과(false,"로그인 필요"); 구독장부.상품 p=구독.올림(a,"c-"+새토큰().substring(0,16),이름,값); return p==null? new 결과(false,"상품 이름(60자까지)과 값("+구독장부.거래최소+"~"+구독장부.거래최대+" 크레딧)을 확인하세요.") : new 결과(true,"상품을 올렸습니다.",Map.of("상품번호",p.번호())); }
     public 결과 크레딧상품보기(String 번호){ 구독장부.상품 p=구독.상품보기(번호); return p==null? new 결과(false,"없는 상품입니다.") : new 결과(true,"상품",Map.of("이름",p.이름(),"값",p.값())); }
     public 결과 크레딧상품내림(String 토큰, String 번호){ String a=누구(토큰); boolean ok=a!=null && 구독.내림(a,번호); return new 결과(ok, ok?"상품을 내렸습니다.":"내릴 수 없는 상품입니다."); }
-    public 결과 크레딧상품사기(String 토큰, String 번호, long 본값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.사기(a,번호,본값,"t-"+새토큰().substring(0,16)),"샀습니다."); }
-    public boolean 페이앱통보(String 글){ boolean ok=직판.통보(글); if(ok){ 직판.주문 o=직판.주문보기(직판.풀기(글).get("var1")); if(o!=null) { 구독.반영(o.번호(),o.상태()); if(!o.상품().equals("구독")) 구독.판매반영(o.번호(),o.계좌(),o.가격(),o.상태()); } } return ok; }
+    public 결과 크레딧상품사기(String 토큰, String 번호, long 본값){ return 크레딧상품사기(토큰,번호,본값,null,0); }
+    public 결과 크레딧상품사기(String 토큰, String 번호, long 본값, String 주소, int AI){ String a=누구(토큰); if(a==null) return 손님; 구독장부.상품 p=구독.상품보기(번호); if(p==null) return new 결과(false,"없는 상품입니다."); if(p.값()!=본값) return new 결과(false,"값이 바뀌었습니다. 다시 확인하세요."); 경매.망적기(a,주소); String x="x-"+새토큰().substring(0,16), 말=경매.바로(a,p.계좌(),p.이름(),p.값(),x,AI); return new 결과(말==null, 말==null?시작말(x):말, x); }
+    public boolean 페이앱통보(String 글){ boolean ok=직판.통보(글); if(ok){ 직판.주문 o=직판.주문보기(직판.풀기(글).get("var1")); if(o!=null) { 구독.반영(o.번호(),o.상태()); 경매.반영(o.번호(),o.상태()); if(!o.상품().equals("구독") && !o.상품().startsWith("x-")) 구독.판매반영(o.번호(),o.계좌(),o.가격(),o.상태()); } } return ok; }
 
     // ── 게시판 : 서버 검증을 통과한 항목이 많은 글일수록 위에 ──
     private static final 결과 손님 = new 결과(false,"로그인 필요");
@@ -117,7 +138,8 @@ public class 은행 {
     public 결과 글쓰기(String 토큰, String 번호, String 제목, String 본문, String 실험){ String a=누구(토큰); if(a==null) return 손님; String[] r=게시.쓰기(a,번호,"g-"+새토큰().substring(0,12),제목,본문,실험,글한도(a)); return r[0]==null? new 결과(false,r[1]) : new 결과(true,"올렸습니다.",Map.of("번호",r[0])); }
     public 결과 글지움(String 토큰, String 번호){ String a=누구(토큰); boolean ok=a!=null && 게시.지움(a,번호); return new 결과(ok, ok?"글을 지웠습니다.":"지울 수 없는 글입니다."); }
     public 결과 글신고(String 토큰, String 번호){ String a=누구(토큰); return a==null? 손님 : 맺(게시.신고(a,번호),"신고했습니다."); }
-    public 결과 글응원(String 토큰, String 번호, long 값){ String a=누구(토큰); if(a==null) return 손님; String 쓴=게시.글쓴이(a,번호); if(쓴==null) return new 결과(false,"없는 글입니다."); String 말=구독.응원(a,쓴,값); if(말==null) 게시.응원됨(번호,값); return 맺(말,"응원을 보냈습니다."); }
+    public 결과 글응원(String 토큰, String 번호, long 값){ return 글응원(토큰,번호,값,null,0); }
+    public 결과 글응원(String 토큰, String 번호, long 값, String 주소, int AI){ String a=누구(토큰); if(a==null) return 손님; 경매.망적기(a,주소); String 쓴=게시.글쓴이(a,번호); if(쓴==null) return new 결과(false,"없는 글입니다."); String 막=막나(a,쓴,값,AI); if(막!=null) return new 결과(false,막); String 말=구독.응원(a,쓴,값); if(말==null) 게시.응원됨(번호,값); return 맺(말,"응원을 보냈습니다."); }
     public 결과 댓글쓰기(String 토큰, String 글, String 본문){ String a=누구(토큰); return a==null? 손님 : 맺(게시.댓글쓰기(a,글,"d-"+새토큰().substring(0,12),본문),"댓글을 달았습니다."); }
     public 결과 댓글지움(String 토큰, String 번호){ String a=누구(토큰); boolean ok=a!=null && 게시.댓글지움(a,번호); return new 결과(ok, ok?"댓글을 지웠습니다.":"지울 수 없는 댓글입니다."); }
     public 결과 별명짓기(String 토큰, String 이름){ String a=누구(토큰); return a==null? 손님 : 맺(게시.별명짓기(a,이름),"별명을 바꿨습니다."); }

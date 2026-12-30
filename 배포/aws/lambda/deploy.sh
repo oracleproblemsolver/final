@@ -14,7 +14,7 @@ git fetch -q --depth 1 https://github.com/oracleproblemsolver/final $SHA; git ch
 git log -1 --format="commit %h %s"; L=배포/aws/lambda
 step verifier; (cd 오라클검증기/oracle-verifier; CARGO_TARGET_DIR=$B/t cargo build --release --locked 2>&1 | tail -2); cp $B/t/release/oracle-verifier $B/p/; strip $B/p/oracle-verifier || true
 step java; javac -encoding UTF-8 -d $B/out 금융/src/com/pangjeong/finance/*.java
-for t in 시험 수익시험 안전시험 직판시험 구독시험 거래시험 게시판시험 환불시험; do (cd $B; env 판정틀_금고=$B/src/금융/금고/금고.js 판정틀_오라클=$B/p/oracle-verifier java -cp $B/out com.pangjeong.finance.$t | tail -1); done
+for t in 시험 수익시험 안전시험 직판시험 구독시험 거래시험 게시판시험 환불시험 경매시험; do (cd $B; env 판정틀_금고=$B/src/금융/금고/금고.js 판정틀_오라클=$B/p/oracle-verifier java -cp $B/out com.pangjeong.finance.$t | tail -1); done
 echo 'Main-Class: com.pangjeong.finance.서버' > $B/m.txt; "$JH/bin/jar" cfm $B/p/bank.jar $B/m.txt -C $B/out .
 "$JH/bin/jlink" --add-modules java.base,jdk.httpserver,jdk.crypto.ec --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output $B/p/jre
 bash $L/pack-lib.sh $B/src $B/p/lib; cp 금융/금고/금고.js $B/p/vault.js; cp $L/index.mjs $L/buy.html $B/p/
@@ -25,7 +25,7 @@ aws dynamodb describe-table --table-name $N >/dev/null 2>&1 || aws dynamodb crea
 aws dynamodb wait table-exists --table-name $N
 step role
 aws iam get-role --role-name $N >/dev/null 2>&1 || { aws iam create-role --role-name $N --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}' >/dev/null; NEW=1; }
-aws iam put-role-policy --role-name $N --policy-name run --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:UpdateItem\"],\"Resource\":\"arn:aws:dynamodb:$AWS_DEFAULT_REGION:$A:table/$N\"},{\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Resource\":\"arn:aws:logs:$AWS_DEFAULT_REGION:$A:log-group:/aws/lambda/$N:*\"},{\"Effect\":\"Allow\",\"Action\":\"lambda:PutFunctionConcurrency\",\"Resource\":\"arn:aws:lambda:$AWS_DEFAULT_REGION:$A:function:$N\"}]}"
+aws iam put-role-policy --role-name $N --policy-name run --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:UpdateItem\"],\"Resource\":\"arn:aws:dynamodb:$AWS_DEFAULT_REGION:$A:table/$N\"},{\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Resource\":\"arn:aws:logs:$AWS_DEFAULT_REGION:$A:log-group:/aws/lambda/$N:*\"},{\"Effect\":\"Allow\",\"Action\":\"lambda:PutFunctionConcurrency\",\"Resource\":\"arn:aws:lambda:$AWS_DEFAULT_REGION:$A:function:$N\"},{\"Effect\":\"Allow\",\"Action\":\"bedrock:InvokeModel\",\"Resource\":[\"arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0\",\"arn:aws:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0\",\"arn:aws:bedrock:::foundation-model/amazon.nova-2-lite-v1:0\",\"arn:aws:bedrock:*:$A:inference-profile/*amazon.nova-*\"]}]}"
 [ -z "${NEW:-}" ] || sleep 15
 aws logs create-log-group --log-group-name /aws/lambda/$N 2>/dev/null || true
 aws logs put-retention-policy --log-group-name /aws/lambda/$N --retention-in-days 7

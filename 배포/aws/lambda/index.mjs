@@ -10,7 +10,7 @@ import { Worker } from 'node:worker_threads';
 import { createRequire } from 'node:module';
 const { DynamoDBClient, GetItemCommand, PutItemCommand, TransactWriteItemsCommand, UpdateItemCommand } = await import(process.env.DDB_MODULE || '@aws-sdk/client-dynamodb');
 const db = new DynamoDBClient({}), T = process.env.TABLE, ROOT = process.env.APP_ROOT || '/var/task', W = process.env.WORK || '/tmp/bank';
-const PORT = 8099, DATA = W + '/금융/data', FILES = ['장부.xml', '수익.xml', '로그인제한.xml', '예금전표.xml', '직판.xml', '구독.xml', '횟수제한.xml'], BOARD = '게시판.xml', VAULT = W + '/vault';
+const PORT = 8099, DATA = W + '/금융/data', FILES = ['장부.xml', '수익.xml', '로그인제한.xml', '예금전표.xml', '직판.xml', '구독.xml', '횟수제한.xml', '경매장.xml'], BOARD = '게시판.xml', VAULT = W + '/vault';
 const MAX_GBS = 300000, MAX_REQ = 800000, GB = (+process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE || 1024) / 1024;
 let child = null, ver = -1, saved = '', board = { v: 0, x: '' }, vaultReady = false, pend = { n: 0, ms: 0 }, lastFlush = 0;
 
@@ -40,7 +40,7 @@ async function stop() {
 }
 const java = (args, out) => spawn(ROOT + '/jre/bin/java', ['-Xmx96m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-Dsun.jnu.encoding=UTF-8', ...args],
     { cwd: W, stdio: ['ignore', out, 'inherit'], env: { PATH: process.env.PATH, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH || '', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8',
-      '판정틀_바인드': '127.0.0.1', '판정틀_금고': VAULT + '/vault.js', '판정틀_오라클': ROOT + '/oracle-verifier', ...(process.env.OPERATOR && { '판정틀_운영계좌': process.env.OPERATOR }), ...(process.env.TRADE === '1' && { '판정틀_거래허가': '1' }) } });
+      '판정틀_바인드': '127.0.0.1', '판정틀_금고': VAULT + '/vault.js', '판정틀_오라클': ROOT + '/oracle-verifier', ...(process.env.OPERATOR && { '판정틀_운영계좌': process.env.OPERATOR }), ...(process.env.TRADE === '1' && { '판정틀_거래허가': '1' }), ...(process.env.CASHTRADE === '1' && { '판정틀_현금거래': '1' }) } });
 async function start() {
   const c = java(['-jar', ROOT + '/bank.jar', String(PORT)], 'ignore');
   child = c; c.once('exit', () => { if (child === c) { child = null; ver = -1; } });
@@ -79,8 +79,8 @@ async function commit() {
     ver++; saved = x; board = { v: bv, x: bx }; if (nb) lists.clear(); return true;
   } catch (e) { await stop(); if (['ConditionalCheckFailedException', 'TransactionConflictException'].includes(e.name) || e.name === 'TransactionCanceledException' && e.CancellationReasons?.some(r => /ConditionalCheckFailed|TransactionConflict/.test(r.Code))) return false; throw e; }
 }
-const call = (method, path, auth, body, ip, host) => new Promise((ok, no) => {
-  const h = { 'Content-Length': Buffer.byteLength(body) }; if (auth) h.Authorization = auth; if (ip) h['X-Real-IP'] = ip; if (host) h['X-Public-Host'] = host;
+const call = (method, path, auth, body, ip, host, ai) => new Promise((ok, no) => {
+  const h = { 'Content-Length': Buffer.byteLength(body) }; if (auth) h.Authorization = auth; if (ip) h['X-Real-IP'] = ip; if (host) h['X-Public-Host'] = host; if (ai) h['X-AI'] = String(ai);
   const q = http.request({ host: '127.0.0.1', port: PORT, method, path, headers: h, agent: false, timeout: 15000 }, r => {
     const b = []; r.on('data', d => b.push(d)); r.on('end', () => ok({ statusCode: r.statusCode, headers: r.headers, body: Buffer.concat(b).toString('utf8') })); r.on('error', no); });
   q.on('timeout', () => q.destroy(new Error('timeout'))); q.on('error', no); q.end(body);
@@ -99,6 +99,30 @@ async function meter(ms) {
     }
   } catch (e) { pend.n += p.n; pend.ms += p.ms; console.error('meter', e.name); }
 }
+// Trades whose rule score is unclear are shown to a small model on Amazon Bedrock, reached with this function's own role (no key).
+// It gets numbers only, never names or account numbers, and can only raise suspicion. If it fails, the rules decide alone.
+const AI_MODELS = ['amazon.nova-micro-v1:0', 'apac.amazon.nova-micro-v1:0', 'global.amazon.nova-2-lite-v1:0'], AI_MONTH = 1000, SCREEN = { '/api/크레딧보내기': 1, '/api/크레딧상품사기': 1, '/api/글응원': 1, '/api/경매수락': 1, '/api/경매입찰': 1, '/api/경매현금': 1 };
+let bedrock = null, aiModel = 0, aiOff = 0;
+async function askAI(facts) {
+  const { BedrockRuntimeClient, ConverseCommand } = await import(process.env.AI_MODULE || '@aws-sdk/client-bedrock-runtime'); bedrock ??= new BedrockRuntimeClient({ maxAttempts: 1 });
+  const text = 'You review trades of prepaid credits between members of a small website. Colluding accounts may pass credits around to turn card payments into cash (wash trading, circular transfers, several accounts run by one person). Ordinary trades between friends or repeat customers are fine.\nRate how suspicious this trade is from 0 (ordinary) to 100 (almost surely collusion). Answer with JSON only: {"score": <integer>}\nTrade facts: ' + facts;
+  for (let i = aiModel; i < AI_MODELS.length; i++) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+    try {
+      const r = await bedrock.send(new ConverseCommand({ modelId: AI_MODELS[i], messages: [{ role: 'user', content: [{ text }] }], inferenceConfig: { maxTokens: 60, temperature: 0 } }), { abortSignal: c.signal });
+      aiModel = i; const m = /"score"\s*:\s*(\d{1,3})\b/.exec((r.output?.message?.content || []).map(x => x.text || '').join('')); if (!m || +m[1] > 100) throw new Error('unreadable answer'); return +m[1];
+    } catch (e) { if (!/AccessDenied|Validation|ResourceNotFound/.test(e.name) || i === AI_MODELS.length - 1) throw e; } finally { clearTimeout(t); }
+  }
+}
+async function screen(path, auth, body, ip) {
+  if (!process.env.OPERATOR || process.env.TRADE !== '1' || Date.now() < aiOff) return 0;
+  try {
+    let q; try { q = JSON.parse(body); } catch { return 0; } if (!q || typeof q !== 'object') return 0;
+    await sync(); const r = await call('POST', encodeURI('/api/거래살핌'), auth, JSON.stringify({ 번호: String(q.번호 ?? ''), 받는: String(q.받는 ?? ''), 상품번호: String(q.상품번호 ?? ''), 값: Math.floor(+q.값) || 0, 일: path.slice(5) }), ip); if (r.statusCode !== 200 || r.body === '{}') return 0;
+    await db.send(new UpdateItemCommand({ TableName: T, Key: { pk: { S: 'usage#' + new Date().toISOString().slice(0, 7) } }, UpdateExpression: 'ADD ai :a', ConditionExpression: 'attribute_not_exists(ai) OR ai < :m', ExpressionAttributeValues: { ':a': { N: '1' }, ':m': { N: String(AI_MONTH) } } }));
+    return await askAI(r.body);
+  } catch (e) { console.error('ai', e.name, e.message); aiOff = Date.now() + 300000; return 0; }
+}
 // Uploaded files are judged in a separate thread with a time and memory limit, then dropped; only the fingerprint and counts are signed.
 const MAX_FILE = 4 * 1024 * 1024;
 const judge = job => new Promise((ok, no) => {
@@ -116,10 +140,10 @@ async function verify(ev, body) {
   const c = await post('/api/확인서발급', auth, JSON.stringify({ 지문, 요약, 줄수: r.줄수, 열쇠: r.열쇠, 통과: r.통과, 전체: r.전체 }), ip); if (c.statusCode !== 200) return c;
   const { 때, 서명 } = JSON.parse(c.body); return { statusCode: 200, headers: { ...J, 'Cache-Control': 'no-store' }, body: JSON.stringify({ 성공: true, 지문, 요약, 때, 서명, 셈: r.셈, 합계: r.요약, 게시: { 열쇠: r.열쇠, 통과: r.통과, 전체: r.전체, 예시: r.예시 } }) };
 }
-async function post(path, auth, body, ip, host, method = 'POST') {
+async function post(path, auth, body, ip, host, method = 'POST', ai = 0) {
   for (let i = 0; i < 4; i++) {
     await sync();
-    let r; try { r = await call(method, encodeURI(path), auth, body, ip, host); } catch (e) { await stop(); throw e; }
+    let r; try { r = await call(method, encodeURI(path), auth, body, ip, host, ai); } catch (e) { await stop(); throw e; }
     if (await commit()) return { statusCode: r.statusCode, headers: { ...Object.fromEntries(Object.entries(r.headers).filter(([k]) => /^(content-type|access-control-)/.test(k))), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': HSTS }, body: r.body };
   }
   return err(503, '잠시 뒤 다시 시도');
@@ -183,7 +207,7 @@ async function route(ev) {
   if (get && !path.startsWith('/api')) return site(ev, path);
   if (path === '/hook/payapp') { if (method !== 'POST') return err(405, 'POST'); path = '/api/페이앱통보'; }
   else if (get && path === '/api/판매자정보') return { statusCode: 200, headers: { ...J, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ 성공: true, 실제: !!process.env.OPERATOR, 판매자: seller() }) };
-  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|환불신청|환불취소|환불완료|확인서확인|서버검증|크레딧보내기|크레딧돌려주기|크레딧환불요청|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
+  else if (!/^\/api\/(개설|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|환불신청|환불취소|환불완료|확인서확인|서버검증|크레딧보내기|크레딧돌려주기|크레딧환불요청|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|경매장|경매올리기|경매수락|경매입찰|경매현금|경매일|경매말|경매판단|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
     return path === '/api' || path === '/api/' ? { statusCode: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '판정뱅크 백엔드 가동 중. /api/환율 · /api/무결성 등으로 호출하세요.\n' } : err(404, '없는 주소');
   if (method === 'OPTIONS') return { statusCode: 204, headers: { ...J, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' }, body: '' };
   const body = ev.isBase64Encoded ? Buffer.from(ev.body || '', 'base64').toString('utf8') : ev.body || '';
@@ -193,10 +217,12 @@ async function route(ev) {
   // Real payments stay closed until the owner has filled in who the seller is (owner.sh operator asks for it).
   if (path === '/api/구독주문' && process.env.OPERATOR && !seller()) return err(503, '판매자 정보를 등록하는 중이라 아직 결제할 수 없습니다.');
   if (path === '/api/게시판') return boardList(ev, body);
-  return post(path, ev.headers?.authorization, body, ev.requestContext?.http?.sourceIp, ev.requestContext?.domainName, method);
+  const auth = ev.headers?.authorization, ip = ev.requestContext?.http?.sourceIp;
+  return post(path, auth, body, ip, ev.requestContext?.domainName, method, SCREEN[path] && auth ? await screen(path, auth, body, ip) : 0);
 }
 // Owner tools: only a direct IAM-signed invoke has no requestContext; the public URL always adds one.
 async function owner({ cmd, args = [] }) {
+  if (cmd === 'ai') try { const n = await askAI('{"credits":500,"krw":0,"same_network":true,"reverse_credits_14d":450,"cycle_14d":true,"same_pair_7d":4,"senders_to_receiver_7d":5,"sender_bought_24h":600,"new_accounts":2,"rule_score":100}'); aiOff = 0; return `AI 켜짐 (${AI_MODELS[aiModel]}, 수상한 거래 보기에 ${n}점)`; } catch (e) { return `AI 안 됨 (${e.name}). 규칙 검사만으로 돌아갑니다.`; }
   const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리', check: '운영확인' }[cmd]; if (!cls) return '모르는 명령';
   await sync();
   const c = java(['-cp', ROOT + '/bank.jar', 'com.pangjeong.finance.' + cls, ...args.map(String)], 'pipe'); let o = ''; c.stdout.on('data', d => o += d);

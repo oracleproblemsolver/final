@@ -64,6 +64,11 @@ public class 직판 {
         if (s == null || 뿌리 == null) return new 답(null, null, "아직 결제를 받을 수 없음"); if (!폰.matches("01\\d{8,9}")) return new 답(null, null, "휴대폰 번호를 확인");
         return 만들기(s, "구독", 이름, 가격, 폰, 뿌리, 이제);
     }
+    /** 경매장의 현금 거래 — 크레딧을 판 회원의 페이앱으로 바로 받는다. */
+    public synchronized 답 경매주문(String 파는, String 번호, String 이름, long 가격, String 전화, String 뿌리, long 이제) {
+        판매자 s = 판매자들.get(파는); String 폰 = 전화 == null ? "" : 전화.replace("-", "").trim(); if (s == null || 뿌리 == null) return new 답(null, null, "판 사람이 지금 결제를 받을 수 없음"); if (!폰.matches("01\\d{8,9}")) return new 답(null, null, "휴대폰 번호를 확인");
+        return 만들기(s, 번호, 이름, 가격, 폰, 뿌리, 이제);
+    }
     private 답 만들기(판매자 s, String 상품번호, String 이름, long 가격, String 폰, String 뿌리, long 이제) {
         String 번호 = "o-" + 난수(16); 답 r = 요청기.요청(s.아이디, 이름, 가격, 폰, 번호, 뿌리);
         if (r.까닭 != null) return r;
