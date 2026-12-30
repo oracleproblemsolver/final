@@ -1,6 +1,6 @@
 # 판정틀 통합 웹서비스
 
-![판정틀 전체 알고리즘 — 입력에서 네 갈래 해석을 거쳐 판정 4단 구조(전역상수 → 매개변수 → 비교 → 종속변수 → return)로, 결과 타입과 보안 저장까지의 흐름](전체알고리즘.svg)
+![판정틀 전체 알고리즘 — 입력에서 네 갈래 해석을 거쳐 판정 4단 구조(전역상수 → 매개변수 → 비교 → 종속변수 → return)로, 결과 타입, 코드 선택 전략과 편집기, 서버 서명과 게시판까지의 흐름](전체알고리즘.svg)
 
 ## 화면 (프론트)
 
@@ -8,28 +8,40 @@
 
 <table>
 <tr>
-<td width="33%" align="center"><b>소개</b><br><img src="문서/화면/home.png" alt="소개" width="100%"></td>
-<td width="33%" align="center"><b>데이터 참·거짓 판별</b><br><img src="문서/화면/data.png" alt="데이터 판별" width="100%"></td>
-<td width="33%" align="center"><b>즉석 판별</b><br><img src="문서/화면/check.png" alt="즉석 판별" width="100%"></td>
+<td width="33%" align="center"><b>메인 — 파일 업로드와 연산</b><br><img src="문서/화면/home.png" alt="메인 — 파일 업로드와 연산" width="100%"></td>
+<td width="33%" align="center"><b>파일 검증 — 판정과 수치</b><br><img src="문서/화면/data.png" alt="파일 검증 — 판정과 수치" width="100%"></td>
+<td width="33%" align="center"><b>로봇 판별</b><br><img src="문서/화면/robot.png" alt="로봇 판별" width="100%"></td>
 </tr>
 <tr>
-<td width="33%" align="center"><b>환율 계산기</b><br><img src="문서/화면/exchange.png" alt="환율 계산기" width="100%"></td>
-<td width="33%" align="center"><b>판정기 결과 (백엔드 검증기)</b><br><img src="문서/화면/verifier.png" alt="판정기 결과" width="100%"></td>
-<td width="33%" align="center"><b>게임 판정</b><br><img src="문서/화면/gamecheck.png" alt="게임 판정" width="100%"></td>
+<td width="33%" align="center"><b>코드 선택 전략</b><br><img src="문서/화면/strategy.png" alt="코드 선택 전략" width="100%"></td>
+<td width="33%" align="center"><b>코드 편집기 — 파이썬 실행</b><br><img src="문서/화면/editor.png" alt="코드 편집기 — 파이썬 실행" width="100%"></td>
+<td width="33%" align="center"><b>판정기 — 코드 입력 창</b><br><img src="문서/화면/verifier.png" alt="판정기 — 코드 입력 창" width="100%"></td>
 </tr>
 <tr>
-<td width="33%" align="center"><b>보안 — 샤미르·Merkle 라이브</b><br><img src="문서/화면/security.png" alt="보안 데모" width="100%"></td>
-<td width="33%" align="center"><b>판정뱅크 — 식별번호·포함증명</b><br><img src="문서/화면/bank-id.png" alt="식별번호" width="100%"></td>
+<td width="33%" align="center"><b>계산 실험 11개</b><br><img src="문서/화면/lab.png" alt="계산 실험 11개" width="100%"></td>
+<td width="33%" align="center"><b>극배치 — 업로드 → 연산</b><br><img src="문서/화면/poles.png" alt="극배치 — 업로드 → 연산" width="100%"></td>
+<td width="33%" align="center"><b>밀레니엄 난제 계산</b><br><img src="문서/화면/problems.png" alt="밀레니엄 난제 계산" width="100%"></td>
+</tr>
+<tr>
+<td width="33%" align="center"><b>통과 순위 게시판 (시험용 글)</b><br><img src="문서/화면/board.png" alt="통과 순위 게시판 (시험용 글)" width="100%"></td>
+<td width="33%" align="center"><b>크레딧과 요금제</b><br><img src="문서/화면/credit.png" alt="크레딧과 요금제" width="100%"></td>
+<td width="33%" align="center"><b>보안 — 샤미르·Merkle</b><br><img src="문서/화면/security.png" alt="보안 — 샤미르·Merkle" width="100%"></td>
+</tr>
+<tr>
+<td width="33%" align="center"><b>판정뱅크 — 식별번호</b><br><img src="문서/화면/bank-id.png" alt="판정뱅크 — 식별번호" width="100%"></td>
+<td width="33%" align="center"><b>게임 성장 판정</b><br><img src="문서/화면/gamecheck.png" alt="게임 성장 판정" width="100%"></td>
 <td width="33%" align="center"><b>미니게임</b><br><img src="문서/화면/play.png" alt="미니게임" width="100%"></td>
 </tr>
 <tr>
-<td width="33%" align="center"><b>기록 (통계)</b><br><img src="문서/화면/collection.png" alt="기록" width="100%"></td>
-<td width="33%" align="center"><b>밀레니엄 난제 — 네 갈래</b><br><img src="문서/화면/problems.png" alt="밀레니엄 난제" width="100%"></td>
-<td width="33%" align="center"><b>문서 허브</b><br><img src="문서/화면/docs.png" alt="문서" width="100%"></td>
+<td width="33%" align="center"><b>환율 계산</b><br><img src="문서/화면/exchange.png" alt="환율 계산" width="100%"></td>
+<td width="33%" align="center"><b>결합 극성 판정</b><br><img src="문서/화면/bond.png" alt="결합 극성 판정" width="100%"></td>
+<td width="33%" align="center"><b>내 기록</b><br><img src="문서/화면/collection.png" alt="내 기록" width="100%"></td>
 </tr>
 </table>
 
-데이터 판별·즉석 판별은 "값 하나"가 범위를 지키는지 보고, **판정기 결과**는 같은 원리로 백엔드(오라클 검증기)가 "구현 전체"를 수만 건 두들겨 본 실제 판정을 빌드 타임에 담아 보여준다.
+화면 이미지는 `python3 도구/화면찍기.py <시험 서버 주소>` 로 다시 찍는다.
+
+파일 검증은 "값 하나"가 범위를 지키는지 보고, **판정기 결과**는 같은 원리로 백엔드(오라클 검증기)가 "구현 전체"를 수만 건 두들겨 본 실제 판정을 빌드 타임에 담아 보여준다.
 
 ## 세 원칙 — 기밀성 · 가용성 · 무결성 (CIA)
 
@@ -892,7 +904,7 @@ except       기각처리 칸(책임 연쇄)  주소·인증·요금·찾기·�
 | 모든 화면의 업로드 | 화면마다 자기 계산을 파일의 모든 줄에 돌리고 수치해석 · 선형대수 · 산술 텐서 기하 · 대수기하의 경향을 나란히 보임 | `일괄안내.js` · `일괄.js` · `경향.js` |
 | 파일 검증 `/` | 줄별 판정 · 여유 · 통과율 · Cp · Cpk (xlsx · csv · tsv · json) | `파일읽기.js` · `파일검증.js` |
 | 로봇 판별 `/robot/` | 2관절 팔의 명령을 그대로 · 줄여서 · 멈춤 (`로봇/모델.py` 와 300개 표본에서 같은 값) | `로봇판정.js` |
-| 코드 선택 전략 `/strategy/` | 경향 → 전략 → 코드 → 시험. 난제 6개는 `생성/` 의 결과, 올린 자료는 그 값으로 채운 파이썬 코드 | `코드선택.js` · `data/코드선택.json` |
+| 코드 선택 전략 `/strategy/` | 경향 → 전략 → 코드 → 시험. 난제 6개는 `생성/` 의 결과, 올린 자료는 그 값으로 채운 파이썬 코드. **코드 편집기**에서 고쳐 바로 돌리고 시험 판정 · 남은 오차 · 관점별 경향을 봄 (브라우저 안의 파이썬 3.14 · 넘파이, 서버로 보내지 않음) | `코드선택.js` · `data/코드선택.json` · `파이썬실행.js` · `프론트/public/pyrun.mjs` |
 | 계산 실험 `/lab/` | 미분의 나머지 · 헤시안 · 오일러 교대 · 무한 행렬식 · 수렴 차수 · 스핀 편향 · 극배치 · 순서창 · 과부하 · 암달 · 가중 중앙값 | `실험.js` |
 | 난제 계산 `/problems/` | 난제마다 셀 수 있는 값과 연구 경향 (`python 연구/경향.py all --json`) | `난제계산.js` · `data/연구경향.json` |
 | 판정기 `/verifier/` | 코드 입력 창. 함수를 써 넣으면 지켜야 할 식을 수백~수천 사례로 검사해 통과 · 반례를 가리고 오차의 경향을 보임. 코드는 망이 끊긴 브라우저 일꾼에서만 돎 | `코드판정.js` · `프론트/public/runner.js` |

@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { 파이썬실행 } from "../lib/파이썬실행.js";
+import { 자료전략, 빈코드 } from "../lib/코드선택.js";
+const 맺 = (답, 값 = []) => 파이썬실행.맺기({ 답: { 시험: null, 결과: null, 예측: null, 오류: null, ...답 }, 나온: "" }, 값);
+test("판정: 모두 맞으면 통과, 하나라도 틀리면 반례, 시험이 없으면 미결, 멈추면 오류", () => { assert.equal(맺({ 시험: [true, true] }).판정, "통과"); assert.equal(맺({ 시험: [true, false] }).판정, "반례"); assert.equal(맺({}).판정, "미결"); assert.equal(맺({ 시험: [] }).판정, "미결"); assert.equal(맺({ 시험: [true], 오류: { 말: "x" } }).판정, "오류"); });
+test("예측 오차: 값과 견줌, 길이가 다르거나 빈 값이면 안전", () => { const r = 맺({ 예측: [1, 2, 4] }, [1, 2, 3]).오차; assert.equal(r.최대, 1); assert.ok(Math.abs(r.결정계수 - 0.5) < 1e-12); assert.equal(맺({ 예측: [1] }, [1, 2]).오차, null); assert.equal(맺({ 예측: [null, 2, 3] }, [1, 2, 3]).오차.개수, 2); });
+test("고치지 않은 예시만 세지 않음", () => { assert.equal(파이썬실행.세나({ 고침: false, 내자료: false }), false); assert.equal(파이썬실행.세나({ 고침: true, 내자료: false }), true); assert.equal(파이썬실행.세나({ 고침: false, 내자료: true }), true); });
+test("전략마다 자료에 적용하는 코드가 있고 결과나 예측을 남김", () => { const v = Array.from({ length: 30 }, (_, i) => 3 + 2 * i + Math.sin(i)), s = new 자료전략(v, { a: v, b: v.map((x) => x * 2 + Math.cos(x)) }); for (const k of ["직선회귀", "로그회귀", "점화식예측", "고유축소", "정확합", "구간판정"]) assert.match(s.만들기(k).적용, /^(결과|예측) = /m, k); assert.match(빈코드.시험, /def 시험/); });
+test("일꾼은 바깥 주소를 쓰지 않음", () => { assert.doesNotMatch(fs.readFileSync(new URL("../public/pyrun.mjs", import.meta.url), "utf8"), /https?:\/\//); });

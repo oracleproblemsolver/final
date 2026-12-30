@@ -128,7 +128,7 @@ const HSTS = 'max-age=31536000';
 const J = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' };
 const err = (c, m) => ({ statusCode: c, headers: J, body: JSON.stringify({ 성공: 'false', 말: m }) });
 // The static front end (프론트/out) ships inside the package and never starts Java.
-const WEB = ROOT + '/web', TYPE = { html: 'text/html', css: 'text/css', js: 'text/javascript', txt: 'text/plain', json: 'application/json', svg: 'image/svg+xml' };
+const WEB = ROOT + '/web', TYPE = { html: 'text/html', css: 'text/css', js: 'text/javascript', txt: 'text/plain', json: 'application/json', svg: 'image/svg+xml', mjs: 'text/javascript', wasm: 'application/wasm', zip: 'application/zip', py: 'text/plain' };
 // Only our own scripts run: each inline script in the page is allowed by its hash, nothing else.
 const policy = new Map();
 function csp(p, raw) {
@@ -136,15 +136,29 @@ function csp(p, raw) {
     + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   return policy.get(p);
 }
-function file(ev, p, cache, statusCode = 200) {
-  const raw = fs.readFileSync(p), zip = raw.length > 1024 && /\bgzip\b/.test(ev.headers?.['accept-encoding'] || '');
-  return { statusCode, headers: { 'Content-Type': (TYPE[p.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': HSTS, 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()', ...(p.endsWith('.html') && { 'Content-Security-Policy': csp(p, raw) }), ...(p === WEB + '/runner.js' && { 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-eval'" }), ...(zip && { 'Content-Encoding': 'gzip' }) }, isBase64Encoded: true, body: (zip ? zlib.gzipSync(raw) : raw).toString('base64') };
+// The code editor runs Python in a worker that may load only /py/ from this host and nothing else.
+const pyCsp = ev => { const h = String(ev.headers?.host || ev.requestContext?.domainName || ''), at = /^[a-z0-9.-]+(:\d+)?$/.test(h) ? h + '/py/' : "'none'"; return `default-src 'none'; script-src ${at} 'unsafe-eval' 'wasm-unsafe-eval'; connect-src ${at}`; };
+// Near-identical pages are packed by pack-web.mjs; the last few unpacked groups stay in memory.
+const packs = new Map();
+function page(path) {
+  const m = /^\/bond\/([A-Za-z]+)-[A-Za-z]+\/(index\.html|index\.txt)$/.exec(path); if (!m) return null;
+  if (!packs.has(m[1])) { const f = `${WEB}/_pack/bond-${m[1]}.br`; if (!fs.existsSync(f)) return null; if (packs.size >= 8) packs.delete(packs.keys().next().value); packs.set(m[1], JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(f)).toString('utf8'))); }
+  const g = packs.get(m[1]); return Object.hasOwn(g, path) ? Buffer.from(g[path]) : null;
+}
+function file(ev, p, cache, statusCode = 200, body = null) {
+  const pre = !body && !fs.existsSync(p); if (pre) return { statusCode, headers: { 'Content-Type': TYPE[p.split('.').pop()], 'Content-Encoding': 'gzip', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': HSTS }, isBase64Encoded: true, body: fs.readFileSync(p + '.gz').toString('base64') };
+  const raw = body || fs.readFileSync(p), zip = !p.endsWith('.zip') && raw.length > 1024 && /\bgzip\b/.test(ev.headers?.['accept-encoding'] || '');
+  return { statusCode, headers: { 'Content-Type': (TYPE[p.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': HSTS, 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()', ...(p.endsWith('.html') && { 'Content-Security-Policy': csp(p, raw) }), ...(p === WEB + '/pyrun.mjs' && { 'Content-Security-Policy': pyCsp(ev) }), ...(p === WEB + '/runner.js' && { 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-eval'" }), ...(zip && { 'Content-Encoding': 'gzip' }) }, isBase64Encoded: true, body: (zip ? zlib.gzipSync(raw) : raw).toString('base64') };
 }
 function site(ev, path) {
   const p = normalize(WEB + path), is = f => fs.statSync(f, { throwIfNoEntry: false })?.isFile();
-  if (p.startsWith(WEB + '/') && !p.includes('\0')) {
+  if (p.startsWith(WEB + '/') && !p.includes('\0') && !p.startsWith(WEB + '/_pack')) {
+    const q = p.slice(WEB.length), bond = /^\/bond\/[A-Za-z]+-[A-Za-z]+/.test(q) && (page(q.endsWith('/') ? q + 'index.html' : q) ? 1 : page(q + '/index.html') ? 2 : 0);
+    if (bond === 1) { const f = q.endsWith('/') ? q + 'index.html' : q; return file(ev, WEB + f, 'public, max-age=300', 200, page(f)); }
+    if (bond === 2) return { statusCode: 308, headers: { Location: encodeURI(q) + '/' }, body: '' };
+    if (/^\/py\/[a-z._-]+$/.test(q) && is(p + '.gz')) return file(ev, p, 'public, max-age=86400');
     if (path.endsWith('/') && is(p + 'index.html')) return file(ev, p + 'index.html', 'public, max-age=300');
-    if (is(p)) return file(ev, p, path.startsWith('/_next/static/') ? 'public, max-age=31536000, immutable' : 'public, max-age=300');
+    if (is(p)) return file(ev, p, path.startsWith('/_next/static/') ? 'public, max-age=31536000, immutable' : path.startsWith('/py/') ? 'public, max-age=86400' : 'public, max-age=300');
     if (is(p + '/index.html')) return { statusCode: 308, headers: { Location: encodeURI(path) + '/' }, body: '' };
   }
   return file(ev, WEB + '/404.html', 'no-store', 404);
