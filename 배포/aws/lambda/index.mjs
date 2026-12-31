@@ -1,26 +1,51 @@
-// Runs the unmodified Java server inside Lambda; ledger XML and vault shares persist in DynamoDB.
+// Runs the unmodified Java server inside Lambda; ledger XML persists in DynamoDB, locked with a key that is never stored whole.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import { normalize } from 'node:path';
 import net from 'node:net';
 import zlib from 'node:zlib';
-import { createHash } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { createRequire } from 'node:module';
 const { DynamoDBClient, GetItemCommand, PutItemCommand, TransactWriteItemsCommand, UpdateItemCommand } = await import(process.env.DDB_MODULE || '@aws-sdk/client-dynamodb');
 const db = new DynamoDBClient({}), T = process.env.TABLE, ROOT = process.env.APP_ROOT || '/var/task', W = process.env.WORK || '/tmp/bank';
 const PORT = 8099, DATA = W + '/금융/data', FILES = ['장부.xml', '수익.xml', '로그인제한.xml', '예금전표.xml', '직판.xml', '구독.xml', '횟수제한.xml', '경매장.xml'], BOARD = '게시판.xml', VAULT = W + '/vault';
 const MAX_GBS = 300000, MAX_REQ = 800000, GB = (+process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE || 1024) / 1024;
-let child = null, ver = -1, saved = '', board = { v: 0, x: '' }, vaultReady = false, pend = { n: 0, ms: 0 }, lastFlush = 0;
+let child = null, ver = -1, saved = '', board = { v: 0, x: '' }, vaultReady = false, lock = null, mustLock = false, pend = { n: 0, ms: 0 }, lastFlush = 0;
 
 const readAll = () => JSON.stringify(Object.fromEntries(FILES.filter(f => fs.existsSync(DATA + '/' + f)).map(f => [f, fs.readFileSync(DATA + '/' + f, 'utf8')])));
 const readBoard = () => fs.existsSync(DATA + '/' + BOARD) ? fs.readFileSync(DATA + '/' + BOARD, 'utf8') : '';
 const parse = s => s.startsWith('{') ? JSON.parse(s) : { '장부.xml': s };   // the first deployment stored the ledger alone
+// The master key is split 3-of-5 (key-split.mjs). Three shares sit in three AWS services that a leak would have to hit separately: this table,
+// SSM Parameter Store and this function's own settings. The owner keeps the other two offline. Fewer than three say nothing about the key.
+async function gather() {
+  const [gen, mine, locked] = process.env.KEYSHARE.split(':'); if (!/^[0-9a-f]{12}$/.test(gen)) throw new Error('key share setting');
+  const { SSMClient, GetParameterCommand } = await import(process.env.SSM_MODULE || '@aws-sdk/client-ssm');
+  const [d, p] = await Promise.all([db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'keyshare#' + gen } }, ConsistentRead: true })), new SSMClient({}).send(new GetParameterCommand({ Name: `/${T}/keyshare/${gen}`, WithDecryption: true }))]);
+  const shares = [d.Item?.share.S, p.Parameter?.Value, mine]; if (shares.some(s => !/^[0-9a-f]{66}$/.test(s || ''))) throw new Error('key share missing');
+  const key = createRequire(import.meta.url)(ROOT + '/vault.js').복원(shares.map(s => Buffer.from(s, 'hex')));
+  if (createHmac('sha256', key).update('지문').digest('hex').slice(0, 24) !== d.Item.fp.S) throw new Error('key shares do not match');
+  shares.forEach((s, i) => fs.writeFileSync(`${VAULT}/조각/조각${i + 1}.hex`, s, { mode: 0o600 })); fs.writeFileSync(VAULT + '/금고.xml', '<금고 k="3" n="5"/>\n');
+  lock = Buffer.from(hkdfSync('sha256', key, '', 'ledger-v1', 32)); key.fill(0); mustLock = locked === '1';
+}
+// Ledger and board are locked with AES-256-GCM; the item name and version are bound in, so a swapped or edited item does not open.
+const LOCKED = Buffer.from('PJL1');
+function seal(name, v, text) {
+  const z = zlib.gzipSync(text); if (!lock) return z;
+  const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', lock, iv); c.setAAD(Buffer.from(name + '|' + v)); const x = Buffer.concat([c.update(z), c.final()]); return Buffer.concat([LOCKED, iv, c.getAuthTag(), x]);
+}
+function unseal(name, v, bytes) {
+  let b = Buffer.from(bytes);
+  if (b.subarray(0, 4).equals(LOCKED)) { if (!lock) throw new Error('ledger is locked and the key is missing'); const d = createDecipheriv('aes-256-gcm', lock, b.subarray(4, 16), { authTagLength: 16 }); d.setAAD(Buffer.from(name + '|' + v)); d.setAuthTag(b.subarray(16, 32)); b = Buffer.concat([d.update(b.subarray(32)), d.final()]); }
+  else if (mustLock) throw new Error('unlocked ledger refused');
+  return zlib.gunzipSync(b).toString('utf8');
+}
 async function vault() {
   if (vaultReady) return;
-  fs.mkdirSync(VAULT + '/조각', { recursive: true });
+  fs.mkdirSync(VAULT + '/조각', { recursive: true, mode: 0o700 });
   fs.copyFileSync(ROOT + '/vault.js', VAULT + '/vault.js');
+  if (process.env.KEYSHARE) { await gather(); vaultReady = true; return; }
   const files = ['금고.xml', ...[1, 2, 3, 4, 5].map(i => `조각/조각${i}.hex`)];
   const get = async () => (await db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'vault' } }, ConsistentRead: true }))).Item;
   let it = await get();
@@ -60,22 +85,22 @@ async function sync(tries = 3) {
   const bv = +(it?.bver?.N || 0); let b = board;
   if (bv !== b.v) {
     if (!bv) b = { v: 0, x: '' };
-    else { const r = (await db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'board' } }, ConsistentRead: true }))).Item; if (+r?.ver.N !== bv) { if (tries > 1) return sync(tries - 1); throw new Error('board version'); } b = { v: bv, x: zlib.gunzipSync(Buffer.from(r.gz.B)).toString('utf8') }; }
+    else { const r = (await db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'board' } }, ConsistentRead: true }))).Item; if (+r?.ver.N !== bv) { if (tries > 1) return sync(tries - 1); throw new Error('board version'); } b = { v: bv, x: unseal('board', bv, r.gz.B) }; }
   }
   await stop(); board = b;
   fs.mkdirSync(DATA, { recursive: true });
   for (const f of [...FILES, BOARD]) fs.rmSync(DATA + '/' + f, { force: true });
   if (b.x) fs.writeFileSync(DATA + '/' + BOARD, b.x);
-  if (it) for (const [f, x] of Object.entries(parse(zlib.gunzipSync(Buffer.from(it.gz.B)).toString('utf8')))) if (FILES.includes(f)) fs.writeFileSync(DATA + '/' + f, x);
+  if (it) for (const [f, x] of Object.entries(parse(unseal('state', v, it.gz.B)))) if (FILES.includes(f)) fs.writeFileSync(DATA + '/' + f, x);
   saved = readAll(); await start(); ver = v;
 }
 // true = stored (or unchanged), false = another instance stored first
-async function commit() {
-  const x = readAll(), bx = readBoard(), nb = bx !== board.x; if (x === saved && !nb) return true;
-  const bv = board.v + (nb ? 1 : 0), put = { TableName: T, Item: { pk: { S: 'state' }, ver: { N: String(ver + 1) }, bver: { N: String(bv) }, gz: { B: zlib.gzipSync(x) } },
+async function commit(all = false) {
+  const x = readAll(), bx = readBoard(), nb = bx !== board.x || all && !!bx; if (x === saved && !nb && !all) return true;
+  const bv = board.v + (nb ? 1 : 0), put = { TableName: T, Item: { pk: { S: 'state' }, ver: { N: String(ver + 1) }, bver: { N: String(bv) }, gz: { B: seal('state', ver + 1, x) } },
       ConditionExpression: 'attribute_not_exists(pk) OR ver = :v', ExpressionAttributeValues: { ':v': { N: String(ver) } } };
   try {
-    await db.send(nb ? new TransactWriteItemsCommand({ TransactItems: [{ Put: put }, { Put: { TableName: T, Item: { pk: { S: 'board' }, ver: { N: String(bv) }, gz: { B: zlib.gzipSync(bx) } } } }] }) : new PutItemCommand(put));
+    await db.send(nb ? new TransactWriteItemsCommand({ TransactItems: [{ Put: put }, { Put: { TableName: T, Item: { pk: { S: 'board' }, ver: { N: String(bv) }, gz: { B: seal('board', bv, bx) } } } }] }) : new PutItemCommand(put));
     ver++; saved = x; board = { v: bv, x: bx }; if (nb) lists.clear(); return true;
   } catch (e) { await stop(); if (['ConditionalCheckFailedException', 'TransactionConflictException'].includes(e.name) || e.name === 'TransactionCanceledException' && e.CancellationReasons?.some(r => /ConditionalCheckFailed|TransactionConflict/.test(r.Code))) return false; throw e; }
 }
@@ -223,6 +248,7 @@ async function route(ev) {
 // Owner tools: only a direct IAM-signed invoke has no requestContext; the public URL always adds one.
 async function owner({ cmd, args = [] }) {
   if (cmd === 'ai') try { const n = await askAI('{"credits":500,"krw":0,"same_network":true,"reverse_credits_14d":450,"cycle_14d":true,"same_pair_7d":4,"senders_to_receiver_7d":5,"sender_bought_24h":600,"new_accounts":2,"rule_score":100}'); aiOff = 0; return `AI 켜짐 (${AI_MODELS[aiModel]}, 수상한 거래 보기에 ${n}점)`; } catch (e) { return `AI 안 됨 (${e.name}). 규칙 검사만으로 돌아갑니다.`; }
+  if (cmd === 'keys') { await vault(); if (!lock) return '열쇠가 아직 한곳에 있습니다.'; if (args[0] === 'lock') { for (let i = 0; i < 5; i++) { await sync(); if (await commit(true)) return '잠김'; } return '잠시 뒤 다시'; } await sync(); return `조각 3개를 세 곳에서 모아 열쇠를 되살렸습니다. 장부 ${mustLock ? '잠김' : '잠그는 중'}.`; }
   const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리', check: '운영확인' }[cmd]; if (!cls) return '모르는 명령';
   await sync();
   const c = java(['-cp', ROOT + '/bank.jar', 'com.pangjeong.finance.' + cls, ...args.map(String)], 'pipe'); let o = ''; c.stdout.on('data', d => o += d);

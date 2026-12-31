@@ -4,6 +4,9 @@
 #   bash owner.sh trade on|off               회원끼리의 크레딧 거래 · 경매장 · 응원을 열거나 닫는다
 #   bash owner.sh cash on|off                경매장의 크레딧 ↔ 현금 거래를 열거나 닫는다 (열기 전에 금융감독원 1332 에 등록이 필요한지 묻기)
 #   bash owner.sh ai                         수상한 거래를 보는 AI 가 대답하는지 확인
+#   bash owner.sh keys                       열쇠 조각이 세 곳에 나뉘어 있고 장부가 잠겼는지 확인
+#   bash owner.sh keys saved                 복구 조각 두 개를 내려받은 뒤, 여기 남은 것을 지운다
+#   bash owner.sh keys restore <파일> <파일>    AWS 쪽 조각을 잃었을 때 복구 조각으로 되살려 다시 나눈다
 #   bash owner.sh mock                       모의 결제로 되돌린다
 #   bash owner.sh board <글번호> 가림|확인|지움   신고된 글 처리
 #   bash owner.sh voucher <계좌번호> <통화> <금액>  |  bash owner.sh revenue  |  bash owner.sh sales
@@ -25,6 +28,7 @@ ask() { local v; while :; do read -rp "$1: " v </dev/tty; v=$(echo "$v" | sed 's
 if [ "$C" = mock ]; then setenv OPERATOR=; echo '모의 결제로 바꿨습니다.'; exit; fi
 if [ "$C" = trade ]; then case "${1:-}" in on) setenv TRADE=1; echo '회원끼리의 크레딧 거래를 열었습니다.';; off) setenv TRADE=; echo '회원끼리의 크레딧 거래를 닫았습니다.';; *) echo 'on 또는 off'; exit 1;; esac; exit; fi
 if [ "$C" = cash ]; then case "${1:-}" in on) setenv CASHTRADE=1; echo '크레딧 ↔ 현금 거래를 열었습니다.';; off) setenv CASHTRADE=; echo '크레딧 ↔ 현금 거래를 닫았습니다.';; *) echo 'on 또는 off'; exit 1;; esac; exit; fi
+if [ "$C" = keys ] && [ $# -gt 0 ]; then node ~/bank/key-split.mjs "$@"; exit; fi
 if [ "$C" = operator ]; then
   A=${1:-}; [ -n "$A" ] || A=$(ask '사이트 계좌번호 (내 계좌에 있는 CH-판정-…)')
   [[ "$A" =~ ^CH-판정-[0-9A-F]{10}$ ]] || { echo '사이트 계좌번호가 아닙니다. 은행 계좌가 아니라 사이트 오른쪽 위 "내 계좌" 의 CH-판정-… 을 넣으세요.'; exit 1; }

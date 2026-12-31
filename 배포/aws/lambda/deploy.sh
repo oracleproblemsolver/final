@@ -17,7 +17,7 @@ step java; javac -encoding UTF-8 -d $B/out 금융/src/com/pangjeong/finance/*.ja
 for t in 시험 수익시험 안전시험 직판시험 구독시험 거래시험 게시판시험 환불시험 경매시험; do (cd $B; env 판정틀_금고=$B/src/금융/금고/금고.js 판정틀_오라클=$B/p/oracle-verifier java -cp $B/out com.pangjeong.finance.$t | tail -1); done
 echo 'Main-Class: com.pangjeong.finance.서버' > $B/m.txt; "$JH/bin/jar" cfm $B/p/bank.jar $B/m.txt -C $B/out .
 "$JH/bin/jlink" --add-modules java.base,jdk.httpserver,jdk.crypto.ec --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output $B/p/jre
-bash $L/pack-lib.sh $B/src $B/p/lib; cp 금융/금고/금고.js $B/p/vault.js; cp $L/index.mjs $L/buy.html $B/p/
+bash $L/pack-lib.sh $B/src $B/p/lib; cp 금융/금고/금고.js $B/p/vault.js; cp $L/index.mjs $L/buy.html $B/p/; mkdir -p ~/bank; cp $L/key-split.mjs $B/p/vault.js ~/bank/
 step front; (cd 프론트; export NEXT_TELEMETRY_DISABLED=1 PUPPETEER_SKIP_DOWNLOAD=1; npm ci --no-audit --no-fund >/tmp/npm.log 2>&1 && env 판정틀_오라클=$B/p/oracle-verifier npm run build >>/tmp/npm.log 2>&1 || { tail -20 /tmp/npm.log; exit 1; }); cp -r 프론트/out $B/p/web; node $L/pack-web.mjs $B/p/web
 cd $B/p; chmod -R a+rX .; rm -f ../f.zip; zip -qry ../f.zip .; ls -lh ../f.zip | awk '{print "zip",$5}'
 step table
@@ -25,7 +25,7 @@ aws dynamodb describe-table --table-name $N >/dev/null 2>&1 || aws dynamodb crea
 aws dynamodb wait table-exists --table-name $N
 step role
 aws iam get-role --role-name $N >/dev/null 2>&1 || { aws iam create-role --role-name $N --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}' >/dev/null; NEW=1; }
-aws iam put-role-policy --role-name $N --policy-name run --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:UpdateItem\"],\"Resource\":\"arn:aws:dynamodb:$AWS_DEFAULT_REGION:$A:table/$N\"},{\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Resource\":\"arn:aws:logs:$AWS_DEFAULT_REGION:$A:log-group:/aws/lambda/$N:*\"},{\"Effect\":\"Allow\",\"Action\":\"lambda:PutFunctionConcurrency\",\"Resource\":\"arn:aws:lambda:$AWS_DEFAULT_REGION:$A:function:$N\"},{\"Effect\":\"Allow\",\"Action\":\"bedrock:InvokeModel\",\"Resource\":[\"arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0\",\"arn:aws:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0\",\"arn:aws:bedrock:::foundation-model/amazon.nova-2-lite-v1:0\",\"arn:aws:bedrock:*:$A:inference-profile/*amazon.nova-*\"]}]}"
+aws iam put-role-policy --role-name $N --policy-name run --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:UpdateItem\"],\"Resource\":\"arn:aws:dynamodb:$AWS_DEFAULT_REGION:$A:table/$N\"},{\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Resource\":\"arn:aws:logs:$AWS_DEFAULT_REGION:$A:log-group:/aws/lambda/$N:*\"},{\"Effect\":\"Allow\",\"Action\":\"lambda:PutFunctionConcurrency\",\"Resource\":\"arn:aws:lambda:$AWS_DEFAULT_REGION:$A:function:$N\"},{\"Effect\":\"Allow\",\"Action\":\"ssm:GetParameter\",\"Resource\":\"arn:aws:ssm:$AWS_DEFAULT_REGION:$A:parameter/$N/keyshare/*\"},{\"Effect\":\"Allow\",\"Action\":\"bedrock:InvokeModel\",\"Resource\":[\"arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0\",\"arn:aws:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0\",\"arn:aws:bedrock:::foundation-model/amazon.nova-2-lite-v1:0\",\"arn:aws:bedrock:*:$A:inference-profile/*amazon.nova-*\"]}]}"
 [ -z "${NEW:-}" ] || sleep 15
 aws logs create-log-group --log-group-name /aws/lambda/$N 2>/dev/null || true
 aws logs put-retention-policy --log-group-name /aws/lambda/$N --retention-in-days 7
@@ -34,6 +34,7 @@ if aws lambda get-function --function-name $N >/dev/null 2>&1; then aws lambda u
   [ "$(aws lambda get-function-configuration --function-name $N --query Runtime --output text)" = $RT ] || aws lambda update-function-configuration --function-name $N --runtime $RT >/dev/null   # 코드는 두 버전에서 다 돌므로 코드부터 바꾸고 실행 환경을 올린다
 else aws lambda create-function --function-name $N --runtime $RT --handler index.handler --architectures x86_64 --memory-size 1024 --timeout 25 --role arn:aws:iam::$A:role/$N --environment "Variables={TABLE=$N}" --zip-file fileb://$B/f.zip >/dev/null; fi
 aws lambda wait function-active-v2 --function-name $N; aws lambda wait function-updated-v2 --function-name $N
+step keys; node ~/bank/key-split.mjs split
 step url
 aws lambda get-function-url-config --function-name $N >/dev/null 2>&1 || aws lambda create-function-url-config --function-name $N --auth-type NONE >/dev/null
 aws lambda add-permission --function-name $N --statement-id url --action lambda:InvokeFunctionUrl --principal '*' --function-url-auth-type NONE >/dev/null 2>&1 || true

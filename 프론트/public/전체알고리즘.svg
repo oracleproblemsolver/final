@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 980" font-family="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Segoe UI',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1600" font-family="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Segoe UI',sans-serif">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
     </marker>
   </defs>
-  <rect x="8" y="8" width="1064" height="1332" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
+  <rect x="8" y="8" width="1064" height="1584" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
 
   <text x="540" y="44" text-anchor="middle" font-size="25" font-weight="700" fill="#0f172a">판정틀 통합 웹서비스 — 전체 알고리즘</text>
   <text x="540" y="67" text-anchor="middle" font-size="13" fill="#64748b">증명 못 하는 건 등식이 아니라 부등식 구간에 가둔다 · 해석이지 증명이 아니다</text>
@@ -94,60 +94,80 @@
   <line x1="720" y1="899" x2="747" y2="899" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
   <rect x="748" y="874" width="166" height="50" rx="8" fill="#fef3c7" stroke="#fcd34d"/><text x="831" y="895" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">크레딧 · 요금제</text><text x="831" y="912" text-anchor="middle" font-size="11" fill="#475569">연산 1회 = 실행 1회</text>
   <line x1="540" y1="938" x2="540" y2="964" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <!-- 경매장 -->
+  <rect x="150" y="964" width="780" height="98" rx="11" fill="#fdf2f8" stroke="#fbcfe8"/>
+  <text x="540" y="986" text-anchor="middle" font-size="13" font-weight="700" fill="#9d174d">크레딧 경매장 — 받았다고 할 때까지 맡아 두고, 수상하면 멈춘다</text>
+  <rect x="166" y="998" width="166" height="50" rx="8" fill="#fce7f3" stroke="#f9a8d4"/><text x="249" y="1019" text-anchor="middle" font-size="13" font-weight="700" fill="#9d174d">올리기 · 입찰</text><text x="249" y="1036" text-anchor="middle" font-size="11" fill="#475569">크레딧 ↔ 물건 · 도움</text>
+  <line x1="332" y1="1023" x2="359" y2="1023" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="360" y="998" width="166" height="50" rx="8" fill="#fce7f3" stroke="#f9a8d4"/><text x="443" y="1019" text-anchor="middle" font-size="13" font-weight="700" fill="#9d174d">수상탐지</text><text x="443" y="1036" text-anchor="middle" font-size="11" fill="#475569">규칙 점수 + AI 확인</text>
+  <line x1="526" y1="1023" x2="553" y2="1023" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="554" y="998" width="166" height="50" rx="8" fill="#fce7f3" stroke="#f9a8d4"/><text x="637" y="1019" text-anchor="middle" font-size="13" font-weight="700" fill="#9d174d">맡아 두기</text><text x="637" y="1036" text-anchor="middle" font-size="11" fill="#475569">받음 · 보냄 · 다툼</text>
+  <line x1="720" y1="1023" x2="747" y2="1023" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="748" y="998" width="166" height="50" rx="8" fill="#fce7f3" stroke="#f9a8d4"/><text x="831" y="1019" text-anchor="middle" font-size="13" font-weight="700" fill="#9d174d">넘김 · 수수료 1%</text><text x="831" y="1036" text-anchor="middle" font-size="11" fill="#475569">환불되면 돌려줌</text>
+  <line x1="540" y1="1062" x2="540" y2="1088" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
   <!-- 저장 -->
-  <rect x="220" y="964" width="440" height="46" rx="9" fill="#fef2f2" stroke="#fecaca"/>
-  <text x="440" y="984" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">XML 장부 — 비밀번호 · 토큰 · 접속 주소의 원문은 남기지 않는다</text>
-  <text x="440" y="1001" text-anchor="middle" font-size="11" fill="#b91c1c">식별번호로만 구별 · 올린 파일은 계산 뒤 버림 · 카드번호 안 받음</text>
-  <line x1="660" y1="987" x2="698" y2="987" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
-  <rect x="698" y="964" width="162" height="46" rx="9" fill="#f1f5f9" stroke="#cbd5e1"/>
-  <text x="779" y="984" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">판정뱅크 · 페이앱</text>
-  <text x="779" y="1001" text-anchor="middle" font-size="11" fill="#475569">대금은 결제사가 정산</text>
+  <rect x="220" y="1088" width="440" height="46" rx="9" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="440" y="1108" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">XML 장부 — 비밀번호 · 토큰 · 접속 주소의 원문은 남기지 않는다</text>
+  <text x="440" y="1125" text-anchor="middle" font-size="11" fill="#b91c1c">식별번호로만 구별 · 올린 파일은 계산 뒤 버림 · 카드번호 안 받음</text>
+  <line x1="660" y1="1111" x2="698" y2="1111" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="698" y="1088" width="162" height="46" rx="9" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="779" y="1108" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">판정뱅크 · 페이앱</text>
+  <text x="779" y="1125" text-anchor="middle" font-size="11" fill="#475569">대금은 결제사가 정산</text>
+  <!-- 열쇠 나눔 -->
+  <line x1="440" y1="1134" x2="440" y2="1160" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="150" y="1160" width="780" height="98" rx="11" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="540" y="1182" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">열쇠 쪼개기 — 장부를 AES-256-GCM 으로 잠그고, 열쇠는 5조각 중 3조각이 모여야 생긴다 (샤미르)</text>
+  <rect x="166" y="1194" width="140" height="50" rx="8" fill="#dbeafe" stroke="#93c5fd"/><text x="236" y="1215" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">조각 1</text><text x="236" y="1232" text-anchor="middle" font-size="11" fill="#475569">DynamoDB</text>
+  <rect x="316" y="1194" width="140" height="50" rx="8" fill="#dbeafe" stroke="#93c5fd"/><text x="386" y="1215" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">조각 2</text><text x="386" y="1232" text-anchor="middle" font-size="11" fill="#475569">SSM 보관함</text>
+  <rect x="466" y="1194" width="140" height="50" rx="8" fill="#dbeafe" stroke="#93c5fd"/><text x="536" y="1215" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">조각 3</text><text x="536" y="1232" text-anchor="middle" font-size="11" fill="#475569">Lambda 설정</text>
+  <rect x="616" y="1194" width="140" height="50" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-dasharray="5 4"/><text x="686" y="1215" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">조각 4</text><text x="686" y="1232" text-anchor="middle" font-size="11" fill="#475569">소유자 · AWS 밖</text>
+  <rect x="766" y="1194" width="140" height="50" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-dasharray="5 4"/><text x="836" y="1215" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">조각 5</text><text x="836" y="1232" text-anchor="middle" font-size="11" fill="#475569">소유자 · AWS 밖</text>
 
-  <text x="540" y="1044" text-anchor="middle" font-size="12.5" fill="#64748b">같은 부등식 구간이 미분(nCr) · 유한요소 · 난제 네 갈래 · 세션 보안 · 무한차원 행렬식 · 번호계좌 결제로 이어진다</text>
-  <text x="540" y="1066" text-anchor="middle" font-size="12.5" font-weight="600" fill="#475569">기준은 '정답' 이 아니라 '의도한 식' — 참해를 몰라도 판정이 선다</text>
+  <text x="540" y="1296" text-anchor="middle" font-size="12.5" fill="#64748b">같은 부등식 구간이 미분(nCr) · 유한요소 · 난제 네 갈래 · 세션 보안 · 무한차원 행렬식 · 번호계좌 결제로 이어진다</text>
+  <text x="540" y="1318" text-anchor="middle" font-size="12.5" font-weight="600" fill="#475569">기준은 '정답' 이 아니라 '의도한 식' — 참해를 몰라도 판정이 선다</text>
 
   <!-- CIA 3원칙 띠 : 밀레니엄 해석을 무결성 체크로 응용 -->
-  <rect x="120" y="1090" width="840" height="112" rx="12" fill="#0f172a"/>
-  <text x="540" y="1116" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e2e8f0">기밀성 · 가용성 · 무결성 — 세 원칙을 목표로 만든 웹</text>
+  <rect x="120" y="1342" width="840" height="112" rx="12" fill="#0f172a"/>
+  <text x="540" y="1368" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e2e8f0">기밀성 · 가용성 · 무결성 — 세 원칙을 목표로 만든 웹</text>
   <g>
-    <rect x="140" y="1128" width="256" height="62" rx="9" fill="#13203b" stroke="#c9a227"/>
-    <text x="156" y="1150" font-size="12.5" font-weight="700" fill="#c9a227">C · 기밀성</text>
-    <text x="156" y="1168" font-size="11" fill="#cbd5e1">개인정보 0 · 식별번호 · scrypt</text>
-    <text x="156" y="1183" font-size="11" fill="#cbd5e1">세션 SHA-256 · 샤미르 금고(Node)</text>
+    <rect x="140" y="1380" width="256" height="62" rx="9" fill="#13203b" stroke="#c9a227"/>
+    <text x="156" y="1402" font-size="12.5" font-weight="700" fill="#c9a227">C · 기밀성</text>
+    <text x="156" y="1420" font-size="11" fill="#cbd5e1">개인정보 0 · 식별번호 · scrypt</text>
+    <text x="156" y="1435" font-size="11" fill="#cbd5e1">장부 AES-256-GCM · 열쇠 3-of-5</text>
 
-    <rect x="412" y="1128" width="256" height="62" rx="9" fill="#13203b" stroke="#6fae8f"/>
-    <text x="428" y="1150" font-size="12.5" font-weight="700" fill="#6fae8f">A · 가용성</text>
-    <text x="428" y="1168" font-size="11" fill="#cbd5e1">정적 프론트 · AWS Lambda(시드니)</text>
-    <text x="428" y="1183" font-size="11" fill="#cbd5e1">월 사용량을 넘으면 스스로 멈춤</text>
+    <rect x="412" y="1380" width="256" height="62" rx="9" fill="#13203b" stroke="#6fae8f"/>
+    <text x="428" y="1402" font-size="12.5" font-weight="700" fill="#6fae8f">A · 가용성</text>
+    <text x="428" y="1420" font-size="11" fill="#cbd5e1">정적 프론트 · AWS Lambda(시드니)</text>
+    <text x="428" y="1435" font-size="11" fill="#cbd5e1">월 사용량을 넘으면 스스로 멈춤</text>
 
-    <rect x="684" y="1128" width="256" height="62" rx="9" fill="#13203b" stroke="#9db4e0"/>
-    <text x="700" y="1150" font-size="12.5" font-weight="700" fill="#9db4e0">I · 무결성</text>
-    <text x="700" y="1168" font-size="11" fill="#cbd5e1">서명 확인서 · Merkle · 공격 시험</text>
-    <text x="700" y="1183" font-size="11" fill="#cbd5e1">밀레니엄 4질문을 형식화해 검사</text>
+    <rect x="684" y="1380" width="256" height="62" rx="9" fill="#13203b" stroke="#9db4e0"/>
+    <text x="700" y="1402" font-size="12.5" font-weight="700" fill="#9db4e0">I · 무결성</text>
+    <text x="700" y="1420" font-size="11" fill="#cbd5e1">서명 확인서 · Merkle · 공격 시험</text>
+    <text x="700" y="1435" font-size="11" fill="#cbd5e1">밀레니엄 4질문을 형식화해 검사</text>
   </g>
 
   <!-- 클라우드 띠 : 적분 부등식 구간을 Docker 로 쪼개 병렬 판정 (가법성으로 결과 보존) -->
-  <rect x="120" y="1214" width="840" height="116" rx="12" fill="#0b1f3a"/>
-  <text x="540" y="1240" text-anchor="middle" font-size="13.5" font-weight="700" fill="#dbeafe">클라우드 — 적분 부등식 구간을 Docker 로 쪼개 병렬 판정 (가법성으로 결과 보존, 성능만 ↑)</text>
+  <rect x="120" y="1466" width="840" height="116" rx="12" fill="#0b1f3a"/>
+  <text x="540" y="1492" text-anchor="middle" font-size="13.5" font-weight="700" fill="#dbeafe">클라우드 — 적분 부등식 구간을 Docker 로 쪼개 병렬 판정 (가법성으로 결과 보존, 성능만 ↑)</text>
   <g font-family="inherit">
-    <rect x="140" y="1252" width="188" height="64" rx="9" fill="#13233f" stroke="#60a5fa"/>
-    <text x="234" y="1274" text-anchor="middle" font-size="12" font-weight="700" fill="#60a5fa">① 구간 가법성</text>
-    <text x="234" y="1291" text-anchor="middle" font-size="10.5" fill="#cbd5e1">∫[a,b] = Σ ∫[xi,xi+1]</text>
-    <text x="234" y="1305" text-anchor="middle" font-size="10.5" fill="#cbd5e1">쪼개도 값이 같다</text>
+    <rect x="140" y="1504" width="188" height="64" rx="9" fill="#13233f" stroke="#60a5fa"/>
+    <text x="234" y="1526" text-anchor="middle" font-size="12" font-weight="700" fill="#60a5fa">① 구간 가법성</text>
+    <text x="234" y="1543" text-anchor="middle" font-size="10.5" fill="#cbd5e1">∫[a,b] = Σ ∫[xi,xi+1]</text>
+    <text x="234" y="1557" text-anchor="middle" font-size="10.5" fill="#cbd5e1">쪼개도 값이 같다</text>
 
-    <rect x="344" y="1252" width="188" height="64" rx="9" fill="#13233f" stroke="#38bdf8"/>
-    <text x="438" y="1274" text-anchor="middle" font-size="12" font-weight="700" fill="#38bdf8">② 조각 = 컨테이너</text>
-    <text x="438" y="1291" text-anchor="middle" font-size="10.5" fill="#cbd5e1">조각마다 Docker 병렬</text>
-    <text x="438" y="1305" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Li ≤ Qi ≤ Ui 판정</text>
+    <rect x="344" y="1504" width="188" height="64" rx="9" fill="#13233f" stroke="#38bdf8"/>
+    <text x="438" y="1526" text-anchor="middle" font-size="12" font-weight="700" fill="#38bdf8">② 조각 = 컨테이너</text>
+    <text x="438" y="1543" text-anchor="middle" font-size="10.5" fill="#cbd5e1">조각마다 Docker 병렬</text>
+    <text x="438" y="1557" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Li ≤ Qi ≤ Ui 판정</text>
 
-    <rect x="548" y="1252" width="188" height="64" rx="9" fill="#13233f" stroke="#6fae8f"/>
-    <text x="642" y="1274" text-anchor="middle" font-size="12" font-weight="700" fill="#6fae8f">③ 타일링 무결성</text>
-    <text x="642" y="1291" text-anchor="middle" font-size="10.5" fill="#cbd5e1">빈틈·겹침 0 이라야</text>
-    <text x="642" y="1305" text-anchor="middle" font-size="10.5" fill="#cbd5e1">합산이 정당</text>
+    <rect x="548" y="1504" width="188" height="64" rx="9" fill="#13233f" stroke="#6fae8f"/>
+    <text x="642" y="1526" text-anchor="middle" font-size="12" font-weight="700" fill="#6fae8f">③ 타일링 무결성</text>
+    <text x="642" y="1543" text-anchor="middle" font-size="10.5" fill="#cbd5e1">빈틈·겹침 0 이라야</text>
+    <text x="642" y="1557" text-anchor="middle" font-size="10.5" fill="#cbd5e1">합산이 정당</text>
 
-    <rect x="752" y="1252" width="188" height="64" rx="9" fill="#13233f" stroke="#c9a227"/>
-    <text x="846" y="1274" text-anchor="middle" font-size="12" font-weight="700" fill="#c9a227">④ 결과 보존 · 속도↑</text>
-    <text x="846" y="1291" text-anchor="middle" font-size="10.5" fill="#cbd5e1">순차와 동일값</text>
-    <text x="846" y="1305" text-anchor="middle" font-size="10.5" fill="#cbd5e1">실측 1.8배(2코어)</text>
+    <rect x="752" y="1504" width="188" height="64" rx="9" fill="#13233f" stroke="#c9a227"/>
+    <text x="846" y="1526" text-anchor="middle" font-size="12" font-weight="700" fill="#c9a227">④ 결과 보존 · 속도↑</text>
+    <text x="846" y="1543" text-anchor="middle" font-size="10.5" fill="#cbd5e1">순차와 동일값</text>
+    <text x="846" y="1557" text-anchor="middle" font-size="10.5" fill="#cbd5e1">실측 1.8배(2코어)</text>
   </g>
 </svg>

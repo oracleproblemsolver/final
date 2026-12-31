@@ -86,7 +86,7 @@ class 화면찍기:
             나.찍음(g, "board")
             g.goto(나.뿌리 + "/collection/", wait_until="networkidle")
             나.찍음(g, "collection")
-            d = b.new_page(viewport={"width": 1080, "height": 1348})
+            d = b.new_page(viewport={"width": 1080, "height": 1600})
             d.goto("file://" + str(나.곳.parent.parent / "전체알고리즘.svg"))
             d.screenshot(path=str(나.곳 / "전체알고리즘.png"))
 

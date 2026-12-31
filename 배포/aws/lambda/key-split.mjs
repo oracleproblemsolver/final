@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// 열쇠 나눔 — 주열쇠를 3-of-5 로 쪼개 서로 다른 곳에 둔다. AWS 소유자의 CloudShell 에서만 돈다 (deploy.sh 와 owner.sh keys 가 부른다).
+//   조각 1 DynamoDB · 조각 2 SSM Parameter Store(암호화) · 조각 3 Lambda 설정 · 조각 4, 5 소유자가 AWS 밖에 보관.
+//   조각과 열쇠는 화면에 찍지 않는다. 바꾸는 일은 Lambda 설정의 묶음 번호 하나로 한 번에 넘어가고, 확인된 뒤에만 옛것을 지운다.
+import { execFileSync } from 'node:child_process';
+import { createHmac, randomBytes } from 'node:crypto';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const N = 'pangjeong-bank', HERE = dirname(fileURLToPath(import.meta.url)), FILES = [1, 2].map(i => `${HERE}/recovery-${i}.txt`), 금고 = createRequire(import.meta.url)(HERE + '/vault.js');
+const aws = (args, input) => { const o = execFileSync('aws', [...args, '--output', 'json', ...(input ? ['--cli-input-json', 'file:///dev/stdin'] : [])], { input: input && JSON.stringify(input), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).trim(); return o ? JSON.parse(o) : {}; };
+const wait = () => execFileSync('aws', ['lambda', 'wait', 'function-updated-v2', '--function-name', N]), 쉼 = ms => new Promise(r => setTimeout(r, ms));
+const 설정 = () => aws(['lambda', 'get-function-configuration', '--function-name', N]).Environment?.Variables || {};
+const 바꿈 = (v) => { const e = 설정(); if (v) e.KEYSHARE = v; else delete e.KEYSHARE; aws(['lambda', 'update-function-configuration'], { FunctionName: N, Environment: { Variables: e } }); wait(); };
+const 지문 = (k) => createHmac('sha256', k).update('지문').digest('hex').slice(0, 24), 이름 = (gen) => `/${N}/keyshare/${gen}`;
+const 줄 = (pk) => aws(['dynamodb', 'get-item'], { TableName: N, Key: { pk: { S: pk } }, ConsistentRead: true }).Item;
+const 지움 = (gen) => { aws(['dynamodb', 'delete-item'], { TableName: N, Key: { pk: { S: 'keyshare#' + gen } } }); try { aws(['ssm', 'delete-parameter', '--name', 이름(gen)]); } catch (e) { if (!/ParameterNotFound/.test(e.stderr)) throw e; } };
+const 부름 = (...args) => { const f = `/tmp/keys-${process.pid}.json`; try { aws(['lambda', 'invoke', '--function-name', N, '--cli-binary-format', 'raw-in-base64-out', '--payload', JSON.stringify({ cmd: 'keys', args }), f]); const r = JSON.parse(fs.readFileSync(f, 'utf8')); return typeof r === 'string' ? r : '실패: ' + r?.errorMessage; } finally { fs.rmSync(f, { force: true }); } };
+const 멈춤 = (말) => { console.error(말); process.exit(1); };
+
+/** 열쇠를 새 조각으로 나눠 다섯 곳에 놓고, 서버가 되살리는 것을 본 뒤 장부를 잠근다. */
+async function 놓기(key, 옛) {
+  const gen = randomBytes(6).toString('hex'), s = 금고.나눔(key, 3, 5).map(b => b.toString('hex')), fp = 지문(key);
+  if (지문(금고.복원([s[0], s[3], s[4]].map(h => Buffer.from(h, 'hex')))) !== fp) 멈춤('나눈 조각이 맞지 않아 멈췄습니다. 바뀐 것은 없습니다.');
+  aws(['dynamodb', 'put-item'], { TableName: N, Item: { pk: { S: 'keyshare#' + gen }, share: { S: s[0] }, fp: { S: fp } } });
+  aws(['ssm', 'put-parameter'], { Name: 이름(gen), Type: 'SecureString', Value: s[1] });
+  FILES.forEach((f, i) => fs.writeFileSync(f, `판정뱅크 복구 조각 ${i + 1}/2. 남에게 보여 주지 마세요. 두 조각을 서로 다른 곳에 두세요.\n${gen}:${s[3 + i]}:${fp}\n`, { mode: 0o600 }));
+  바꿈(`${gen}:${s[2]}:0`);
+  let 말 = ''; for (let i = 0; i < 8; i++) { 말 = 부름('lock'); if (말 === '잠김') break; await 쉼(+process.env.WAIT_MS || 6000); }   // 새 권한이 퍼지는 데 몇 초 걸린다
+  if (말 !== '잠김') { if (옛 === 'vault' && /missing|AccessDenied|not authorized|match|setting/.test(말)) { 바꿈(''); 지움(gen); FILES.forEach(f => fs.rmSync(f, { force: true })); 멈춤(`서버가 조각을 모으지 못해 전으로 되돌렸습니다 (${말}).`); } 멈춤(`장부를 잠그지 못했습니다 (${말}). 다시 실행하세요. 옛 열쇠는 그대로 있습니다.`); }
+  바꿈(`${gen}:${s[2]}:1`); 말 = 부름(); if (!말.includes('장부 잠김')) 멈춤(`확인하지 못했습니다 (${말}). 옛 열쇠는 그대로 있습니다. 다시 실행하세요.`);
+  if (옛 === 'vault') aws(['dynamodb', 'delete-item'], { TableName: N, Key: { pk: { S: 'vault' } } }); else if (옛) 지움(옛);
+  console.log(말); 알림();
+}
+const 알림 = () => { if (FILES.some(f => fs.existsSync(f))) console.log('복구 조각 두 개를 내려받으세요 (오른쪽 위 Actions > Download file):\n  ' + FILES.join('\n  ') + '\n서로 다른 곳에 둔 뒤:  bash ~/bank/owner.sh keys saved'); };
+
+const [일, ...a] = process.argv.slice(2);
+if (일 === 'split') {
+  const [gen, share, 잠] = (설정().KEYSHARE || '').split(':');
+  if (gen && 잠 === '1') { console.log(부름()); 알림(); }
+  else if (gen) {   // 앞에서 잠그다 멈춘 것을 잇는다
+    for (let i = 0; i < 8 && 부름('lock') !== '잠김'; i++) { if (i === 7) 멈춤('장부를 잠그지 못했습니다. 잠시 뒤 다시 하세요.'); await 쉼(+process.env.WAIT_MS || 6000); }
+    바꿈(`${gen}:${share}:1`); const 말 = 부름(); if (!말.includes('장부 잠김')) 멈춤(말); if (줄('vault')) aws(['dynamodb', 'delete-item'], { TableName: N, Key: { pk: { S: 'vault' } } }); console.log(말); 알림();
+  } else {
+    const v = 줄('vault'); if (!v && 줄('state')) 멈춤('장부는 있는데 열쇠가 없습니다. owner.sh keys restore 로 되살리세요.');
+    let key; if (v) { const b = JSON.parse(v.body.S); key = 금고.복원([1, 2, 3].map(i => Buffer.from(b[`조각/조각${i}.hex`], 'hex'))); } else key = randomBytes(32);   // 옛 열쇠를 그대로 써야 전에 낸 확인서가 계속 맞다
+    await 놓기(key, v ? 'vault' : '');
+  }
+} else if (일 === 'saved') { FILES.forEach(f => fs.rmSync(f, { force: true })); console.log('여기 남은 복구 조각을 지웠습니다.'); }
+else if (일 === 'restore') {
+  const 읽음 = a.map(f => /([0-9a-f]{12}):([0-9a-f]{66}):([0-9a-f]{24})/.exec(fs.readFileSync(f, 'utf8'))); if (!읽음.length || 읽음.some(m => !m) || new Set(읽음.map(m => m[1])).size !== 1) 멈춤('복구 조각 파일이 아니거나 서로 다른 때의 조각입니다.');
+  const gen = 읽음[0][1], fp = 읽음[0][3], 모음 = new Map(), 넣 = (h) => { if (/^[0-9a-f]{66}$/.test(h || '')) 모음.set(h.slice(0, 2), h); }; 읽음.forEach(m => 넣(m[2]));
+  const e = (설정().KEYSHARE || '').split(':'); if (e[0] === gen) 넣(e[1]); 넣(줄('keyshare#' + gen)?.share.S); try { 넣(aws(['ssm', 'get-parameter', '--name', 이름(gen), '--with-decryption']).Parameter.Value); } catch (x) { if (!/ParameterNotFound/.test(x.stderr)) throw x; }
+  if (모음.size < 3) 멈춤(`조각이 ${모음.size}개뿐입니다. 3개가 있어야 합니다.`); const key = 금고.복원([...모음.values()].slice(0, 3).map(h => Buffer.from(h, 'hex'))); if (지문(key) !== fp) 멈춤('조각이 서로 맞지 않습니다.');
+  await 놓기(key, gen);
+} else 멈춤('split | saved | restore <파일> <파일>');
