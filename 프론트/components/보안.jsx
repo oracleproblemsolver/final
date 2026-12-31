@@ -36,12 +36,12 @@ export default function 보안() {
   return (
     <div className={s.틀}>
       <header className={s.머리}>
-        <p>판정뱅크의 보안은 설명이 아니라 코드예요. 백엔드와 같은 방식을 이 화면에서 바로 돌려 봅니다.</p>
+        <p>여기부터는 이 사이트가 쓰는 보안 방식을 직접 해 보는 체험입니다. 올린 파일이나 진짜 열쇠와는 상관없습니다.</p>
       </header>
 
       <section className={s.블록}>
         <h2>① 샤미르 금고 — 털어도 가져갈 게 없다</h2>
-        <p className={s.설명}>주열쇠를 통째로 두지 않고 <b>n조각</b>으로 나눠, <b>k조각</b>이 모여야만 복원됩니다. 조각 몇 개로는 아무 정보도 안 나와요.</p>
+        <p className={s.설명}>주열쇠를 통째로 두지 않고 <b>n조각</b>으로 나눠, <b>k조각</b>이 모여야만 복원됩니다. 조각이 모자라면 아무 정보도 안 나와요. 이 사이트도 장부를 잠근 열쇠를 이렇게 5조각으로 나눠 서로 다른 곳에 두고, 3조각이 모여야 엽니다.</p>
         <div className={s.줄}>
           <label>비밀<input value={비밀} onChange={(e) => 비밀Set(e.target.value)} /></label>
           <label>k(필요)<input type="number" min={2} max={n} value={k} onChange={(e) => kSet(Math.min(n, Math.max(2, Math.floor(+e.target.value) || 2)))} /></label>
@@ -76,7 +76,7 @@ export default function 보안() {
           <li><b>scrypt</b> 비번 해시 — 원문은 저장 안 함(백엔드). 느린 해시라 털려도 역추적이 어렵다.</li>
           <li><b>세션 토큰</b> — 서버엔 <b>SHA-256</b>만 보관. 토큰이 새도 저장본으로는 복제 불가.</li>
           <li><b>개인정보 0</b> — 이름 안 받음. 번호계좌·식별번호로만 구별.</li>
-          <li><b>루트·관리자 없음</b> — 운영자라도 남의 계좌 내용을 못 본다.</li>
+          <li><b>운영자의 범위</b> — 화면에서는 환불 · 신고 · 멈춘 거래만 본다. 서버 주인은 장부를 열 수 있지만, 비밀번호와 토큰의 원문은 거기에도 없다.</li>
         </ul>
         <p className={s.주}>기밀성·가용성·무결성 세 원칙 — 자세한 건 <a href="/how/">원리</a>와 GitHub.</p>
       </section>
