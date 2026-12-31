@@ -33,9 +33,11 @@ class 화면찍기:
         g.on("dialog", lambda d: d.accept())
         g.goto(나.뿌리 + "/", wait_until="networkidle")
         나.누름(g, "로그인")
-        g.fill("input[name=비번]", "screenshot-only-" + str(len(별명)))
+        나.누름(g, "새 계좌 만들기")
+        for 칸 in ("비번", "비번확인"):
+            g.fill(f"input[name={칸}]", "screenshot-only-" + str(len(별명)))
         g.click("button[value=개설]")
-        g.wait_for_selector("text=계좌를 만들었습니다")
+        g.wait_for_selector("text=계좌를 만들었고")
         g.keyboard.press("Escape")
         return g
 

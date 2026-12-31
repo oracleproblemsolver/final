@@ -22,6 +22,11 @@ public class 식별 {
 
     // ── 비개인 식별번호 ────────────────────────────────────────────────
     /** 개인정보가 전혀 섞이지 않은 번호. 난수 4바이트 → 스위스식 번호계좌 꼴. */
+    /** 사람이 친 계좌번호를 원래 꼴로: 소문자 · 빈칸 · 다른 줄표 · 나뉜 한글 자모 · 앞부분 빠짐을 받아 준다. 모르는 꼴은 그대로 둔다. */
+    public static String 다듬기(String 친것) {
+        if (친것 == null) return null; String t = java.text.Normalizer.normalize(친것, java.text.Normalizer.Form.NFKC).toUpperCase(java.util.Locale.ROOT).replaceAll("[\\s\\p{Pd}\u2212]", "");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:CH)?(?:판정)?([0-9A-F]{10})").matcher(t); return m.matches() ? "CH-판정-" + m.group(1) : 친것.trim();
+    }
     public static String 새번호(java.security.SecureRandom 난수) {
         byte[] b = new byte[5]; 난수.nextBytes(b);
         StringBuilder s = new StringBuilder("CH-판정-");

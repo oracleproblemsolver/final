@@ -20,7 +20,7 @@ public class 서버 {
         String bind = System.getenv().getOrDefault("판정틀_바인드", "127.0.0.1");
         HttpServer s = HttpServer.create(new InetSocketAddress(bind, port), 0);
         s.createContext("/api/개설", ex -> 인증(ex, 은.개설(제이슨.읽기(몸(ex)).get("비번"), 주소(ex))));
-        s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(m.get("계좌번호"), m.get("비번"), ex.getRequestHeaders().getFirst("X-Real-IP"))); });
+        s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(식별.다듬기(m.get("계좌번호")), m.get("비번"), ex.getRequestHeaders().getFirst("X-Real-IP"))); });
         s.createContext("/api/나", ex -> { if(옵션(ex)) return; 계좌 c=은.보기(토큰(ex)); if(c==null){ 보냄(ex,401,제이슨.쓰기("성공","false","말","로그인 필요")); return; }
             StringBuilder 잔=new StringBuilder("{"); boolean f=true; for(var e:c.잔액.entrySet()){ if(!f) 잔.append(","); 잔.append("\"").append(e.getKey()).append("\":").append(e.getValue()); f=false; } 잔.append("}");
             보냄(ex,200,"{\"성공\":true,\"잔액\":"+잔+",\"신용한도\":"+c.신용한도+",\"신용사용\":"+c.신용사용+",\"포인트\":"+c.게임포인트+",\"장부루트\":\""+은.장부루트()+"\"}"); });
@@ -50,7 +50,7 @@ public class 서버 {
         s.createContext("/api/수수료현금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.수수료현금(토큰(ex), 롱(m,"값"), 롱(m,"원")); }));
         s.createContext("/api/크레딧돌려주기", ex -> 처리(ex, b -> 은.크레딧돌려주기(토큰(ex), 제이슨.읽기(몸(ex)).get("거래번호"))));
         s.createContext("/api/크레딧환불요청", ex -> 처리(ex, b -> 은.크레딧환불요청(토큰(ex), 제이슨.읽기(몸(ex)).get("거래번호"))));
-        s.createContext("/api/크레딧보내기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧보내기(토큰(ex), m.get("받는"), 롱(m,"값"), 주소(ex), 점수(ex)); }));
+        s.createContext("/api/크레딧보내기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧보내기(토큰(ex), 식별.다듬기(m.get("받는")), 롱(m,"값"), 주소(ex), 점수(ex)); }));
         s.createContext("/api/크레딧출금", ex -> 처리(ex, b -> 은.크레딧출금(토큰(ex), 롱(제이슨.읽기(몸(ex)),"값"))));
         s.createContext("/api/크레딧상품올림", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.크레딧상품올림(토큰(ex), m.get("이름"), 롱(m,"값"))); });
         s.createContext("/api/크레딧상품보기", ex -> 인증(ex, 은.크레딧상품보기(제이슨.읽기(몸(ex)).get("상품번호"))));

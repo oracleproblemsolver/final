@@ -2,6 +2,7 @@
 // 기본 베이스는 같은 출처의 /api (nginx 리버스 프록시 뒤). 백엔드 주소를 바꿀 수 있다(VPN 등).
 import { 저장, 불러 } from "@/lib/브릿지";
 
+const 번호키 = "판정뱅크_번호", 만료키 = "판정뱅크_만료";
 const 베이스키 = "판정뱅크_API", 토큰키 = "판정뱅크_토큰";
 export function API() { return 불러(베이스키, (typeof process !== "undefined" && process.env.NEXT_PUBLIC_판정뱅크_API) || "/api"); }
 export function API설정(url) { 저장(베이스키, url); }
@@ -14,8 +15,13 @@ async function 호출(길, opt = {}) {
   const t = 토큰(); if (t && opt.인증 !== false) 머리["Authorization"] = "Bearer " + t;
   const r = await fetch(API() + 길, { method: opt.method || "GET", headers: 머리, body: opt.몸 ? JSON.stringify(opt.몸) : undefined });
   const 글 = await r.text();
-  try { return JSON.parse(글); } catch { return { 성공: false, 말: "응답 파싱 실패: " + 글.slice(0, 80) }; }
+  try { const 답 = JSON.parse(글); if (t && opt.인증 !== false && 답.말 === "로그인 필요" && 토큰() === t) 만료(); return 답; } catch { return { 성공: false, 말: "응답 파싱 실패: " + 글.slice(0, 80) }; }
 }
+
+// 서버가 모르는 토큰이면 로그인이 풀린 것이다. 지워야 로그인 칸이 다시 나온다.
+function 만료() { 로그아웃(); 저장(번호키, null); 저장(만료키, true); if (typeof window !== "undefined") window.dispatchEvent(new Event("판정세션")); }
+export const 만료됐나 = () => !!불러(만료키, false);
+export const 만료지움 = () => 저장(만료키, null);
 
 export const 개설   = (비번) => 호출("/개설", { method: "POST", 몸: { 비번 }, 인증: false });
 export const 로그인  = (계좌번호, 비번) => 호출("/로그인", { method: "POST", 몸: { 계좌번호, 비번 }, 인증: false });
