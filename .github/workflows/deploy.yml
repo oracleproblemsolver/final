@@ -28,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: bank }
       - name: AWS 에 들어가기
-        env: { ACCOUNT: '${{ secrets.AWS_ACCOUNT }}' }
+        env: { ACCOUNT: '565049017127' }   # 계정 번호는 비밀이 아니다. 들어가는 권한은 autodeploy.sh 의 조건이 정한다
         run: |
           T=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value); echo "::add-mask::$T"
           echo "sub: $(echo "$T" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -o '"sub":"[^"]*"')"
