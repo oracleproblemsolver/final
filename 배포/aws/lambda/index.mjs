@@ -232,7 +232,7 @@ async function route(ev) {
   if (get && !path.startsWith('/api')) return site(ev, path);
   if (path === '/hook/payapp') { if (method !== 'POST') return err(405, 'POST'); path = '/api/페이앱통보'; }
   else if (get && path === '/api/판매자정보') return { statusCode: 200, headers: { ...J, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ 성공: true, 실제: !!process.env.OPERATOR, 판매자: seller() }) };
-  else if (!/^\/api\/(가입|아이디설정|비번재설정|내계정|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|환불신청|환불취소|환불완료|확인서확인|서버검증|크레딧보내기|크레딧돌려주기|수수료현금|크레딧환불요청|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|경매장|경매올리기|경매수락|경매입찰|경매현금|경매일|경매말|경매판단|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
+  else if (!/^\/api\/(가입|아이디설정|비번재설정|내계정|관리|관리회원|관리재설정|관리글|로그인|나|예금|출금|현금결제|크레딧결제|상환|환율|무결성|판매자등록|상품등록|상품내림|상품보기|주문|주문상태|판매내역|로그아웃|내구독|실행|구독주문|구독승인|구독해지|환불신청|환불취소|환불완료|확인서확인|서버검증|크레딧보내기|크레딧돌려주기|수수료현금|크레딧환불요청|크레딧출금|크레딧상품올림|크레딧상품보기|크레딧상품내림|크레딧상품사기|경매장|경매올리기|경매수락|경매입찰|경매현금|경매일|경매말|경매판단|게시판|글보기|내게시|글쓰기|글지움|글신고|글응원|댓글쓰기|댓글지움|별명)$/.test(path))
     return path === '/api' || path === '/api/' ? { statusCode: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: '판정뱅크 백엔드 가동 중. /api/환율 · /api/무결성 등으로 호출하세요.\n' } : err(404, '없는 주소');
   if (method === 'OPTIONS') return { statusCode: 204, headers: { ...J, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' }, body: '' };
   const body = ev.isBase64Encoded ? Buffer.from(ev.body || '', 'base64').toString('utf8') : ev.body || '';
@@ -249,11 +249,11 @@ async function route(ev) {
 async function owner({ cmd, args = [] }) {
   if (cmd === 'ai') try { const n = await askAI('{"credits":500,"krw":0,"same_network":true,"reverse_credits_14d":450,"cycle_14d":true,"same_pair_7d":4,"senders_to_receiver_7d":5,"sender_bought_24h":600,"new_accounts":2,"rule_score":100}'); aiOff = 0; return `AI 켜짐 (${AI_MODELS[aiModel]}, 수상한 거래 보기에 ${n}점)`; } catch (e) { return `AI 안 됨 (${e.name}). 규칙 검사만으로 돌아갑니다.`; }
   if (cmd === 'keys') { await vault(); if (!lock) return '열쇠가 아직 한곳에 있습니다.'; if (args[0] === 'lock') { for (let i = 0; i < 5; i++) { await sync(); if (await commit(true)) return '잠김'; } return '잠시 뒤 다시'; } await sync(); return `조각 3개를 세 곳에서 모아 열쇠를 되살렸습니다. 장부 ${mustLock ? '잠김' : '잠그는 중'}.`; }
-  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리', check: '운영확인', reset: '재설정발급' }[cmd]; if (!cls) return '모르는 명령';
+  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리', check: '운영확인', reset: '재설정발급', admin: '관리자열쇠' }[cmd]; if (!cls) return '모르는 명령';
   await sync();
   const c = java(['-cp', ROOT + '/bank.jar', 'com.pangjeong.finance.' + cls, ...args.map(String)], 'pipe'); let o = ''; c.stdout.on('data', d => o += d);
   await new Promise(r => c.once('close', r));
-  if (cmd === 'board' || cmd === 'reset') { if (!await commit()) return '잠시 뒤 다시'; await stop(); }   // the running server reloads the changed board
+  if (cmd === 'board' || cmd === 'reset' || cmd === 'admin') { if (!await commit()) return '잠시 뒤 다시'; await stop(); }   // the running server reloads the changed board
   return o.trim();
 }
 export const handler = async ev => {

@@ -11,9 +11,13 @@ export const metadata = {
   description: "계산이 주장한 식을 구간 안에서 지키는가를 판별하는 웹서비스. 모아둔 디자인 패턴을 프론트단에서 쓴다.",
 };
 
+// 스크립트를 하나라도 못 받으면 단추가 눌리지 않는 채로 멈춘다. 그때만 세 번까지 스스로 다시 연다 (로그인.jsx 가 켜졌다고 표시).
+const 다시받기 = `(function(){var k="다시받기",n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){n=3}function f(){if(window.__켜짐||n>=3||window.__다시)return;window.__다시=1;try{sessionStorage.setItem(k,n+1)}catch(e){return}setTimeout(function(){location.reload()},500*(n+1))}addEventListener("error",function(e){var t=e.target;if(t&&(t.tagName==="SCRIPT"||t.tagName==="LINK")&&String(t.src||t.href).indexOf("/_next/")>0)f()},true);addEventListener("load",function(){setTimeout(function(){if(window.__켜짐)try{sessionStorage.removeItem(k)}catch(e){}else f()},6000)})})()`;
+
 export default function RootLayout({ children }) {
   return (
     <html lang="ko">
+      <head><script dangerouslySetInnerHTML={{ __html: 다시받기 }} /></head>
       <body>
         <header className="nav">
           <Link href="/" className="brand">판정틀</Link>

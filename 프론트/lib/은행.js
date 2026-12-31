@@ -82,3 +82,8 @@ export const 경매일 = (번호, 일) => 호출("/경매일", { method: "POST",
 export const 경매판단 = (번호, 결정) => 호출("/경매판단", { method: "POST", 몸: { 번호, 결정 } });
 export const 경매말 = (번호, 말) => 호출("/경매말", { method: "POST", 몸: { 번호, 말 } });
 export const 수수료현금 = (값, 원) => 호출("/수수료현금", { method: "POST", 몸: { 값, 원 } });
+// 관리 — 운영 계좌가 아니면 서버가 '없는 주소' 라고 답한다
+export const 관리 = () => 호출("/관리", { method: "POST", 몸: {} });
+export const 관리회원 = (찾기) => 호출("/관리회원", { method: "POST", 몸: { 찾기 } });
+export const 관리재설정 = (아이디, 비번) => 호출("/관리재설정", { method: "POST", 몸: { 아이디, 비번 } });
+export const 관리글 = (번호, 일) => 호출("/관리글", { method: "POST", 몸: { 번호, 일 } });

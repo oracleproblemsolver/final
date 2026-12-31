@@ -91,6 +91,10 @@ public class 은행 {
         long 이제=System.currentTimeMillis(); if(!제한.허용(a,주소,이제)) return new 결과(false,"비밀번호를 너무 많이 틀렸습니다. 15분 뒤에 다시 하세요."); if(비밀번호==null || !비번.맞음(비밀번호,u.비번해시)){ 제한.실패(a,주소,이제); return new 결과(false,"비밀번호가 맞지 않습니다."); }
         회원 o=아이디로(id); if(o!=null && o!=u) return 횟수.세기("가입확인",주소,가입확인한도,이제)? new 결과(false,"이미 쓰는 아이디입니다.") : new 결과(false,"한 시간 뒤에 다시 하세요."); u.아이디=id; u.이메일=메일; u.동의때=이제; 저장소.저장(회원들,계좌들,세션들); return new 결과(true,"저장했습니다. 이제 아이디로 로그인할 수 있습니다.");
     }
+    /** 소유자만 (AWS 에서 직접). 운영 계좌의 아이디와 비밀번호를 난수로 새로 정한다. 원문은 여기 한 번만 나오고, 전에 로그인한 곳은 모두 풀린다. */
+    synchronized String 관리자열쇠(){ 회원 u=구독.실제()? 회원들.get(구독.운영계좌) : null; if(u==null) return "운영 계좌가 없습니다."; String 비=난수(32,"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"), id; do id=난수(1,"ghjkmnpqrstuvwxyz")+난수(19,"abcdefghijkmnpqrstuvwxyz23456789"); while(회원.아이디까닭(id)!=null || 아이디로(id)!=null);
+        u.아이디=id; u.비번해시=비번.해시(비); u.재설정=""; u.재설정끝=0; 세션들.values().removeIf(s->s.계좌번호.equals(u.계좌번호)); 저장소.저장(회원들,계좌들,세션들); return "관리자 아이디: "+id+"\n관리자 비밀번호: "+비; }
+    private static String 난수(int n, String 글자){ var r=new java.security.SecureRandom(); StringBuilder b=new StringBuilder(); while(n-->0) b.append(글자.charAt(r.nextInt(글자.length()))); return b.toString(); }
     /** 소유자만 (AWS 에서 직접). 코드의 원문은 여기 한 번만 나오고 장부에는 해시만 남는다. */
     synchronized String 재설정발급(String 친것){ 회원 u=회원들.get(찾음(친것)); if(u==null) return "없는 회원입니다."; String 코드=새토큰().replaceAll("[-_]","x").substring(0,20); u.재설정=sha256(("재설정|"+u.계좌번호+"|"+코드).getBytes(java.nio.charset.StandardCharsets.UTF_8)); u.재설정끝=System.currentTimeMillis()+회원.재설정때; 저장소.저장(회원들,계좌들,세션들);
         return "아이디: "+(u.아이디.isEmpty()? "(없음) "+u.계좌번호 : u.아이디)+"\n가입한 이메일: "+(u.이메일.isEmpty()?"(없음)":u.이메일)+"\n재설정 코드 (24시간, 한 번): "+코드; }
@@ -100,13 +104,25 @@ public class 은행 {
         u.비번해시=비번.해시(새비번); u.재설정=""; u.재설정끝=0; 세션들.values().removeIf(s->s.계좌번호.equals(a)); 제한.성공(a); String t=발급(a); 저장소.저장(회원들,계좌들,세션들); return new 결과(true,"비밀번호를 바꿨습니다.",Map.of("계좌번호",a,"토큰",t,"아이디",u.아이디));
     }
     /** 내 계정 — 아이디 · 가린 이메일 */
-    public String 내계정(String 토큰){ String a=누구(토큰); if(a==null) return null; 회원 u=회원들.get(a); return 제이슨.쓰기("성공",true,"계좌번호",a,"아이디",u.아이디,"이메일",u.가린이메일()); }
+    public String 내계정(String 토큰){ String a=누구(토큰); if(a==null) return null; 회원 u=회원들.get(a); return 제이슨.쓰기("성공",true,"계좌번호",a,"아이디",u.아이디,"이메일",u.가린이메일(),"운영자",운영자(a)); }
+
+    // ── 관리 : 운영 계좌로 로그인했을 때만. 아니면 null 을 주고, 서버는 '없는 주소' 라고만 답한다 ──
+    private boolean 운영자(String a){ return a!=null && 구독.실제() && a.equals(구독.운영계좌); }
+    private boolean 관리됨(String 토큰){ return 운영자(누구(토큰)); }
+    public String 관리(String 토큰){ if(!관리됨(토큰)) return null; long 하루전=System.currentTimeMillis()-24L*3600*1000; return "{\"성공\":true,\"회원수\":"+회원들.size()+",\"새회원\":"+회원들.values().stream().filter(u->u.동의때>하루전).count()+",\"살필수\":"+경매.살필수()+",\"글들\":"+게시.볼글()+","+구독.운영셈()+"}"; }
+    public String 관리회원(String 토큰, String 찾을것){ if(!관리됨(토큰)) return null; String q=회원.다듬(찾을것); StringJoiner j=new StringJoiner(","); int n=0; List<회원> l=new ArrayList<>(회원들.values()); Collections.reverse(l);
+        for(회원 u : l) if(q.isEmpty() || u.아이디.contains(q) || u.계좌번호.toLowerCase(Locale.ROOT).contains(q) || u.이메일.equalsIgnoreCase(q)) { if(n++>=20) break; j.add(제이슨.쓰기("아이디",u.아이디,"이메일",u.가린이메일(),"계좌번호",u.계좌번호,"크레딧",구독.가진크레딧(u.계좌번호),"가입",u.동의때)); } return "{\"성공\":true,\"회원들\":["+j+"]}"; }
+    /** 남의 비밀번호를 바꿀 수 있는 코드라, 로그인돼 있어도 운영자의 비밀번호를 다시 묻는다. */
+    public synchronized 결과 관리재설정(String 토큰, String 비밀번호, String 친것, String 주소){ if(!관리됨(토큰)) return null; String a=누구(토큰); long 이제=System.currentTimeMillis(); if(!제한.허용(a,주소,이제)) return new 결과(false,"비밀번호를 너무 많이 틀렸습니다. 15분 뒤에 다시 하세요."); if(비밀번호==null || !비번.맞음(비밀번호,회원들.get(a).비번해시)){ 제한.실패(a,주소,이제); return new 결과(false,"운영자 비밀번호가 맞지 않습니다."); }
+        String 글=재설정발급(친것); return 글.startsWith("없는")? new 결과(false,글) : new 결과(true,글); }
+    public 결과 관리글(String 토큰, String 번호, String 일){ return !관리됨(토큰)? null : 번호!=null && 일!=null && 게시.관리(번호,일)? new 결과(true,"처리했습니다.") : new 결과(false,"처리하지 못했습니다."); }
+
 
     /** 웹 개설 — 한 주소에서 한 시간에 몇 개, 전체 몇 개까지만. 장부가 넘쳐 서비스가 멈추는 것을 막는다. */
     public 결과 개설(String 비밀번호, String 주소) {
         if (비밀번호==null || 비밀번호.length()<8 || 비밀번호.length()>200) return new 결과(false,"비밀번호는 8자 이상 200자 이하");
-        if (계좌들.size()>=계좌한도) return new 결과(false,"지금은 새 계좌를 만들 수 없음");
-        if (!횟수.세기("개설",주소,개설한도,System.currentTimeMillis())) return new 결과(false,"한 시간 뒤 다시 — 계좌를 너무 많이 만듦");
+        if (계좌들.size()>=계좌한도) return new 결과(false,"지금은 새로 가입할 수 없음");
+        if (!횟수.세기("개설",주소,개설한도,System.currentTimeMillis())) return new 결과(false,"한 시간 뒤 다시 — 가입을 너무 많이 함");
         return 개설(비밀번호);
     }
     public 결과 로그아웃(String 토큰){ boolean ok = 토큰!=null && 세션들.remove(sha256(토큰.getBytes()))!=null; if(ok) 저장소.저장(회원들,계좌들,세션들); return new 결과(ok, ok?"로그아웃":"이미 로그아웃됨"); }
@@ -183,7 +199,7 @@ public class 은행 {
     public 결과 로그인(String 계좌번호, String 비밀번호) {
         회원 u=회원들.get(계좌번호);
         boolean ok = (u!=null) && 비번.맞음(비밀번호, u.비번해시);
-        if (!ok) { if(u==null) 비번.맞음(비밀번호, "scrypt$32768$8$3$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="); return new 결과(false,"계좌번호 또는 비밀번호가 틀림"); }
+        if (!ok) { if(u==null) 비번.맞음(비밀번호, "scrypt$32768$8$3$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="); return new 결과(false,"아이디 또는 비밀번호가 틀림"); }
         String t=발급(계좌번호); 저장소.저장(회원들, 계좌들, 세션들);
         return new 결과(true,"로그인", Map.of("계좌번호",계좌번호,"토큰",t));
     }
@@ -192,7 +208,7 @@ public class 은행 {
         long 이제=System.currentTimeMillis();
         if(!제한.허용(계좌번호,주소,이제)) return new 결과(false,"로그인 시도가 너무 많음 — 15분 뒤 다시");
         결과 r=로그인(계좌번호,비밀번호);
-        if(r.성공) { 제한.성공(계좌번호); return new 결과(true,"로그인",Map.of("계좌번호",계좌번호,"토큰",((Map<String,Object>) r.값).get("토큰"),"아이디",회원들.get(계좌번호).아이디)); } else 제한.실패(계좌번호,주소,이제);
+        if(r.성공) { 제한.성공(계좌번호); return new 결과(true,"로그인",Map.of("계좌번호",계좌번호,"토큰",((Map<String,Object>) r.값).get("토큰"),"아이디",회원들.get(계좌번호).아이디,"운영자",운영자(계좌번호))); } else 제한.실패(계좌번호,주소,이제);
         return r;
     }
     /** 웹 예금 — 소유자가 발행한 전표가 있어야만 들어간다. */

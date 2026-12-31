@@ -22,6 +22,10 @@ public class 서버 {
         s.createContext("/api/가입", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.가입(m.get("아이디"), m.get("비번"), m.get("이메일"), "true".equals(m.get("동의")), 주소(ex))); });
         s.createContext("/api/아이디설정", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.아이디설정(토큰(ex), m.get("비번"), m.get("아이디"), m.get("이메일"), "true".equals(m.get("동의")), 주소(ex)); }));
         s.createContext("/api/비번재설정", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.비번재설정(m.get("아이디"), m.get("코드"), m.get("비번"), 주소(ex))); });
+        s.createContext("/api/관리", ex -> { if(옵션(ex)) return; 관리답(ex, 은.관리(토큰(ex))); });
+        s.createContext("/api/관리회원", ex -> { if(옵션(ex)) return; 관리답(ex, 은.관리회원(토큰(ex), 제이슨.읽기(몸(ex)).get("찾기"))); });
+        s.createContext("/api/관리재설정", ex -> { if(옵션(ex)) return; var m=제이슨.읽기(몸(ex)); var r=은.관리재설정(토큰(ex), m.get("비번"), m.get("아이디"), 주소(ex)); if(r==null) 관리답(ex,null); else 보냄(ex, r.성공?200:400, 제이슨.쓰기("성공",String.valueOf(r.성공),"말",r.말)); });
+        s.createContext("/api/관리글", ex -> { if(옵션(ex)) return; var m=제이슨.읽기(몸(ex)); var r=은.관리글(토큰(ex), m.get("번호"), m.get("일")); if(r==null) 관리답(ex,null); else 보냄(ex, r.성공?200:400, 제이슨.쓰기("성공",String.valueOf(r.성공),"말",r.말)); });
         s.createContext("/api/내계정", ex -> { if(옵션(ex)) return; String r=은.내계정(토큰(ex)); 보냄(ex, r==null?401:200, r==null?제이슨.쓰기("성공","false","말","로그인 필요"):r); });
         s.createContext("/api/로그인", ex -> { var m=제이슨.읽기(몸(ex)); 인증(ex, 은.로그인(은.찾음(m.getOrDefault("아이디", m.get("계좌번호"))), m.get("비번"), ex.getRequestHeaders().getFirst("X-Real-IP"))); });
         s.createContext("/api/나", ex -> { if(옵션(ex)) return; 계좌 c=은.보기(토큰(ex)); if(c==null){ 보냄(ex,401,제이슨.쓰기("성공","false","말","로그인 필요")); return; }
@@ -109,6 +113,8 @@ public class 서버 {
     static void 머리(HttpExchange ex){ var h=ex.getResponseHeaders(); h.set("Access-Control-Allow-Origin","*"); h.set("Access-Control-Allow-Headers","Authorization,Content-Type"); h.set("Access-Control-Allow-Methods","GET,POST,OPTIONS"); h.set("Content-Type","application/json; charset=utf-8"); }
     static String 몸(HttpExchange ex) throws IOException { return new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8); }
     static String 토큰(HttpExchange ex){ String h=ex.getRequestHeaders().getFirst("Authorization"); return (h!=null && h.startsWith("Bearer "))? h.substring(7) : null; }
+    /** 운영자가 아니면 정말 없는 주소와 똑같이 답한다. */
+    static void 관리답(HttpExchange ex, String r) throws IOException { 보냄(ex, r==null?404:200, r==null?제이슨.쓰기("성공","false","말","없는 주소"):r); }
     static int 점수(HttpExchange ex){ String h=ex.getRequestHeaders().getFirst("X-AI"); return h!=null && h.matches("\\d{1,3}")? Integer.parseInt(h) : 0; }
     static String 주소(HttpExchange ex){ return ex.getRequestHeaders().getFirst("X-Real-IP"); }
     static String 뿌리(HttpExchange ex){ String h=ex.getRequestHeaders().getFirst("X-Public-Host"); return h!=null && h.matches("[a-z0-9.-]{4,200}")? "https://"+h : null; }

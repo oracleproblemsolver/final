@@ -158,6 +158,7 @@ public class 경매장 {
         if (운영 || 나.equals(k.주는) || 나.equals(k.받는)) g = g.substring(0, g.length()-1)+","+제이슨.쓰기("주는말",k.주는말,"받는말",k.받는말).substring(1);
         return !운영 ? g : g.substring(0, g.length()-1)+","+제이슨.쓰기("점수",k.점수,"AI",k.AI,"까닭",k.까닭).substring(1);
     }
+    synchronized long 살필수() { return 건들.values().stream().filter(k -> k.모의 != 장부.실제() && Set.of("보류","분쟁","취소확인").contains(k.상태)).count(); }
     /** 맡아 둔 크레딧의 합 — 시험이 새거나 불어난 것이 없는지 볼 때 쓴다. */
     synchronized long 맡은합() { return 건들.values().stream().filter(k -> k.맡았나 && k.모의 != 장부.실제()).mapToLong(k -> k.값).sum(); }
     private static String[] 안됨(String 말) { return new String[]{null, 말}; }

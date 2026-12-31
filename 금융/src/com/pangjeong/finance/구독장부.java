@@ -140,6 +140,14 @@ public class 구독장부 {
     /** 거래가 환불돼 수수료를 돌려줄 때 — 이미 매출로 바꿔 모자라면 바꾼 것을 그만큼 되돌린다. 회원의 환불이 막히지 않게. */
     private boolean 떼있나(long 떼) { 칸 우 = 칸(운영); long 모자람 = 떼 - 잔(우); if (모자람 <= 0) return true; if (!실제() || 모자람 > 바꾼수) return false; 바꾼원 -= 바꾼원*모자람/바꾼수; 바꾼수 -= 모자람; 더(운영, 우, 모자람, "거래 환불: 바꾼 수수료 되돌림"); return true; }
     private String 수수료글() { 칸 c = 칸(운영); return "\"수수료\":"+제이슨.쓰기("쌓인",c.크레딧,"원",원으로(c.크레딧),"바꾼",바꾼수,"바꾼원",바꾼원)+","; }
+    /** 관리 화면의 셈 — 실제 돈만. 판돈은 환불한 것을 뺀 값, 도는크레딧은 회원들이 가진 것. */
+    synchronized String 운영셈() {
+        long 판 = 0, 돌려 = 0, 건 = 0, 기다림 = 0, 돎 = 0; StringJoiner j = new StringJoiner(","); List<주문> l = new ArrayList<>(주문들.values()); Collections.reverse(l); int n = 0;
+        for (주문 o : l) { if (o.모의 || o.종류.equals("수수료")) continue; if (o.상태.equals("대기")) { 기다림++; } else { 판 += o.금액; 건++; if (o.상태.equals("환불됨") || o.상태.equals("취소")) 돌려 += o.환불액 > 0 ? o.환불액 : o.금액; } if (n++ < 20) j.add(제이슨.쓰기("이름",이름(o),"금액",o.금액,"상태",o.상태,"때",o.때)); }
+        for (var e : 칸들.entrySet()) if (!e.getKey().equals(운영)) 돎 += e.getValue().크레딧;
+        return "\"판돈\":"+(판-돌려)+",\"결제수\":"+건+",\"대기수\":"+기다림+",\"도는크레딧\":"+돎+",\"주문들\":["+j+"]";
+    }
+    synchronized long 가진크레딧(String 계좌) { 칸 c = 칸들.get(계좌); return c == null ? 0 : 잔(c); }
     synchronized long 바꾼수수료() { return 바꾼수; }
     synchronized long 쌓인수수료() { 칸 c = 칸들.get(운영); return c == null ? 0 : 잔(c); }
     private String 이체(String 주는, String 받는, long 값, String 뜻, String 번호) {

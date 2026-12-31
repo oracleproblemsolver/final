@@ -79,7 +79,7 @@ export default function 게시판() {
   return (
     <div className={s.틀}>
       <section className={s.판}><h2>순위는 이렇게 정합니다</h2><p>내 파일로 실험하고 <b>서버 검증</b>을 받으면 통과한 항목이 쌓입니다. 글에 붙인 실험들의 <b>통과한 항목을 더한 값</b>이 클수록 위에 뜹니다.</p><p className={s.작게}>실험 하나에 100개까지 세고, 겹친 줄과 예시 파일은 세지 않습니다. 크레딧이나 요금제로 점수를 살 수는 없습니다. 서버는 계산이 맞는지를 확인할 뿐, 올린 자료가 사실인지는 확인하지 않습니다.</p>
-        {나 === null ? <p className={s.알림} style={{ margin: "12px 0 0" }}>글을 쓰려면 오른쪽 위에서 로그인하거나 계좌를 만드세요. 계좌번호는 공개되지 않고 별명만 보입니다.</p>
+        {나 === null ? <p className={s.알림} style={{ margin: "12px 0 0" }}>글을 쓰려면 오른쪽 위에서 로그인하거나 회원가입하세요. 아이디는 공개되지 않고 별명만 보입니다.</p>
           : 내 && <form className={s.줄} onSubmit={async (e) => { e.preventDefault(); const r = await 안(() => 뱅.별명짓기(new FormData(e.target).get("이름"))); await 목새로(); 내새로(); 말놓기(r.말); }}><label style={{ maxWidth: 200 }}>내 별명<input name="이름" key={내.별명} defaultValue={내.별명} maxLength={12} required /></label><button className={s.버튼}>별명 바꾸기</button><button type="button" className={`${s.버튼} ${s.켜짐}`} onClick={() => 쓰기(null)}>글쓰기</button><span className={s.작게}>내 글 {내.글.length}/{내.글한도}개{내.글한도 < 100 && <> · <Link href="/credit/">더 쓰기</Link></>}</span></form>}</section>
       {말 && <p className={s.알림} role="status">{말}</p>}
       <div className={s.줄} style={{ margin: "0 0 12px" }}>{["순위", "최신"].map((k) => <button key={k} className={`${s.버튼} ${정렬 === k ? s.켜짐 : ""}`} aria-pressed={정렬 === k} onClick={() => { 정렬놓기(k); 쪽놓기(1); }}>{k === "순위" ? "통과 많은 순" : "최신순"}</button>)}</div>

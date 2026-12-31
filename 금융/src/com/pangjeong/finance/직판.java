@@ -36,7 +36,7 @@ public class 직판 {
     /** 등록 — 되면 null, 아니면 까닭. */
     public synchronized String 등록(String 계좌, String 아이디, String 키, String 값) {
         if (아이디 == null || !아이디.matches("[A-Za-z0-9_.@-]{2,40}") || 빔(키) || 빔(값)) return "페이앱 아이디와 연동 KEY · VALUE 를 확인";
-        if (판매자들.values().stream().anyMatch(p -> p.아이디.equals(아이디) && !p.계좌.equals(계좌))) return "이미 다른 계좌에 등록된 페이앱 아이디";
+        if (판매자들.values().stream().anyMatch(p -> p.아이디.equals(아이디) && !p.계좌.equals(계좌))) return "이미 다른 회원에게 등록된 페이앱 아이디";
         판매자들.put(계좌, new 판매자(계좌, 아이디, 지문(아이디, 키), 지문(아이디, 값))); 저장(); return null;
     }
     public synchronized boolean 연결됨(String 계좌) { return 판매자들.containsKey(계좌); }

@@ -62,6 +62,8 @@ public class 게시판 {
         글 g = 보이는(계좌, 번호); if (g == null) return "없는 글입니다."; if (g.계좌.equals(계좌)) return "내 글은 신고할 수 없습니다."; String 나 = 은행.sha256(("신고|"+번호+"|"+계좌).getBytes(StandardCharsets.UTF_8)).substring(0,16);
         if (!g.신고.contains(나) && g.신고.size() < 20) { g.신고.add(나); if (g.신고.size() >= 가림수 && g.상태.isEmpty()) g.상태 = "가림"; 저장(); } return null;
     }
+    /** 운영자가 볼 글 — 신고가 있거나 가려진 것 */
+    public synchronized String 볼글() { StringJoiner j = new StringJoiner(","); for (글 g : 글들.values()) if (!g.신고.isEmpty() || !g.상태.isEmpty() && !g.상태.equals("확인")) j.add(제이슨.쓰기("번호",g.번호,"제목",g.제목,"본문",g.본문,"상태",g.상태,"신고",g.신고.size(),"때",g.때)); return "["+j+"]"; }
     /** 운영자 도구: 가림 · 확인(다시 보이고, 고치기 전까지 신고로 안 가려짐) · 지움 */
     public synchronized boolean 관리(String 번호, String 일) { 글 g = 글들.get(번호); if (g == null) return false; switch (일) { case "가림" -> g.상태 = "가림"; case "확인" -> { g.상태 = "확인"; g.신고.clear(); } case "지움" -> { 글들.remove(번호); 댓글들.values().removeIf(d -> d.글.equals(번호)); } default -> { return false; } } 저장(); return true; }
     public synchronized String 글쓴이(String 계좌, String 번호) { 글 g = 보이는(계좌, 번호); return g == null || 가려짐(g) ? null : g.계좌; }
