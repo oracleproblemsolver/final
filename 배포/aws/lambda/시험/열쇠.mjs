@@ -8,7 +8,7 @@ const 나 = fileURLToPath(import.meta.url), L = 나.replace(/시험\/열쇠\.mjs
 const { 읽, 쓰, F } = await import(L + '시험/파일표.mjs');
 const 몫 = process.argv[2];
 if (몫 === 'aws') {   // 가짜 aws 명령
-  const a = process.argv.slice(3), 입 = a.includes('--cli-input-json') ? JSON.parse(fs.readFileSync(0, 'utf8')) : {}, 뒤 = (k) => a[a.indexOf(k) + 1], s = 읽(), 낸 = (o) => { 쓰(s); if (o) console.log(JSON.stringify(o)); process.exit(0); }, 틀 = (m) => { console.error(m); process.exit(254); };
+  const a = process.argv.slice(3), 입 = a.includes('--cli-input-json') ? JSON.parse(fs.readFileSync(a[a.indexOf('--cli-input-json') + 1].slice(7), 'utf8')) : {}, 뒤 = (k) => a[a.indexOf(k) + 1], s = 읽(), 낸 = (o) => { 쓰(s); if (o) console.log(JSON.stringify(o)); process.exit(0); }, 틀 = (m) => { console.error(m); process.exit(254); };
   switch (a[0] + ' ' + a[1]) {
     case 'dynamodb get-item': { const i = s.db[입.Key.pk.S]; 낸(i && { Item: i }); } case 'dynamodb put-item': s.db[입.Item.pk.S] = 입.Item; 낸(); case 'dynamodb delete-item': delete s.db[입.Key.pk.S]; 낸();
     case 'ssm put-parameter': s.ssm[입.Name] = 입.Value; 낸({}); case 'ssm get-parameter': s.ssm[뒤('--name')] ? 낸({ Parameter: { Value: s.ssm[뒤('--name')] } }) : 틀('ParameterNotFound'); case 'ssm delete-parameter': s.ssm[뒤('--name')] ? (delete s.ssm[뒤('--name')], 낸()) : 틀('ParameterNotFound');
@@ -41,6 +41,6 @@ if (!몫) {
   검('복구 조각 하나로는 못 되살림', !도('restore', D + '/a').ok); r = 도('restore', D + '/a', D + '/b'); 검('AWS 조각 둘을 잃어도 복구 조각 둘로 되살림', r.ok && 웹('/api/로그인', { 계좌번호: u.계좌번호, 비번: 'pw-for-test-1' })[0] === 200, r.글); 검('되살린 뒤 옛 조각은 섞이지 않음', 읽().env.KEYSHARE.split(':')[0] !== gen && !읽().db['keyshare#' + gen]);
   도('saved'); 검('내려받은 뒤 여기 남은 것을 지움', !fs.existsSync(D + '/recovery-1.txt'));
   // 권한이 없어 못 모으면 되돌린다
-  쓰({ db: {}, ssm: {}, env: { TABLE: 'pangjeong-bank' } }); 웹('/api/개설', { 비번: 'pw-for-test-1' }); fs.writeFileSync(D + '/bin/aws', `#!/bin/bash\nif [ "$1 $2" = "ssm put-parameter" ]; then cat >/dev/null; exit 0; fi\nexec ${process.execPath} ${JSON.stringify(나)} aws "$@"\n`, { mode: 0o755 }); r = 도('split'); 검('조각을 못 모으면 전 상태로 되돌리고 사이트는 계속 돎', !r.ok && !읽().env.KEYSHARE && !!읽().db.vault && 웹('/api/개설', { 비번: 'pw-for-test-2' })[0] === 200, r.글);
+  쓰({ db: {}, ssm: {}, env: { TABLE: 'pangjeong-bank' } }); 웹('/api/개설', { 비번: 'pw-for-test-1' }); fs.writeFileSync(D + '/bin/aws', `#!/bin/bash\nif [ "$1 $2" = "ssm put-parameter" ]; then exit 0; fi\nexec ${process.execPath} ${JSON.stringify(나)} aws "$@"\n`, { mode: 0o755 }); r = 도('split'); 검('조각을 못 모으면 전 상태로 되돌리고 사이트는 계속 돎', !r.ok && !읽().env.KEYSHARE && !!읽().db.vault && 웹('/api/개설', { 비번: 'pw-for-test-2' })[0] === 200, r.글);
   console.log(`== ${좋}/${모두} 통과 ==`); fs.rmSync(D, { recursive: true, force: true }); process.exit(좋 === 모두 ? 0 : 1);
 }

@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const N = 'pangjeong-bank', HERE = dirname(fileURLToPath(import.meta.url)), FILES = [1, 2].map(i => `${HERE}/recovery-${i}.txt`), 금고 = createRequire(import.meta.url)(HERE + '/vault.js');
-const aws = (args, input) => { const o = execFileSync('aws', [...args, '--output', 'json', ...(input ? ['--cli-input-json', 'file:///dev/stdin'] : [])], { input: input && JSON.stringify(input), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).trim(); return o ? JSON.parse(o) : {}; };
+// 넘길 값은 나만 읽는 임시 파일로 준다 (명령줄에 남지 않고, 끝나면 바로 지운다)
+const aws = (args, input) => { const d = input && fs.mkdtempSync('/tmp/keys-'); try { if (d) fs.writeFileSync(d + '/in', JSON.stringify(input), { mode: 0o600 }); const o = execFileSync('aws', [...args, '--output', 'json', ...(d ? ['--cli-input-json', `file://${d}/in`] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).trim(); return o ? JSON.parse(o) : {}; } finally { if (d) fs.rmSync(d, { recursive: true, force: true }); } };
 const wait = () => execFileSync('aws', ['lambda', 'wait', 'function-updated-v2', '--function-name', N]), 쉼 = ms => new Promise(r => setTimeout(r, ms));
 const 설정 = () => aws(['lambda', 'get-function-configuration', '--function-name', N]).Environment?.Variables || {};
 const 바꿈 = (v) => { const e = 설정(); if (v) e.KEYSHARE = v; else delete e.KEYSHARE; aws(['lambda', 'update-function-configuration'], { FunctionName: N, Environment: { Variables: e } }); wait(); };
