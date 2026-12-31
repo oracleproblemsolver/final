@@ -34,7 +34,7 @@ if aws lambda get-function --function-name $N >/dev/null 2>&1; then aws lambda u
   [ "$(aws lambda get-function-configuration --function-name $N --query Runtime --output text)" = $RT ] || aws lambda update-function-configuration --function-name $N --runtime $RT >/dev/null   # 코드는 두 버전에서 다 돌므로 코드부터 바꾸고 실행 환경을 올린다
 else aws lambda create-function --function-name $N --runtime $RT --handler index.handler --architectures x86_64 --memory-size 1024 --timeout 25 --role arn:aws:iam::$A:role/$N --environment "Variables={TABLE=$N}" --zip-file fileb://$B/f.zip >/dev/null; fi
 aws lambda wait function-active-v2 --function-name $N; aws lambda wait function-updated-v2 --function-name $N
-step keys; node ~/bank/key-split.mjs split
+step keys; node ~/bank/key-split.mjs split || echo '열쇠 나누기가 끝나지 않았습니다. 사이트는 돌고 있습니다. 위 글을 보내 주세요.'
 step url
 aws lambda get-function-url-config --function-name $N >/dev/null 2>&1 || aws lambda create-function-url-config --function-name $N --auth-type NONE >/dev/null
 aws lambda add-permission --function-name $N --statement-id url --action lambda:InvokeFunctionUrl --principal '*' --function-url-auth-type NONE >/dev/null 2>&1 || true
