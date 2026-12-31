@@ -23,8 +23,11 @@ function 만료() { 로그아웃(); 저장(번호키, null); 저장(만료키, t
 export const 만료됐나 = () => !!불러(만료키, false);
 export const 만료지움 = () => 저장(만료키, null);
 
-export const 개설   = (비번) => 호출("/개설", { method: "POST", 몸: { 비번 }, 인증: false });
-export const 로그인  = (계좌번호, 비번) => 호출("/로그인", { method: "POST", 몸: { 계좌번호, 비번 }, 인증: false });
+export const 가입    = (아이디, 비번, 이메일, 동의) => 호출("/가입", { method: "POST", 몸: { 아이디, 비번, 이메일, 동의: String(!!동의) }, 인증: false });
+export const 로그인  = (아이디, 비번) => 호출("/로그인", { method: "POST", 몸: { 아이디, 비번 }, 인증: false });   // 옛 계좌번호도 받는다
+export const 비번재설정 = (아이디, 코드, 비번) => 호출("/비번재설정", { method: "POST", 몸: { 아이디, 코드, 비번 }, 인증: false });
+export const 아이디설정 = (비번, 아이디, 이메일, 동의) => 호출("/아이디설정", { method: "POST", 몸: { 비번, 아이디, 이메일, 동의: String(!!동의) } });
+export const 내계정  = () => 호출("/내계정");
 export const 나      = () => 호출("/나");
 export const 예금    = (전표) => 호출("/예금", { method: "POST", 몸: { 전표 } });   // 소유자가 발행한 1회용 전표
 export const 판매자등록 = (아이디, 연동키, 연동값) => 호출("/판매자등록", { method: "POST", 몸: { 아이디, 연동키, 연동값 } });

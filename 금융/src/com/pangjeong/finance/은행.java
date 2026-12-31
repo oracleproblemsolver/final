@@ -30,7 +30,7 @@ public class 은행 {
     final 저장소 저장소;
     public final 수익원장 수익;   // 은행이 버는 돈(수수료)이 쌓이는 장부 — 웹에 안 열고 소유자(AWS)만 읽는다
     final 로그인제한 제한; final 예금전표 전표; public final 직판 직판; public final 구독장부 구독; public final 게시판 게시; public final 경매장 경매; final 횟수제한 횟수;
-    static final int 세션한도 = 5, 개설한도 = 5, 주문한도 = 20, 확인한도 = 60, 글쓰기한도 = 20, 댓글한도 = 30, 계좌한도 = 1200;
+    static final int 세션한도 = 5, 개설한도 = 5, 주문한도 = 20, 확인한도 = 60, 가입확인한도 = 30, 글쓰기한도 = 20, 댓글한도 = 30, 계좌한도 = 1200;
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
@@ -74,6 +74,33 @@ public class 은행 {
         저장소.저장(회원들, 계좌들, 세션들);
         return new 결과(true,"개설됨", Map.of("계좌번호",번호,"토큰",토큰,"장부루트",장부루트()));
     }
+
+    // ── 가입 · 아이디 : 웹에서는 아이디 · 비밀번호 · 이메일로 만든다. 계좌번호는 저절로 생기고, 옛 번호 계좌도 그대로 들어온다 ──
+    private 회원 아이디로(String 아이디){ if(아이디.isEmpty()) return null; for(회원 u : 회원들.values()) if(u.아이디.equals(아이디)) return u; return null; }
+    /** 아이디나 계좌번호로 친 것을 계좌번호로. 모르면 친 것 그대로. */
+    public String 찾음(String 친것){ if(친것==null) return null; 회원 u=아이디로(회원.다듬(친것)); return u!=null? u.계좌번호 : 식별.다듬기(친것); }
+    public synchronized 결과 가입(String 아이디, String 비밀번호, String 이메일, boolean 동의, String 주소){
+        String id=회원.다듬(아이디), 메일=이메일==null?"":이메일.trim(), 말=회원.아이디까닭(id); if(말==null) 말=회원.비번까닭(비밀번호,id); if(말==null) 말=회원.이메일까닭(메일); if(말==null && !동의) 말="이용약관과 개인정보 처리방침에 동의해야 가입할 수 있습니다."; if(말!=null) return new 결과(false,말);
+        if(!횟수.세기("가입확인",주소,가입확인한도,System.currentTimeMillis())) return new 결과(false,"한 시간 뒤에 다시 하세요."); if(아이디로(id)!=null) return new 결과(false,"이미 쓰는 아이디입니다.");
+        결과 r=개설(비밀번호,주소); if(!r.성공) return r; Map<String,Object> v=(Map<String,Object>) r.값; 회원 u=회원들.get(v.get("계좌번호")); u.아이디=id; u.이메일=메일; u.동의때=System.currentTimeMillis(); 저장소.저장(회원들,계좌들,세션들);
+        return new 결과(true,"가입했습니다.",Map.of("계좌번호",u.계좌번호,"토큰",v.get("토큰"),"아이디",id));
+    }
+    /** 번호로만 쓰던 계좌에 아이디와 이메일을 붙이거나, 이메일을 바꾼다. 비밀번호를 다시 묻는다. 아이디는 한 번 정하면 못 바꾼다. */
+    public synchronized 결과 아이디설정(String 토큰, String 비밀번호, String 아이디, String 이메일, boolean 동의, String 주소){
+        String a=누구(토큰); if(a==null) return 손님; 회원 u=회원들.get(a); String id=u.아이디.isEmpty()? 회원.다듬(아이디) : u.아이디, 메일=이메일==null?"":이메일.trim(), 말=회원.아이디까닭(id); if(말==null) 말=회원.이메일까닭(메일); if(말==null && !동의) 말="이용약관과 개인정보 처리방침에 동의해야 합니다."; if(말!=null) return new 결과(false,말);
+        long 이제=System.currentTimeMillis(); if(!제한.허용(a,주소,이제)) return new 결과(false,"비밀번호를 너무 많이 틀렸습니다. 15분 뒤에 다시 하세요."); if(비밀번호==null || !비번.맞음(비밀번호,u.비번해시)){ 제한.실패(a,주소,이제); return new 결과(false,"비밀번호가 맞지 않습니다."); }
+        회원 o=아이디로(id); if(o!=null && o!=u) return 횟수.세기("가입확인",주소,가입확인한도,이제)? new 결과(false,"이미 쓰는 아이디입니다.") : new 결과(false,"한 시간 뒤에 다시 하세요."); u.아이디=id; u.이메일=메일; u.동의때=이제; 저장소.저장(회원들,계좌들,세션들); return new 결과(true,"저장했습니다. 이제 아이디로 로그인할 수 있습니다.");
+    }
+    /** 소유자만 (AWS 에서 직접). 코드의 원문은 여기 한 번만 나오고 장부에는 해시만 남는다. */
+    synchronized String 재설정발급(String 친것){ 회원 u=회원들.get(찾음(친것)); if(u==null) return "없는 회원입니다."; String 코드=새토큰().replaceAll("[-_]","x").substring(0,20); u.재설정=sha256(("재설정|"+u.계좌번호+"|"+코드).getBytes(java.nio.charset.StandardCharsets.UTF_8)); u.재설정끝=System.currentTimeMillis()+회원.재설정때; 저장소.저장(회원들,계좌들,세션들);
+        return "아이디: "+(u.아이디.isEmpty()? "(없음) "+u.계좌번호 : u.아이디)+"\n가입한 이메일: "+(u.이메일.isEmpty()?"(없음)":u.이메일)+"\n재설정 코드 (24시간, 한 번): "+코드; }
+    public synchronized 결과 비번재설정(String 친것, String 코드, String 새비번, String 주소){
+        String a=찾음(친것); long 이제=System.currentTimeMillis(); if(!제한.허용(a,주소,이제)) return new 결과(false,"너무 많이 틀렸습니다. 15분 뒤에 다시 하세요."); 회원 u=회원들.get(a); String 말=회원.비번까닭(새비번,u==null?"":u.아이디); if(말!=null) return new 결과(false,말);
+        boolean ok=u!=null && !u.재설정.isEmpty() && 이제<u.재설정끝 && 코드!=null && java.security.MessageDigest.isEqual(u.재설정.getBytes(), sha256(("재설정|"+a+"|"+코드.trim()).getBytes(java.nio.charset.StandardCharsets.UTF_8)).getBytes()); if(!ok){ 제한.실패(a,주소,이제); return new 결과(false,"아이디나 재설정 코드가 맞지 않습니다."); }
+        u.비번해시=비번.해시(새비번); u.재설정=""; u.재설정끝=0; 세션들.values().removeIf(s->s.계좌번호.equals(a)); 제한.성공(a); String t=발급(a); 저장소.저장(회원들,계좌들,세션들); return new 결과(true,"비밀번호를 바꿨습니다.",Map.of("계좌번호",a,"토큰",t,"아이디",u.아이디));
+    }
+    /** 내 계정 — 아이디 · 가린 이메일 */
+    public String 내계정(String 토큰){ String a=누구(토큰); if(a==null) return null; 회원 u=회원들.get(a); return 제이슨.쓰기("성공",true,"계좌번호",a,"아이디",u.아이디,"이메일",u.가린이메일()); }
 
     /** 웹 개설 — 한 주소에서 한 시간에 몇 개, 전체 몇 개까지만. 장부가 넘쳐 서비스가 멈추는 것을 막는다. */
     public 결과 개설(String 비밀번호, String 주소) {
@@ -165,7 +192,7 @@ public class 은행 {
         long 이제=System.currentTimeMillis();
         if(!제한.허용(계좌번호,주소,이제)) return new 결과(false,"로그인 시도가 너무 많음 — 15분 뒤 다시");
         결과 r=로그인(계좌번호,비밀번호);
-        if(r.성공) 제한.성공(계좌번호); else 제한.실패(계좌번호,주소,이제);
+        if(r.성공) { 제한.성공(계좌번호); return new 결과(true,"로그인",Map.of("계좌번호",계좌번호,"토큰",((Map<String,Object>) r.값).get("토큰"),"아이디",회원들.get(계좌번호).아이디)); } else 제한.실패(계좌번호,주소,이제);
         return r;
     }
     /** 웹 예금 — 소유자가 발행한 전표가 있어야만 들어간다. */

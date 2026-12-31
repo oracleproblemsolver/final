@@ -4,6 +4,7 @@
 #   bash owner.sh trade on|off               회원끼리의 크레딧 거래 · 경매장 · 응원을 열거나 닫는다
 #   bash owner.sh cash on|off                경매장의 크레딧 ↔ 현금 거래를 열거나 닫는다 (열기 전에 금융감독원 1332 에 등록이 필요한지 묻기)
 #   bash owner.sh ai                         수상한 거래를 보는 AI 가 대답하는지 확인
+#   bash owner.sh reset <아이디나 계좌번호>       비밀번호를 잊은 회원의 일회용 코드. 화면에 나온 이메일로 직접 보낸다
 #   bash owner.sh keys                       열쇠 조각이 세 곳에 나뉘어 있고 장부가 잠겼는지 확인
 #   bash owner.sh keys aws                   복구 조각 둘을 아마존의 다른 두 곳(SSM · S3)에 넣고 여기 파일을 지운다
 #   bash owner.sh keys restore               서버 쪽 조각을 잃었을 때 복구 조각으로 되살려 다시 나눈다

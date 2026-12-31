@@ -1,0 +1,40 @@
+name: deploy
+# 손으로만 돌린다. 만드는 일(권한 없음)과 올리는 일(AWS 에 함수 코드만 바꾸는 권한)을 나눈다. 연결: 배포/aws/lambda/autodeploy.sh
+on: { workflow_dispatch: {} }
+permissions: {}
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    container: public.ecr.aws/amazonlinux/amazonlinux:2023
+    timeout-minutes: 30
+    steps:
+      - run: dnf install -y -q sudo git tar gzip unzip findutils which python3 binutils gcc curl-minimal >/dev/null
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          for f in deploy.sh; do curl -sfO "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/%EB%B0%B0%ED%8F%AC/aws/lambda/$f"; done
+          BUILD_ONLY=1 bash deploy.sh ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with: { name: bank, path: /tmp/bankbuild/f.zip, retention-days: 1, if-no-files-found: error }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { id-token: write }
+    env: { AWS_DEFAULT_REGION: ap-southeast-2, AWS_PAGER: '' }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: bank }
+      - name: AWS 에 들어가기
+        env: { ACCOUNT: '${{ secrets.AWS_ACCOUNT }}' }
+        run: |
+          T=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value); echo "::add-mask::$T"
+          echo "sub: $(echo "$T" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -o '"sub":"[^"]*"')"
+          umask 077; echo "$T" > "$RUNNER_TEMP/t"
+          { echo "AWS_WEB_IDENTITY_TOKEN_FILE=$RUNNER_TEMP/t"; echo "AWS_ROLE_ARN=arn:aws:iam::$ACCOUNT:role/pangjeong-bank-deploy"; echo "AWS_ROLE_SESSION_NAME=github"; } >> "$GITHUB_ENV"
+      - name: 올리기
+        run: |
+          aws lambda update-function-code --function-name pangjeong-bank --zip-file fileb://f.zip >/dev/null
+          aws lambda wait function-updated-v2 --function-name pangjeong-bank; echo DEPLOYED

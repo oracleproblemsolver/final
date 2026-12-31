@@ -9,7 +9,7 @@ import java.util.regex.*;
 /**
  * 저장소 — DB(SQL·NoSQL)도 WAS도 쓰지 않는다. 상태는 XML 파일에만 둔다.
  *   가용성(A): 파일 하나로 끝 — 외부 DB·서버 장애점이 없다. 오프라인 복원 가능.
- *   기밀성(C): 개인정보를 적지 않는다 — 식별번호·scrypt 해시·세션 SHA-256 만. 털려도 복원 불가.
+ *   기밀성(C): 비밀번호와 토큰은 되돌릴 수 없는 값만 적는다. 이메일은 원문이라, 배포에서는 장부째 쪼갠 열쇠로 잠근다 (index.mjs).
  * XML 자체는 WASM 파서(프론트 lib/xml-wasm)로도 읽히도록 평평한 스키마를 쓴다.
  */
 public class 저장소 {
@@ -25,7 +25,7 @@ public class 저장소 {
         StringBuilder b = new StringBuilder();
         b.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<장부 루트=\"").append(식별.루트(new ArrayList<>(계좌들.keySet()))).append("\">\n");
         b.append("  <회원들>\n");
-        for (회원 u : 회원들.values()) b.append("    <회원 번호=\"").append(esc(u.계좌번호)).append("\" 비번=\"").append(esc(u.비번해시)).append("\"/>\n");
+        for (회원 u : 회원들.values()) b.append("    <회원 번호=\"").append(esc(u.계좌번호)).append("\" 비번=\"").append(esc(u.비번해시)).append("\" 아이디=\"").append(esc(u.아이디)).append("\" 이메일=\"").append(esc(u.이메일)).append("\" 동의때=\"").append(u.동의때).append("\" 재설정=\"").append(esc(u.재설정)).append("\" 재설정끝=\"").append(u.재설정끝).append("\"/>\n");
         b.append("  </회원들>\n  <계좌들>\n");
         for (Map.Entry<String,계좌> e : 계좌들.entrySet()) {
             계좌 c = e.getValue();
@@ -42,7 +42,7 @@ public class 저장소 {
     public synchronized void 불러오기(Map<String,회원> 회원들, Map<String,계좌> 계좌들, Map<String,은행.세션> 세션들) {
         if (!Files.isRegularFile(장부)) return;
         String xml; try { xml = Files.readString(장부, StandardCharsets.UTF_8); } catch (IOException e) { return; }
-        for (String seg : 조각(xml, "회원")) { String n=attr(seg,"번호"); if(!n.isEmpty()) 회원들.put(n, new 회원(n, attr(seg,"비번"))); }
+        for (String seg : 조각(xml, "회원")) { String n=attr(seg,"번호"); if(n.isEmpty()) continue; 회원 u=new 회원(n, attr(seg,"비번")); u.아이디=attr(seg,"아이디"); u.이메일=attr(seg,"이메일"); u.동의때=롱(seg,"동의때"); u.재설정=attr(seg,"재설정"); u.재설정끝=롱(seg,"재설정끝"); 회원들.put(n, u); }
         for (String blk : 블록(xml, "계좌")) {
             String n=attr(blk,"번호"); if(n.isEmpty()) continue;
             계좌 c=new 계좌(); c.신용한도=롱(blk,"신용한도"); c.신용사용=롱(blk,"신용사용"); c.게임포인트=롱(blk,"포인트");
