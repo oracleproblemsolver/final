@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 열쇠 나눔 — 주열쇠를 3-of-5 로 쪼개 서로 다른 곳에 둔다. AWS 소유자의 CloudShell 에서만 돈다 (deploy.sh 와 owner.sh keys 가 부른다).
 //   조각 1 DynamoDB · 조각 2 SSM Parameter Store(암호화) · 조각 3 Lambda 설정 — 서버가 켜질 때 모으는 셋.
-//   조각 4 SSM 서울 리전(암호화) · 조각 5 비공개 S3 — 되살릴 때만 쓰는 둘. 서버는 못 읽는다. 어느 한 서비스가 통째로 새도 많아야 둘이라 열쇠가 안 나온다.
+//   조각 4 SSM 의 다른 이름(암호화) · 조각 5 비공개 S3 — 되살릴 때만 쓰는 둘. 서버는 못 읽는다. 어느 한 서비스가 통째로 새도 많아야 둘이라 열쇠가 안 나온다.
 //   조각과 열쇠는 화면에 찍지 않는다. 바꾸는 일은 Lambda 설정의 묶음 번호 하나로 한 번에 넘어가고, 확인된 뒤에만 옛것을 지운다.
 import { execFileSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
@@ -19,19 +19,19 @@ const 지문 = (k) => createHmac('sha256', k).update('지문').digest('hex').sli
 const 줄 = (pk) => aws(['dynamodb', 'get-item'], { TableName: N, Key: { pk: { S: pk } }, ConsistentRead: true }).Item;
 const 지움 = (gen) => { aws(['dynamodb', 'delete-item'], { TableName: N, Key: { pk: { S: 'keyshare#' + gen } } }); try { aws(['ssm', 'delete-parameter', '--name', 이름(gen)]); } catch (e) { if (!/ParameterNotFound/.test(e.stderr)) throw e; } };
 const 부름 = (...args) => { const f = `/tmp/keys-${process.pid}.json`; try { aws(['lambda', 'invoke', '--function-name', N, '--cli-binary-format', 'raw-in-base64-out', '--payload', JSON.stringify({ cmd: 'keys', args }), f]); const r = JSON.parse(fs.readFileSync(f, 'utf8')); return typeof r === 'string' ? r : '실패: ' + r?.errorMessage; } finally { fs.rmSync(f, { force: true }); } };
-const 서울 = 'ap-northeast-2', 뒷이름 = (gen) => `/${N}/recovery/${gen}`, 통 = () => `${N}-keys-${aws(['sts', 'get-caller-identity']).Account}`, 없음 = /ParameterNotFound|NoSuchKey|NoSuchBucket|Not Found|\(404\)/, 없으면 = (f) => { try { return f(); } catch (e) { if (없음.test(e.stderr || '')) return null; throw e; } };
+const 뒷이름 = (gen) => `/${N}/recovery/${gen}`, 통 = () => `${N}-keys-${aws(['sts', 'get-caller-identity']).Account}`, 없음 = /ParameterNotFound|NoSuchKey|NoSuchBucket|Not Found|\(404\)/, 없으면 = (f) => { try { return f(); } catch (e) { if (없음.test(e.stderr || '')) return null; throw e; } };
 const 꺼냄 = (b, gen) => 없으면(() => { const d = fs.mkdtempSync('/tmp/keys-'); try { aws(['s3api', 'get-object', '--bucket', b, '--key', gen, d + '/o']); return fs.readFileSync(d + '/o', 'utf8'); } finally { fs.rmSync(d, { recursive: true, force: true }); } });
-const 서울것 = (gen) => 없으면(() => aws(['ssm', 'get-parameter', '--region', 서울, '--name', 뒷이름(gen), '--with-decryption']).Parameter.Value);
+const 보관것 = (gen) => 없으면(() => aws(['ssm', 'get-parameter', '--name', 뒷이름(gen), '--with-decryption']).Parameter.Value);
 /** 복구 조각 둘을 아마존 안의 다른 두 곳에 넣고, 다시 읽어 같은지 본 뒤 여기 파일을 지운다. */
 function 보관(옛) {
-  if (!FILES.every(f => fs.existsSync(f))) { const gen = (설정().KEYSHARE || '').split(':')[0]; if (gen && 서울것(gen) && 꺼냄(통(), gen)) return console.log('복구 조각 둘은 이미 아마존에 있습니다 (SSM 서울 · S3).'); 멈춤('복구 조각 파일이 없습니다. 먼저 배포가 끝나야 합니다.'); }
+  if (!FILES.every(f => fs.existsSync(f))) { const gen = (설정().KEYSHARE || '').split(':')[0]; if (gen && 보관것(gen) && 꺼냄(통(), gen)) return console.log('복구 조각 둘은 이미 아마존에 있습니다 (SSM · S3).'); 멈춤('복구 조각 파일이 없습니다. 먼저 배포가 끝나야 합니다.'); }
   const 글 = FILES.map(f => fs.readFileSync(f, 'utf8')), 뜻 = 글.map(t => /([0-9a-f]{12}):([0-9a-f]{66}):([0-9a-f]{24})/.exec(t)), gen = 뜻[0]?.[1]; if (!gen || gen !== 뜻[1]?.[1] || gen !== (설정().KEYSHARE || '').split(':')[0]) 멈춤('복구 조각이 지금 열쇠의 것이 아닙니다. 지우지 않고 멈췄습니다.');
   const b = 통(); if (없으면(() => (aws(['s3api', 'head-bucket', '--bucket', b]), 1)) === null) aws(['s3api', 'create-bucket', '--bucket', b, '--create-bucket-configuration', 'LocationConstraint=' + (process.env.AWS_DEFAULT_REGION || 'ap-southeast-2')]);
   aws(['s3api', 'put-public-access-block', '--bucket', b, '--public-access-block-configuration', 'BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true']);
-  aws(['ssm', 'put-parameter', '--region', 서울], { Name: 뒷이름(gen), Type: 'SecureString', Value: 글[0], Overwrite: true }); aws(['s3api', 'put-object', '--bucket', b, '--key', gen, '--body', FILES[1]]);
-  if (서울것(gen)?.trim() !== 글[0].trim() || 꺼냄(b, gen)?.trim() !== 글[1].trim()) 멈춤('넣은 조각을 다시 읽으니 다릅니다. 여기 파일은 그대로 두었습니다. 다시 실행하세요.');
-  FILES.forEach(f => fs.rmSync(f, { force: true })); if (옛) { 없으면(() => aws(['ssm', 'delete-parameter', '--region', 서울, '--name', 뒷이름(옛)])); 없으면(() => aws(['s3api', 'delete-object', '--bucket', b, '--key', 옛])); }
-  console.log('복구 조각 둘을 아마존에 넣었습니다 (SSM 서울 · S3). 여기 남은 파일은 지웠습니다.');
+  aws(['ssm', 'put-parameter'], { Name: 뒷이름(gen), Type: 'SecureString', Value: 글[0], Overwrite: true }); aws(['s3api', 'put-object', '--bucket', b, '--key', gen, '--body', FILES[1]]);
+  if (보관것(gen)?.trim() !== 글[0].trim() || 꺼냄(b, gen)?.trim() !== 글[1].trim()) 멈춤('넣은 조각을 다시 읽으니 다릅니다. 여기 파일은 그대로 두었습니다. 다시 실행하세요.');
+  FILES.forEach(f => fs.rmSync(f, { force: true })); if (옛) { 없으면(() => aws(['ssm', 'delete-parameter', '--name', 뒷이름(옛)])); 없으면(() => aws(['s3api', 'delete-object', '--bucket', b, '--key', 옛])); }
+  console.log('복구 조각 둘을 아마존에 넣었습니다 (SSM · S3). 여기 남은 파일은 지웠습니다.');
 }
 const 멈춤 = (말) => { console.error(말); process.exit(1); };
 
@@ -51,6 +51,7 @@ async function 놓기(key, 옛) {
 }
 const 알림 = () => { if (FILES.every(f => fs.existsSync(f))) 보관(''); };
 
+process.on('uncaughtException', (e) => { console.error('멈췄습니다: ' + ((e.stderr || '').trim() || e.message) + '\n복구 조각 파일은 지우지 않았습니다. 이 글을 보내 주세요.'); process.exit(1); });
 const [일, ...a] = process.argv.slice(2);
 if (일 === 'split') {
   const [gen, share, 잠] = (설정().KEYSHARE || '').split(':');
@@ -67,7 +68,7 @@ if (일 === 'split') {
 else if (일 === 'restore') {
   if (!a.length) {   // 파일을 안 주면 아마존에 넣어 둔 복구 조각을 꺼내 쓴다
     const b = 통(), gen = (설정().KEYSHARE || '').split(':')[0] || (aws(['s3api', 'list-objects-v2', '--bucket', b]).Contents || []).sort((x, y) => (x.LastModified < y.LastModified ? 1 : -1))[0]?.Key; if (!gen) 멈춤('아마존에 넣어 둔 복구 조각이 없습니다.');
-    [서울것(gen), 꺼냄(b, gen)].forEach((t, i) => { if (t) { fs.writeFileSync(`${HERE}/꺼낸${i + 1}`, t, { mode: 0o600 }); a.push(`${HERE}/꺼낸${i + 1}`); } });
+    [보관것(gen), 꺼냄(b, gen)].forEach((t, i) => { if (t) { fs.writeFileSync(`${HERE}/꺼낸${i + 1}`, t, { mode: 0o600 }); a.push(`${HERE}/꺼낸${i + 1}`); } });
   }
   const 읽음 = a.map(f => /([0-9a-f]{12}):([0-9a-f]{66}):([0-9a-f]{24})/.exec(fs.readFileSync(f, 'utf8'))); if (!읽음.length || 읽음.some(m => !m) || new Set(읽음.map(m => m[1])).size !== 1) 멈춤('복구 조각 파일이 아니거나 서로 다른 때의 조각입니다.');
   const gen = 읽음[0][1], fp = 읽음[0][3], 모음 = new Map(), 넣 = (h) => { if (/^[0-9a-f]{66}$/.test(h || '')) 모음.set(h.slice(0, 2), h); }; 읽음.forEach(m => 넣(m[2]));

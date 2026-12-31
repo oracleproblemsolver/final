@@ -5,7 +5,7 @@
 #   bash owner.sh cash on|off                경매장의 크레딧 ↔ 현금 거래를 열거나 닫는다 (열기 전에 금융감독원 1332 에 등록이 필요한지 묻기)
 #   bash owner.sh ai                         수상한 거래를 보는 AI 가 대답하는지 확인
 #   bash owner.sh keys                       열쇠 조각이 세 곳에 나뉘어 있고 장부가 잠겼는지 확인
-#   bash owner.sh keys aws                   복구 조각 둘을 아마존의 다른 두 곳(SSM 서울 · S3)에 넣고 여기 파일을 지운다
+#   bash owner.sh keys aws                   복구 조각 둘을 아마존의 다른 두 곳(SSM · S3)에 넣고 여기 파일을 지운다
 #   bash owner.sh keys restore               서버 쪽 조각을 잃었을 때 복구 조각으로 되살려 다시 나눈다
 #   bash owner.sh mock                       모의 결제로 되돌린다
 #   bash owner.sh board <글번호> 가림|확인|지움   신고된 글 처리
