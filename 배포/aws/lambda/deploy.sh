@@ -2,7 +2,7 @@
 # 판정뱅크를 Lambda + DynamoDB 로 배포한다. AWS 소유자 로그인 상태의 CloudShell(ap-southeast-2)에서:  bash deploy.sh [커밋|main]
 set -euo pipefail
 export AWS_PAGER= AWS_DEFAULT_REGION=ap-southeast-2 LC_ALL=C.UTF-8 LANG=C.UTF-8
-N=pangjeong-bank; SHA=${1:-main}; B=/tmp/bankbuild
+N=pangjeong-bank; RT=nodejs24.x; SHA=${1:-main}; B=/tmp/bankbuild
 step() { echo "== $*"; }
 A=$(aws sts get-caller-identity --query Account --output text)
 step build tools
@@ -30,8 +30,9 @@ aws iam put-role-policy --role-name $N --policy-name run --policy-document "{\"V
 aws logs create-log-group --log-group-name /aws/lambda/$N 2>/dev/null || true
 aws logs put-retention-policy --log-group-name /aws/lambda/$N --retention-in-days 7
 step function
-if aws lambda get-function --function-name $N >/dev/null 2>&1; then aws lambda update-function-code --function-name $N --zip-file fileb://$B/f.zip >/dev/null
-else aws lambda create-function --function-name $N --runtime nodejs22.x --handler index.handler --architectures x86_64 --memory-size 1024 --timeout 25 --role arn:aws:iam::$A:role/$N --environment "Variables={TABLE=$N}" --zip-file fileb://$B/f.zip >/dev/null; fi
+if aws lambda get-function --function-name $N >/dev/null 2>&1; then aws lambda update-function-code --function-name $N --zip-file fileb://$B/f.zip >/dev/null; aws lambda wait function-updated-v2 --function-name $N
+  [ "$(aws lambda get-function-configuration --function-name $N --query Runtime --output text)" = $RT ] || aws lambda update-function-configuration --function-name $N --runtime $RT >/dev/null   # 코드는 두 버전에서 다 돌므로 코드부터 바꾸고 실행 환경을 올린다
+else aws lambda create-function --function-name $N --runtime $RT --handler index.handler --architectures x86_64 --memory-size 1024 --timeout 25 --role arn:aws:iam::$A:role/$N --environment "Variables={TABLE=$N}" --zip-file fileb://$B/f.zip >/dev/null; fi
 aws lambda wait function-active-v2 --function-name $N; aws lambda wait function-updated-v2 --function-name $N
 step url
 aws lambda get-function-url-config --function-name $N >/dev/null 2>&1 || aws lambda create-function-url-config --function-name $N --auth-type NONE >/dev/null
@@ -40,4 +41,4 @@ aws lambda add-permission --function-name $N --statement-id urlinvoke --action l
 aws lambda get-policy --function-name $N --query Policy --output text | grep -o '"Sid":"[a-z]*"' | tr '\n' ' '
 U=$(aws lambda get-function-url-config --function-name $N --query FunctionUrl --output text)
 echo; for p in '' api/%ED%99%98%EC%9C%A8 api/%EB%AC%B4%EA%B2%B0%EC%84%B1; do curl -s -m 40 -w ' [%{http_code} %{time_total}s]\n' "$U$p" | cut -c1-260; done
-echo "URL $U"; echo ALLDONE
+echo "runtime $(aws lambda get-function-configuration --function-name $N --query Runtime --output text)"; echo "URL $U"; echo ALLDONE

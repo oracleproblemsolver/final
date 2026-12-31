@@ -119,6 +119,7 @@ public class 은행 {
     private String 막나(String a, String b, long 값, int AI){ return 구독.실제() && 구독.거래됨() && 경매.살핌(a,b,값,0).위험(AI)? "평소와 다른 움직임이라 막았습니다. 경매장에서 거래하면 운영자가 확인한 뒤 이어 갈 수 있습니다." : null; }
     public 결과 크레딧보내기(String 토큰, String 받는, long 값){ return 크레딧보내기(토큰,받는,값,null,0); }
     public 결과 크레딧보내기(String 토큰, String 받는, long 값, String 주소, int AI){ String a=누구(토큰); if(a!=null) 경매.망적기(a,주소); if(a==null) return new 결과(false,"로그인 필요"); if(받는==null || !계좌들.containsKey(받는.trim())) return new 결과(false,"받는 계좌번호를 확인하세요."); String 막=막나(a,받는.trim(),값,AI); if(막!=null) return new 결과(false,막); return 맺(구독.보내기(a,받는.trim(),값,"t-"+새토큰().substring(0,16)),"보냈습니다."); }
+    public 결과 수수료현금(String 토큰, long 값, long 원){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.수수료현금(a,값,원),"수수료 "+값+" 크레딧을 매출 "+원+"원으로 바꿨습니다."); }
     public 결과 크레딧돌려주기(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.돌려주기(a,번호),"환불해 줬습니다."); }
     public 결과 크레딧환불요청(String 토큰, String 번호){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.돌려달라(a,번호),"판매자에게 환불을 요청했습니다."); }
     public 결과 크레딧출금(String 토큰, long 값){ String a=누구(토큰); return a==null? new 결과(false,"로그인 필요") : 맺(구독.출금(a,값),"출금 처리했습니다 (모의)."); }

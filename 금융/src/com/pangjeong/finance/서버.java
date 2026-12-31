@@ -47,6 +47,7 @@ public class 서버 {
         s.createContext("/api/경매말", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 많음(ex,"댓글",은행.댓글한도)? 천천히 : 은.경매말(토큰(ex), m.get("번호"), m.get("말")); }));
         s.createContext("/api/경매판단", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.경매판단(토큰(ex), m.get("번호"), m.get("결정")); }));
         s.createContext("/api/거래살핌", ex -> { var m=제이슨.읽기(몸(ex)); 보냄(ex,200,은.거래살핌(토큰(ex), 주소(ex), m.get("일"), m)); });   // 바깥에서는 못 부른다 (index.mjs 만)
+        s.createContext("/api/수수료현금", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.수수료현금(토큰(ex), 롱(m,"값"), 롱(m,"원")); }));
         s.createContext("/api/크레딧돌려주기", ex -> 처리(ex, b -> 은.크레딧돌려주기(토큰(ex), 제이슨.읽기(몸(ex)).get("거래번호"))));
         s.createContext("/api/크레딧환불요청", ex -> 처리(ex, b -> 은.크레딧환불요청(토큰(ex), 제이슨.읽기(몸(ex)).get("거래번호"))));
         s.createContext("/api/크레딧보내기", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧보내기(토큰(ex), m.get("받는"), 롱(m,"값"), 주소(ex), 점수(ex)); }));

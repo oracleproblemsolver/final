@@ -72,3 +72,4 @@ export const 경매현금 = (번호, 휴대폰) => 호출("/경매현금", { met
 export const 경매일 = (번호, 일) => 호출("/경매일", { method: "POST", 몸: { 번호, 일 } });
 export const 경매판단 = (번호, 결정) => 호출("/경매판단", { method: "POST", 몸: { 번호, 결정 } });
 export const 경매말 = (번호, 말) => 호출("/경매말", { method: "POST", 몸: { 번호, 말 } });
+export const 수수료현금 = (값, 원) => 호출("/수수료현금", { method: "POST", 몸: { 값, 원 } });

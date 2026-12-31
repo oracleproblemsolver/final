@@ -17,6 +17,7 @@ public class 구독장부 {
     static final ZoneId 서울 = ZoneId.of("Asia/Seoul");
     static class 칸 { String 요금제="무료", 상태="", 달=""; long 끝=0, 수=0, 크레딧=0, 모의=0, 받음=0, 첫때=0; final TreeMap<Long,Long> 들어옴 = new TreeMap<>(); }   // 받음: 크레딧 가운데 다른 회원에게 받은 몫. 먼저 쓰고, 돈으로 환불되지 않는다
     static class 주문 { String 번호, 계좌, 종류, 대상, 상태; long 금액, 때, 승인때, 시작, 환불액, 환불몫, 신청때; boolean 모의; }
+    private long 바꾼수, 바꾼원;   // 운영자가 매출로 바꾼 수수료 크레딧과 그 값. 크레딧은 없어지고, 돈은 손님이 살 때 이미 페이앱으로 들어와 있다
     static class 거래 { String 번호, 주는, 받는, 이름, 상태="끝"; long 값, 떼, 산몫, 때; boolean 모의, 요청; }
     static final int 거래기록 = 3000; static final long 되돌림 = 90L*하루;
     static class 줄 { String 계좌, 사유; long 변화, 잔액, 때; }
@@ -29,6 +30,7 @@ public class 구독장부 {
         for (String s : 저장소.조각(x,"구독칸")) { 칸 c = new 칸(); c.요금제=a(s,"요금제"); c.상태=a(s,"상태"); c.달=a(s,"달"); c.끝=l(s,"끝"); c.수=l(s,"수"); c.크레딧=l(s,"크레딧"); c.모의=l(s,"모의"); c.받음=l(s,"받음"); c.첫때=l(s,"첫때"); for (String d : a(s,"들어옴").split(",")) if (d.contains(":")) c.들어옴.put(Long.parseLong(d.split(":")[0]), Long.parseLong(d.split(":")[1])); 칸들.put(a(s,"계좌"), c); }
         for (String s : 저장소.조각(x,"구독주문")) { 주문 o = new 주문(); o.번호=a(s,"번호"); o.계좌=a(s,"계좌"); o.종류=a(s,"종류"); o.대상=a(s,"대상"); o.상태=a(s,"상태"); o.금액=l(s,"금액"); o.때=l(s,"때"); o.승인때=l(s,"승인때"); o.시작=l(s,"시작"); o.환불액=l(s,"환불액"); o.환불몫=l(s,"환불몫"); o.신청때=l(s,"신청때"); o.모의=a(s,"모의").equals("true"); 주문들.put(o.번호, o); }
         for (String s : 저장소.조각(x,"크레딧상품")) 상품들.put(a(s,"번호"), new 상품(a(s,"번호"), a(s,"계좌"), a(s,"이름"), l(s,"값")));
+        for (String s : 저장소.조각(x,"수수료현금")) { 바꾼수=l(s,"수"); 바꾼원=l(s,"원"); }
         for (String s : 저장소.조각(x,"크레딧거래")) { 거래 t = new 거래(); t.번호=a(s,"번호"); t.주는=a(s,"주는"); t.받는=a(s,"받는"); t.이름=a(s,"이름"); t.상태=a(s,"상태"); t.값=l(s,"값"); t.떼=l(s,"떼"); t.산몫=l(s,"산몫"); t.때=l(s,"때"); t.모의=a(s,"모의").equals("true"); t.요청=a(s,"요청").equals("true"); 거래들.put(t.번호, t); }
         for (String s : 저장소.조각(x,"구독줄")) { 줄 z = new 줄(); z.계좌=a(s,"계좌"); z.사유=a(s,"사유"); z.변화=l(s,"변화"); z.잔액=l(s,"잔액"); z.때=l(s,"때"); 줄들.add(z); }
     }
@@ -109,7 +111,7 @@ public class 구독장부 {
         List<주문> l = new ArrayList<>(주문들.values()); Collections.reverse(l); StringJoiner j = new StringJoiner(","), k = new StringJoiner(",");
         l.stream().filter(o -> !o.모의 && o.계좌.equals(계좌) && !o.종류.equals("수수료") && !o.상태.equals("대기")).limit(30).forEach(o -> j.add(제이슨.쓰기("주문번호",o.번호,"이름",이름(o),"금액",o.금액,"상태",o.상태,"때",산때(o),"환불액",o.상태.equals("완료")? (나중것있음(o)?0:환불셈(o).액) : o.환불액)));
         if (실제() && 계좌.equals(운영계좌)) l.stream().filter(o -> o.상태.equals("환불요청")).forEach(o -> k.add(제이슨.쓰기("주문번호",o.번호,"이름",이름(o),"금액",o.금액,"환불액",o.환불액,"결제때",산때(o),"신청때",o.신청때)));
-        return "\"결제들\":["+j+"],\"운영자\":"+(실제() && 계좌.equals(운영계좌))+",\"환불요청들\":["+k+"]";
+        return (실제() && 계좌.equals(운영계좌) ? 수수료글() : "")+"\"결제들\":["+j+"],\"운영자\":"+(실제() && 계좌.equals(운영계좌))+",\"환불요청들\":["+k+"]";
     }
     // ── 판매 수수료: 판매액의 1% 를 판매자의 크레딧에서. 대금은 만지지 않는다. 운영자 자신과 모의일 때는 없다 ──
     static long 수수료(long 가격) { return Math.max(1, (가격 + 100*원당크레딧 - 1) / (100*원당크레딧)); }
@@ -128,6 +130,17 @@ public class 구독장부 {
     // ── 크레딧 거래: 낸 만큼 나가고, 1%(최소 1)는 운영자, 나머지는 받는 사람. 새로 생기거나 사라지는 크레딧은 없다 ──
     boolean 거래됨() { return !실제() || 거래허가; }
     static long 거래수수료(long 값) { return Math.max(1, (값 + 99) / 100); }
+    // ── 수수료를 현금 매출로: 크레딧을 없애면 그만큼은 더 해 줄 일이 없는 돈이 된다. 새로 송금되는 돈은 없다 ──
+    /** 크레딧 값을 원으로 — 지금까지 실제로 판 크레딧의 평균 값. 판 적이 없으면 0. */
+    private long 원으로(long 값) { long 원 = 0, 수 = 0; for (주문 o : 주문들.values()) if (!o.모의 && o.종류.equals("크레딧") && o.상태.equals("완료")) { 원 += o.금액; 수 += 팩들.get(o.대상).크레딧; } return 수 == 0 ? 0 : 값*원/수; }
+    public synchronized String 수수료현금(String 계좌, long 값, long 본원) {
+        if (!실제() || !계좌.equals(운영계좌)) return "운영자만 할 수 있습니다."; 칸 c = 칸(운영); if (값 < 1 || 값 > c.크레딧) return "바꿀 수 있는 것은 "+c.크레딧+" 크레딧까지입니다."; long 원 = 원으로(값); if (원 < 1) return "아직 판 크레딧이 없어 값을 정할 수 없습니다."; if (원 != 본원) return "값이 바뀌었습니다. 다시 확인하세요.";
+        더(운영, c, -값, "수수료를 매출로 바꿈: "+원+"원"); 바꾼수 += 값; 바꾼원 += 원; 저장(); return null;
+    }
+    /** 거래가 환불돼 수수료를 돌려줄 때 — 이미 매출로 바꿔 모자라면 바꾼 것을 그만큼 되돌린다. 회원의 환불이 막히지 않게. */
+    private boolean 떼있나(long 떼) { 칸 우 = 칸(운영); long 모자람 = 떼 - 잔(우); if (모자람 <= 0) return true; if (!실제() || 모자람 > 바꾼수) return false; 바꾼원 -= 바꾼원*모자람/바꾼수; 바꾼수 -= 모자람; 더(운영, 우, 모자람, "거래 환불: 바꾼 수수료 되돌림"); return true; }
+    private String 수수료글() { 칸 c = 칸(운영); return "\"수수료\":"+제이슨.쓰기("쌓인",c.크레딧,"원",원으로(c.크레딧),"바꾼",바꾼수,"바꾼원",바꾼원)+","; }
+    synchronized long 바꾼수수료() { return 바꾼수; }
     synchronized long 쌓인수수료() { 칸 c = 칸들.get(운영); return c == null ? 0 : 잔(c); }
     private String 이체(String 주는, String 받는, long 값, String 뜻, String 번호) {
         if (!거래됨()) return "크레딧 거래는 아직 열리지 않았습니다."; if (값 < 거래최소 || 값 > 거래최대) return "크레딧은 "+거래최소+"개에서 "+거래최대+"개까지 보낼 수 있습니다."; if (주는.equals(받는) || 받는.equals(운영)) return "자기 자신에게는 보낼 수 없습니다.";
@@ -158,7 +171,7 @@ public class 구독장부 {
     }
     /** 현금 거래의 결제가 취소됐을 때 — 받은 쪽이 확인한 뒤에만 부른다. */
     synchronized String 거두기(String 받은, String 준, long 값, long 산몫, String 뜻, String 번호) {
-        long 떼 = 거래수수료(값), 순 = 값-떼; 칸 r = 칸(받은), c = 칸(준), 우 = 칸(운영); if (잔(r) < 순) return "돌려줄 크레딧이 모자랍니다 (필요 "+순+", 잔액 "+잔(r)+")."; if (잔(우) < 떼) return "지금은 돌려줄 수 없습니다.";
+        long 떼 = 거래수수료(값), 순 = 값-떼; 칸 r = 칸(받은), c = 칸(준), 우 = 칸(운영); if (잔(r) < 순) return "돌려줄 크레딧이 모자랍니다 (필요 "+순+", 잔액 "+잔(r)+")."; if (!떼있나(떼)) return "지금은 돌려줄 수 없습니다.";
         더(받은, r, -순, 뜻); if (실제()) 우.크레딧 -= 떼; else 우.모의 -= 떼; 더(준, c, 값, 뜻); if (실제()) c.받음 += 값-산몫; 거래 t = 거래들.get(번호); if (t != null) t.상태 = "환불됨"; 저장(); return null;
     }
     private static String 들어옴글(칸 c) { StringJoiner j = new StringJoiner(","); c.들어옴.forEach((d,v) -> j.add(d+":"+v)); return j.toString(); }
@@ -168,7 +181,7 @@ public class 구독장부 {
     public synchronized String 돌려달라(String 계좌, String 번호) { 거래 t = 되돌릴(번호); if (t == null || !t.주는.equals(계좌)) return "환불을 요청할 수 없는 거래입니다."; if (t.요청) return "이미 요청했습니다."; t.요청 = true; 저장(); return null; }
     public synchronized String 돌려주기(String 계좌, String 번호) {
         거래 t = 되돌릴(번호); if (t == null || !t.받는.equals(계좌)) return "돌려줄 수 없는 거래입니다."; 칸 r = 칸(계좌), c = 칸(t.주는), 우 = 칸(운영); long 순 = t.값-t.떼;
-        if (잔(r) < 순) return "돌려줄 크레딧이 모자랍니다 (필요 "+순+", 잔액 "+잔(r)+")."; if (잔(우) < t.떼) return "지금은 돌려줄 수 없습니다.";
+        if (잔(r) < 순) return "돌려줄 크레딧이 모자랍니다 (필요 "+순+", 잔액 "+잔(r)+")."; if (!떼있나(t.떼)) return "지금은 돌려줄 수 없습니다.";
         더(계좌, r, -순, "환불해 줌: "+t.이름); if (실제()) 우.크레딧 -= t.떼; else 우.모의 -= t.떼; 더(t.주는, c, t.값, "환불받음: "+t.이름); if (실제()) c.받음 += t.값-t.산몫; t.상태 = "환불됨"; 저장(); return null;
     }
     private String 거래글(String 계좌) {
@@ -196,6 +209,7 @@ public class 구독장부 {
     private void 저장() {
         StringBuilder b = new StringBuilder("<구독들>\n");
         칸들.forEach((k,c) -> 적음(b,"구독칸","계좌",k,"요금제",c.요금제,"상태",c.상태,"달",c.달,"끝",c.끝,"수",c.수,"크레딧",c.크레딧,"모의",c.모의,"받음",c.받음,"첫때",c.첫때,"들어옴",들어옴글(c)));
+        적음(b,"수수료현금","수",바꾼수,"원",바꾼원);
         for (거래 t : 거래들.values()) 적음(b,"크레딧거래","번호",t.번호,"주는",t.주는,"받는",t.받는,"이름",t.이름,"상태",t.상태,"값",t.값,"떼",t.떼,"산몫",t.산몫,"때",t.때,"모의",t.모의,"요청",t.요청);
         for (주문 o : 주문들.values()) 적음(b,"구독주문","번호",o.번호,"계좌",o.계좌,"종류",o.종류,"대상",o.대상,"상태",o.상태,"금액",o.금액,"때",o.때,"승인때",o.승인때,"시작",o.시작,"환불액",o.환불액,"환불몫",o.환불몫,"신청때",o.신청때,"모의",o.모의);
         for (상품 p : 상품들.values()) 적음(b,"크레딧상품","번호",p.번호,"계좌",p.계좌,"이름",p.이름,"값",p.값);
