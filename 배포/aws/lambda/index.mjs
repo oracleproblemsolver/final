@@ -63,6 +63,23 @@ async function stop() {
   const c = child; child = null; ver = -1;
   if (c && c.exitCode === null && c.signalCode === null) await new Promise(r => { c.once('exit', r); c.kill('SIGKILL'); });
 }
+// The chain inside the ledger shows edits, but not a whole older ledger put back in place. So the newest version and its last chain hash are
+// also noted outside the database, in SSM. An older ledger, or one whose chain does not contain that hash, stops credit trades and refunds.
+const MARK = `/${T}/anchor`, STOP = /^\/api\/(크레딧|경매(올리기|수락|입찰|현금|일|판단)|수수료현금|환불|글응원)/; let ssm = null, markOff = 0, marked = '', markAt = 0, alarm = false;
+const tip = text => { const g = parse(text)['구독.xml'] || '', b = /<사슬 바탕번호="(\d+)" 바탕해시="([0-9a-f]{64})"/.exec(g); return b && new Map([[+b[1], b[2]], ...[...g.matchAll(/<사슬마디 번호="(\d+)" 해시="([0-9a-f]{64})"/g)].map(m => [+m[1], m[2]])]); };
+async function mark(value) {   // no value: read. undefined = cannot tell, '' = nothing noted yet
+  if (Date.now() < markOff) return; const c = new AbortController(), t = setTimeout(() => c.abort(), 2000);
+  try {
+    const { SSMClient, GetParameterCommand, PutParameterCommand } = await import(process.env.SSM_MODULE || '@aws-sdk/client-ssm'); ssm ??= new SSMClient({ maxAttempts: 1 });
+    if (value === undefined) return (await ssm.send(new GetParameterCommand({ Name: MARK }), { abortSignal: c.signal })).Parameter.Value;
+    await ssm.send(new PutParameterCommand({ Name: MARK, Value: value, Type: 'String', Overwrite: true }), { abortSignal: c.signal }); marked = value; markAt = Date.now(); return value;
+  } catch (e) { if (value === undefined && e.name === 'ParameterNotFound') return ''; if (!/Throttl|TooMany|Abort|Timeout/.test(e.name)) { markOff = Date.now() + 600000; marked = ''; } return; } finally { clearTimeout(t); }
+}
+async function note(v, text, force = false) {
+  const t = tip(text); if (!t || alarm && !force) return; const n = Math.max(...t.keys()), now = `${v}:${n}:${t.get(n)}`;
+  if (force || marked.split(':').slice(1).join() !== now.split(':').slice(1).join() || Date.now() - markAt > 60000) await mark(now);
+}
+const outside = () => alarm ? '어긋남' : marked && Date.now() >= markOff ? '맞음' : '꺼짐';
 const java = (args, out) => spawn(ROOT + '/jre/bin/java', ['-Xmx96m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-Dsun.jnu.encoding=UTF-8', ...args],
     { cwd: W, stdio: ['ignore', out, 'inherit'], env: { PATH: process.env.PATH, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH || '', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8',
       '판정틀_바인드': '127.0.0.1', '판정틀_금고': VAULT + '/vault.js', '판정틀_오라클': ROOT + '/oracle-verifier', ...(process.env.OPERATOR && { '판정틀_운영계좌': process.env.OPERATOR }), ...(process.env.TRADE === '1' && { '판정틀_거래허가': '1' }), ...(process.env.CASHTRADE === '1' && { '판정틀_현금거래': '1' }) } });
@@ -82,6 +99,7 @@ async function sync(tries = 3) {
   const it = (await db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'state' } }, ConsistentRead: true }))).Item;
   const v = it ? +it.ver.N : 0;
   if (child && v === ver) return;
+  const seen = await mark(), [mv, mn, mh] = (seen || '').split(':'); if (seen) { marked = seen; if (+mv > v) { const again = +((await db.send(new GetItemCommand({ TableName: T, Key: { pk: { S: 'state' } }, ConsistentRead: true }))).Item?.ver.N || 0); if (again !== v && tries > 1) return sync(tries - 1); } }
   const bv = +(it?.bver?.N || 0); let b = board;
   if (bv !== b.v) {
     if (!bv) b = { v: 0, x: '' };
@@ -92,7 +110,8 @@ async function sync(tries = 3) {
   for (const f of [...FILES, BOARD]) fs.rmSync(DATA + '/' + f, { force: true });
   if (b.x) fs.writeFileSync(DATA + '/' + BOARD, b.x);
   if (it) for (const [f, x] of Object.entries(parse(unseal('state', v, it.gz.B)))) if (FILES.includes(f)) fs.writeFileSync(DATA + '/' + f, x);
-  saved = readAll(); await start(); ver = v;
+  saved = readAll(); const t = tip(saved), was = alarm; if (seen) alarm = +mv > v || !t || +mn > Math.max(...t.keys()) || t.has(+mn) && t.get(+mn) !== mh;
+  if (alarm && !was) console.error('ledger does not match the outside note'); await start(); ver = v; if (seen === '') await note(v, saved);
 }
 // true = stored (or unchanged), false = another instance stored first
 async function commit(all = false) {
@@ -101,7 +120,7 @@ async function commit(all = false) {
       ConditionExpression: 'attribute_not_exists(pk) OR ver = :v', ExpressionAttributeValues: { ':v': { N: String(ver) } } };
   try {
     await db.send(nb ? new TransactWriteItemsCommand({ TransactItems: [{ Put: put }, { Put: { TableName: T, Item: { pk: { S: 'board' }, ver: { N: String(bv) }, gz: { B: seal('board', bv, bx) } } } }] }) : new PutItemCommand(put));
-    ver++; saved = x; board = { v: bv, x: bx }; if (nb) lists.clear(); return true;
+    ver++; saved = x; board = { v: bv, x: bx }; if (nb) lists.clear(); await note(ver, x); return true;
   } catch (e) { await stop(); if (['ConditionalCheckFailedException', 'TransactionConflictException'].includes(e.name) || e.name === 'TransactionCanceledException' && e.CancellationReasons?.some(r => /ConditionalCheckFailed|TransactionConflict/.test(r.Code))) return false; throw e; }
 }
 const call = (method, path, auth, body, ip, host, ai) => new Promise((ok, no) => {
@@ -167,9 +186,9 @@ async function verify(ev, body) {
 }
 async function post(path, auth, body, ip, host, method = 'POST', ai = 0) {
   for (let i = 0; i < 4; i++) {
-    await sync();
+    await sync(); if (alarm && STOP.test(path)) return err(503, '장부를 확인하는 중이라 크레딧 거래와 환불을 잠시 멈췄습니다.');
     let r; try { r = await call(method, encodeURI(path), auth, body, ip, host, ai); } catch (e) { await stop(); throw e; }
-    if (await commit()) return { statusCode: r.statusCode, headers: { ...Object.fromEntries(Object.entries(r.headers).filter(([k]) => /^(content-type|access-control-)/.test(k))), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': HSTS }, body: r.body };
+    if (await commit()) return { statusCode: r.statusCode, headers: { ...Object.fromEntries(Object.entries(r.headers).filter(([k]) => /^(content-type|access-control-)/.test(k))), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': HSTS }, body: r.statusCode === 200 && /^\/api\/(무결성|관리)$/.test(path) ? r.body.replace(/}$/, `,"바깥":"${outside()}"}`) : r.body };
   }
   return err(503, '잠시 뒤 다시 시도');
 }
@@ -249,11 +268,13 @@ async function route(ev) {
 async function owner({ cmd, args = [] }) {
   if (cmd === 'ai') try { const n = await askAI('{"credits":500,"krw":0,"same_network":true,"reverse_credits_14d":450,"cycle_14d":true,"same_pair_7d":4,"senders_to_receiver_7d":5,"sender_bought_24h":600,"new_accounts":2,"rule_score":100}'); aiOff = 0; return `AI 켜짐 (${AI_MODELS[aiModel]}, 수상한 거래 보기에 ${n}점)`; } catch (e) { return `AI 안 됨 (${e.name}). 규칙 검사만으로 돌아갑니다.`; }
   if (cmd === 'keys') { await vault(); if (!lock) return '열쇠가 아직 한곳에 있습니다.'; if (args[0] === 'lock') { for (let i = 0; i < 5; i++) { await sync(); if (await commit(true)) return '잠김'; } return '잠시 뒤 다시'; } await sync(); return `조각 3개를 세 곳에서 모아 열쇠를 되살렸습니다. 장부 ${mustLock ? '잠김' : '잠그는 중'}.`; }
-  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리', check: '운영확인', reset: '재설정발급', admin: '관리자열쇠' }[cmd]; if (!cls) return '모르는 명령';
+  const cls = { voucher: '전표발행', revenue: '수익조회', sales: '매출조회', board: '게시관리', check: '운영확인', reset: '재설정발급', admin: '관리자열쇠', integrity: '장부확인' }[cmd]; if (!cls) return '모르는 명령';
+  if (cmd === 'integrity') { markOff = 0; await stop(); }
   await sync();
   const c = java(['-cp', ROOT + '/bank.jar', 'com.pangjeong.finance.' + cls, ...args.map(String)], 'pipe'); let o = ''; c.stdout.on('data', d => o += d);
   await new Promise(r => c.once('close', r));
   if (cmd === 'board' || cmd === 'reset' || cmd === 'admin') { if (!await commit()) return '잠시 뒤 다시'; await stop(); }   // the running server reloads the changed board
+  if (cmd === 'integrity') { const ok = args[0] === '확인'; if (ok) { if (!await commit()) return '잠시 뒤 다시'; await stop(); await sync(); await note(ver, saved, true); alarm = !marked && alarm; } return o.trim() + '\n' + ({ 맞음: '맞음  ', 어긋남: '어긋남 ', 꺼짐: '꺼짐  ' })[outside()] + 'DB 바깥에 적어 둔 마지막 기록과 견주기'; }
   return o.trim();
 }
 export const handler = async ev => {

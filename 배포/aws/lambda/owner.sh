@@ -6,6 +6,9 @@
 #   bash owner.sh ai                         수상한 거래를 보는 AI 가 대답하는지 확인
 #   bash owner.sh reset <아이디나 회원식별번호>   비밀번호를 잊은 회원의 일회용 코드. 화면에 나온 이메일로 직접 보낸다
 #   bash owner.sh admin                      관리자 아이디 · 비밀번호를 난수로 새로 정해 한 번 보여 준다. 그 아이디로 로그인하면 관리자 페이지로 간다
+#   bash owner.sh integrity [확인]            크레딧 장부가 맞는지 확인. 멈춘 까닭을 살펴본 뒤 '확인' 을 붙이면 지금을 기준으로 다시 연다
+#   bash owner.sh protect                    한 번만: DB 자동 백업(35일)과 삭제 막기를 켜고, 장부의 마지막 해시를 DB 바깥(SSM)에도 적게 한다
+#   bash owner.sh backup ['2027-01-02 15:00']   백업 상태 보기. 한국 시각을 붙이면 장부와 게시판을 그때로 되돌린다
 #   bash owner.sh keys                       열쇠 조각이 세 곳에 나뉘어 있고 장부가 잠겼는지 확인
 #   bash owner.sh keys aws                   복구 조각 둘을 아마존의 다른 두 곳(SSM · S3)에 넣고 여기 파일을 지운다
 #   bash owner.sh keys restore               서버 쪽 조각을 잃었을 때 복구 조각으로 되살려 다시 나눈다
@@ -41,4 +44,29 @@ if [ "$C" = operator ]; then
   echo; echo "$J"; read -rp '이대로 실제 결제를 켤까요? (y/n) ' Y </dev/tty; [ "$Y" = y ] || { echo '켜지 않았습니다.'; exit 1; }
   setenv "OPERATOR=$A" "SELLER=$J"; echo '실제 결제를 켰습니다. 크레딧 화면에서 1,000원을 결제해 확인하세요.'; exit
 fi
+backup_state() { aws dynamodb describe-continuous-backups --table-name $N --query "ContinuousBackupsDescription.PointInTimeRecoveryDescription.$1" --output text; }
+if [ "$C" = backup ]; then
+  [ "$(backup_state PointInTimeRecoveryStatus)" = ENABLED ] || { echo '백업이 꺼져 있습니다. bash owner.sh protect 로 켜세요.'; exit 1; }
+  kst() { TZ=Asia/Seoul date -d "$1" '+%Y-%m-%d %H:%M'; }; F=$(backup_state EarliestRestorableDateTime); E=$(backup_state LatestRestorableDateTime); echo "백업 켜짐. 되돌릴 수 있는 때(한국 시각): $(kst "$F") ~ $(kst "$E")"; [ $# -gt 0 ] || exit 0
+  W=$(TZ=Asia/Seoul date -d "$1" +%s) || exit 1; [ "$W" -ge "$(date -d "$F" +%s)" ] && [ "$W" -le "$(date -d "$E" +%s)" ] || { echo '그때로는 되돌릴 수 없습니다.'; exit 1; }
+  echo "장부와 게시판을 $(kst "@$W") 로 되돌립니다. 그 뒤의 가입 · 결제 · 거래 · 글은 사이트에서 사라집니다. 페이앱에서 이미 받은 돈은 그대로이니 그 사이의 결제는 따로 챙기세요."; read -rp '되돌릴까요? (되돌림 이라고 쓰기) ' Y </dev/tty; [ "$Y" = 되돌림 ] || { echo '그만뒀습니다.'; exit 1; }
+  R=$N-restore-$(date +%s); D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; echo '그때의 표를 따로 되살립니다. 10분쯤 걸립니다.'
+  aws dynamodb restore-table-to-point-in-time --source-table-name $N --target-table-name "$R" --restore-date-time "$W" --billing-mode-override PAY_PER_REQUEST >/dev/null
+  until [ "$(aws dynamodb describe-table --table-name "$R" --query Table.TableStatus --output text)" = ACTIVE ]; do sleep 15; printf .; done; echo
+  for K in state board; do aws dynamodb get-item --table-name "$R" --key "{\"pk\":{\"S\":\"$K\"}}" --consistent-read --output json > "$D/$K"; done
+  python3 - "$D" "$N" <<'P'
+import json,sys,os
+d,n=sys.argv[1:]; put=[]
+for k in ('state','board'):
+    x=open(d+'/'+k).read().strip(); i=json.loads(x).get('Item') if x else None
+    if i: put.append({'Put':{'TableName':n,'Item':i}})
+if not put or put[0]['Put']['Item']['pk']['S']!='state': sys.exit('그때의 장부가 없습니다. 아무것도 바꾸지 않았습니다.')
+json.dump(put,open(d+'/put','w'))
+P
+  aws dynamodb transact-write-items --transact-items "file://$D/put" >/dev/null; aws dynamodb delete-table --table-name "$R" >/dev/null
+  echo '되돌렸습니다. 지금은 옛 장부라 크레딧 거래와 환불이 멈춰 있습니다. 아래를 보고 맞으면  bash owner.sh integrity 확인  으로 여세요.'; call integrity; exit; fi
+if [ "$C" = protect ]; then A=$(aws sts get-caller-identity --query Account --output text)
+  aws iam put-role-policy --role-name $N --policy-name anchor --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"ssm:GetParameter\",\"ssm:PutParameter\"],\"Resource\":\"arn:aws:ssm:$AWS_DEFAULT_REGION:$A:parameter/$N/anchor\"}]}"
+  aws dynamodb update-continuous-backups --table-name $N --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true >/dev/null; aws dynamodb update-table --table-name $N --deletion-protection-enabled >/dev/null; echo "DB 자동 백업: $(backup_state PointInTimeRecoveryStatus) (최근 35일)"
+  echo '장부 확인을 켭니다. 1분쯤 걸립니다.'; for _ in 1 2 3 4 5 6; do sleep 8; O=$(call integrity); case "$O" in *꺼짐*) ;; *) break;; esac; done; echo "$O"; exit; fi
 call "$C" "$@"

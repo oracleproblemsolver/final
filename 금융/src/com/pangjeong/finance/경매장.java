@@ -45,7 +45,7 @@ public class 경매장 {
     // ── 올리기 · 수락 ──
     /** {번호, 까닭} */
     public synchronized String[] 올리기(String 나, String 번호, String 종류, boolean 내가줌, long 값, long 원, String 대신, long 날, long 즉시) {
-        if (!장부.거래됨()) return 안됨("크레딧 거래는 아직 열리지 않았습니다."); if (값 < 구독장부.거래최소 || 값 > 구독장부.거래최대) return 안됨("크레딧은 "+구독장부.거래최소+"개에서 "+구독장부.거래최대+"개까지입니다.");
+        if (!장부.거래됨()) return 안됨(장부.닫힌까닭()); if (값 < 구독장부.거래최소 || 값 > 구독장부.거래최대) return 안됨("크레딧은 "+구독장부.거래최소+"개에서 "+구독장부.거래최대+"개까지입니다.");
         치움(); if (건들.values().stream().filter(k -> k.올린.equals(나) && k.상태.equals("열림")).count() >= 열린한도 || 건들.size() >= 모두한도) return 안됨("올려 둔 물건이 너무 많습니다."); 건 k = new 건(); k.종류 = 종류;
         if ("현금".equals(종류)) {
             if (!현금됨()) return 안됨("현금 거래은 아직 열리지 않았습니다."); if (!직판.연결됨(나)) return 안됨("현금을 받으려면 직접 판매 화면에서 내 페이앱을 먼저 연결하세요.");
@@ -61,13 +61,13 @@ public class 경매장 {
     }
     /** 물건 경매장 수락 — 이때 크레딧을 맡는다. 위험하면 맡은 채 멈춘다. */
     public synchronized String 수락(String 나, String 번호, int AI) {
-        건 k = 찾기(번호); if (k == null || !k.상태.equals("열림") || !k.종류.equals("물건") || k.마감 > 0) return "거래할 수 없는 물건입니다."; if (k.올린.equals(나)) return "내가 올린 것은 수락할 수 없습니다."; if (!장부.거래됨()) return "크레딧 거래는 아직 열리지 않았습니다.";
+        if (장부.장부멈춤()) return 구독장부.멈춘말; 건 k = 찾기(번호); if (k == null || !k.상태.equals("열림") || !k.종류.equals("물건") || k.마감 > 0) return "거래할 수 없는 물건입니다."; if (k.올린.equals(나)) return "내가 올린 것은 수락할 수 없습니다."; if (!장부.거래됨()) return 장부.닫힌까닭();
         String 주 = k.주는.isEmpty() ? 나 : k.주는, 받 = k.받는.isEmpty() ? 나 : k.받는; return 맡기(k, 주, 받, AI, true);
     }
     static long 다음값(건 k) { return k.입찰 == 0 ? k.값 : k.값 + Math.max(1, (k.값*올림율 + 99)/100); }
     /** 입찰 — 부른 값을 맡고, 앞사람 것은 돌려준다. 바로 사는 값에 닿으면 그 자리에서 끝난다. 끝나기 5분 안의 입찰은 5분을 늘린다. */
     public synchronized String 입찰(String 나, String 번호, long 값, int AI) {
-        건 k = 찾기(번호); if (k == null || !k.상태.equals("열림") || k.마감 == 0) return "입찰할 수 없는 물건입니다."; if (k.올린.equals(나)) return "내가 올린 것에는 입찰할 수 없습니다."; if (!장부.거래됨()) return "크레딧 거래는 아직 열리지 않았습니다.";
+        if (장부.장부멈춤()) return 구독장부.멈춘말; 건 k = 찾기(번호); if (k == null || !k.상태.equals("열림") || k.마감 == 0) return "입찰할 수 없는 물건입니다."; if (k.올린.equals(나)) return "내가 올린 것에는 입찰할 수 없습니다."; if (!장부.거래됨()) return 장부.닫힌까닭();
         if (k.즉시 > 0 && 값 >= k.즉시) 값 = k.즉시; long 적어도 = 다음값(k); if (값 != k.즉시 && 값 < 적어도 || 값 > 구독장부.거래최대) return "지금은 "+적어도+" 크레딧부터 부를 수 있습니다.";
         String[] x = 망들.get(나), y = 망들.get(k.올린); if (장부.실제() && x != null && y != null && x[0].equals(y[0])) return "판 사람과 같은 인터넷에서는 입찰할 수 없습니다.";
         수상탐지.판정 p = 살핌(나, k.받는, 값, 0, k); if (장부.실제() && p.위험(AI)) return "평소와 다른 움직임이라 입찰을 막았습니다. 문의해 주세요.";
@@ -78,7 +78,7 @@ public class 경매장 {
     private void 마감처리(건 k) { if (!k.상태.equals("열림") || k.마감 == 0 || 이제() < k.마감) return; if (k.맡았나) { k.상태 = "맡김"; k.맡긴때 = 이제(); 저장(); } else 물림(k, "내림"); }
     /** 올려 둔 상품을 살 때 — 판 사람은 올리면서 이미 수락한 것이다. */
     public synchronized String 바로(String 사는, String 파는, String 이름, long 값, String 번호, int AI) {
-        if (!장부.거래됨()) return "크레딧 거래는 아직 열리지 않았습니다."; if (사는.equals(파는)) return "내 상품은 살 수 없습니다."; 치움(); if (건들.size() >= 모두한도) return "지금은 거래를 받을 수 없습니다.";
+        if (!장부.거래됨()) return 장부.닫힌까닭(); if (사는.equals(파는)) return "내 상품은 살 수 없습니다."; 치움(); if (건들.size() >= 모두한도) return "지금은 거래를 받을 수 없습니다.";
         건 k = new 건(); k.번호 = 번호; k.종류 = "물건"; k.올린 = 파는; k.받는 = 파는; k.대신 = 이름; k.값 = 값; k.때 = 이제(); k.모의 = !장부.실제(); String 말 = 맡기(k, 사는, 파는, AI, false); if (말 == null) { 건들.put(번호, k); 저장(); } return 말;
     }
     private String 맡기(건 k, String 주, String 받, int AI, boolean 적나) {
@@ -159,6 +159,8 @@ public class 경매장 {
         return !운영 ? g : g.substring(0, g.length()-1)+","+제이슨.쓰기("점수",k.점수,"AI",k.AI,"까닭",k.까닭).substring(1);
     }
     synchronized long 살필수() { return 건들.values().stream().filter(k -> k.모의 != 장부.실제() && Set.of("보류","분쟁","취소확인").contains(k.상태)).count(); }
+    /** 결제 방식과 상관없이, 맡고 있는 실제 크레딧 — 장부 확인이 쓴다. */
+    synchronized long 맡은진짜() { return 건들.values().stream().filter(k -> k.맡았나 && !k.모의).mapToLong(k -> k.값).sum(); }
     /** 맡아 둔 크레딧의 합 — 시험이 새거나 불어난 것이 없는지 볼 때 쓴다. */
     synchronized long 맡은합() { return 건들.values().stream().filter(k -> k.맡았나 && k.모의 != 장부.실제()).mapToLong(k -> k.값).sum(); }
     private static String[] 안됨(String 말) { return new String[]{null, 말}; }

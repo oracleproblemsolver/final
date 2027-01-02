@@ -34,7 +34,7 @@ public class 은행 {
     static final long 수명 = 7L*24*3600*1000, 유휴 = 24L*3600*1000;
 
     public 은행() { this(new 저장소("금융/data")); }
-    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 구독 = new 구독장부(s.폴더()); 경매 = new 경매장(s.폴더(), 구독, 직판); 게시 = new 게시판(s.폴더()); 횟수 = new 횟수제한(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
+    public 은행(저장소 s) { 저장소 = s; 수익 = new 수익원장(s.폴더()); 제한 = new 로그인제한(s.폴더()); 전표 = new 예금전표(s.폴더(), this::서명); 직판 = new 직판(s.폴더()); 구독 = new 구독장부(s.폴더()); 경매 = new 경매장(s.폴더(), 구독, 직판); 구독.사슬잇기(경매.맡은진짜()); 게시 = new 게시판(s.폴더()); 횟수 = new 횟수제한(s.폴더()); 저장소.불러오기(회원들, 계좌들, 세션들); }
 
     static String sha256(byte[] b){ try{ byte[] h=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:h) s.append(String.format("%02x",x&0xff)); return s.toString(); }catch(Exception e){ throw new RuntimeException(e);} }
     String 새토큰(){ byte[] b=new byte[32]; 난수.nextBytes(b); return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -91,6 +91,9 @@ public class 은행 {
         long 이제=System.currentTimeMillis(); if(!제한.허용(a,주소,이제)) return new 결과(false,"비밀번호를 너무 많이 틀렸습니다. 15분 뒤에 다시 하세요."); if(비밀번호==null || !비번.맞음(비밀번호,u.비번해시)){ 제한.실패(a,주소,이제); return new 결과(false,"비밀번호가 맞지 않습니다."); }
         회원 o=아이디로(id); if(o!=null && o!=u) return 횟수.세기("가입확인",주소,가입확인한도,이제)? new 결과(false,"이미 쓰는 아이디입니다.") : new 결과(false,"한 시간 뒤에 다시 하세요."); u.아이디=id; u.이메일=메일; u.동의때=이제; 저장소.저장(회원들,계좌들,세션들); return new 결과(true,"저장했습니다. 이제 아이디로 로그인할 수 있습니다.");
     }
+    /** 누구나 보는 장부 확인 — 참 · 거짓만, 금액 없이. */
+    public String 무결성글(){ List<무결성.점검> l=구독.장부점검(경매.맡은진짜()); return "{\"성공\":true,\"전부참\":"+l.stream().allMatch(p->p.참)+",\"항목\":"+무결성.글(l)+",\"비유\":"+무결성.글(무결성.돌리기(계좌목록()).항목)+"}"; }
+    synchronized String 장부확인(boolean 새기준){ long 맡은=경매.맡은진짜(); if(새기준) 구독.사슬새기준(맡은); StringBuilder b=new StringBuilder(); for(무결성.점검 p : 구독.장부점검(맡은)) b.append(p.참?"맞음  ":"어긋남 ").append(p.질문).append(" — ").append(p.근거).append("\n"); return b.toString().trim(); }
     /** 소유자만 (AWS 에서 직접). 운영 계좌의 아이디와 비밀번호를 난수로 새로 정한다. 원문은 여기 한 번만 나오고, 전에 로그인한 곳은 모두 풀린다. */
     synchronized String 관리자열쇠(){ 회원 u=구독.실제()? 회원들.get(구독.운영계좌) : null; if(u==null) return "운영 계좌가 없습니다."; String 비=난수(32,"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"), id; do id=난수(1,"ghjkmnpqrstuvwxyz")+난수(19,"abcdefghijkmnpqrstuvwxyz23456789"); while(회원.아이디까닭(id)!=null || 아이디로(id)!=null);
         u.아이디=id; u.비번해시=비번.해시(비); u.재설정=""; u.재설정끝=0; 세션들.values().removeIf(s->s.계좌번호.equals(u.계좌번호)); 저장소.저장(회원들,계좌들,세션들); return "관리자 아이디: "+id+"\n관리자 비밀번호: "+비; }
@@ -109,7 +112,7 @@ public class 은행 {
     // ── 관리 : 운영 계좌로 로그인했을 때만. 아니면 null 을 주고, 서버는 '없는 주소' 라고만 답한다 ──
     private boolean 운영자(String a){ return a!=null && 구독.실제() && a.equals(구독.운영계좌); }
     private boolean 관리됨(String 토큰){ return 운영자(누구(토큰)); }
-    public String 관리(String 토큰){ if(!관리됨(토큰)) return null; long 하루전=System.currentTimeMillis()-24L*3600*1000; return "{\"성공\":true,\"회원수\":"+회원들.size()+",\"새회원\":"+회원들.values().stream().filter(u->u.동의때>하루전).count()+",\"살필수\":"+경매.살필수()+",\"글들\":"+게시.볼글()+","+구독.운영셈()+"}"; }
+    public String 관리(String 토큰){ if(!관리됨(토큰)) return null; long 하루전=System.currentTimeMillis()-24L*3600*1000; return "{\"성공\":true,\"회원수\":"+회원들.size()+",\"새회원\":"+회원들.values().stream().filter(u->u.동의때>하루전).count()+",\"살필수\":"+경매.살필수()+",\"장부\":"+구독.장부셈(경매.맡은진짜())+",\"글들\":"+게시.볼글()+","+구독.운영셈()+"}"; }
     public String 관리회원(String 토큰, String 찾을것){ if(!관리됨(토큰)) return null; String q=회원.다듬(찾을것); StringJoiner j=new StringJoiner(","); int n=0; List<회원> l=new ArrayList<>(회원들.values()); Collections.reverse(l);
         for(회원 u : l) if(q.isEmpty() || u.아이디.contains(q) || u.계좌번호.toLowerCase(Locale.ROOT).contains(q) || u.이메일.equalsIgnoreCase(q)) { if(n++>=20) break; j.add(제이슨.쓰기("아이디",u.아이디,"이메일",u.가린이메일(),"계좌번호",u.계좌번호,"크레딧",구독.가진크레딧(u.계좌번호),"가입",u.동의때)); } return "{\"성공\":true,\"회원들\":["+j+"]}"; }
     /** 남의 비밀번호를 바꿀 수 있는 코드라, 로그인돼 있어도 운영자의 비밀번호를 다시 묻는다. */

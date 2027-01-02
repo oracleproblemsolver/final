@@ -133,12 +133,12 @@ function 식별() {
   if (!정보) return null;
   return (
     <section className={s.식별}>
-      <p className={s.식별설명}>개인정보 대신 <b>식별번호</b> 하나로만 구별합니다. 내 번호가 장부에 있다는 걸 <b>포함증명</b>으로 보일 수 있어요(개인정보 없이).</p>
+      <p className={s.식별설명}>이 연습용 통장은 <b>식별번호</b> 하나로만 구별합니다. 내 번호가 목록에 있다는 걸 <b>포함증명</b>으로 보일 수 있어요.</p>
       <div className={s.식별칸}><span>내 식별번호</span><code>{정보.번호}</code></div>
       <div className={s.식별칸}><span>장부 루트 (Merkle)</span><code>{정보.루트.slice(0, 32)}…</code></div>
       <div className={s.식별칸}><span>포함증명</span><b className={정보.포함증명 ? s.참 : s.거짓}>{정보.포함증명 ? "참" : "거짓"}</b> <small>경로 {정보.경로길이}단계 · 장부 {정보.장부수}개</small></div>
       <div className={s.식별칸}><span>곡선점 (y²=x³+7)</span><code>({정보.곡선점[0]}, {정보.곡선점[1]})</code></div>
-      <p className={s.식별꼬리}>포함증명은 장부 전체를 알아야 만들 수 있지만, 확인은 몇 단계면 됩니다. 백엔드 오라클 검증기가 이 Merkle·곡선 방식이 맞는지 따로 검증합니다.</p>
+      <p className={s.식별꼬리}>포함증명을 만들려면 번호 목록이 필요하지만, 확인은 몇 단계면 됩니다. 백엔드 오라클 검증기가 이 Merkle·곡선 방식이 맞는지 따로 검증합니다.</p>
     </section>
   );
 }

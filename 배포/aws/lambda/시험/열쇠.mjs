@@ -33,7 +33,7 @@ if (!몫) {
   검('나누기 전에는 표 하나로 열쇠도 장부도 다 읽힘 (고치려는 문제)', zlib.gunzipSync(Buffer.from(읽().db.state.gz.B, 'base64')).toString().includes(u.계좌번호));
   let r = 도('split'); 검('나누고 잠금', r.ok && r.글.includes('장부 잠김'), r.글); let s = 읽(); const [gen, 셋째, 잠] = s.env.KEYSHARE.split(':'), 첫째 = s.db['keyshare#' + gen].share.S, 둘째 = s.ssm[`/pangjeong-bank/keyshare/${gen}`], 복구글 = [s.ssm[`/pangjeong-bank/recovery/${gen}`], s.s3?.[gen]], 복구 = 복구글.map(t => /:([0-9a-f]{66}):/.exec(t)[1]);
   검('복구 조각은 서로 다른 두 곳에, 여기 파일은 지워짐', 복구[0] !== 복구[1] && s.막음 === 1 && !fs.existsSync(D + '/recovery-1.txt') && !fs.existsSync(D + '/recovery-2.txt'));
-  검('SSM 전체가 새도, S3 가 새도 열쇠가 안 나옴 (한 서비스에 많아야 둘)', 풀([둘째, 복구[0]]) !== 열쇠 && Object.keys(s.ssm).length === 2 && Object.keys(s.s3).length === 1);
+  검('SSM 전체가 새도, S3 가 새도 열쇠가 안 나옴 (한 서비스에 많아야 둘)', 풀([둘째, 복구[0]]) !== 열쇠 && Object.keys(s.ssm).filter(k => !k.endsWith('/anchor')).length === 2 && Object.keys(s.s3).length === 1);
   검('옛 열쇠 묶음은 지워지고, 조각은 화면에 안 찍힘', !s.db.vault && 잠 === '1' && ![첫째, 둘째, 셋째, ...복구, 열쇠].some(x => r.글.includes(x)));
   검('같은 열쇠를 이어 씀: 어느 셋을 모아도 되살아남', [[첫째, 둘째, 셋째], [첫째, ...복구], [둘째, 셋째, 복구[0]]].every(x => 풀(x) === 열쇠)); 검('둘로는 못 되살림', [[첫째, 둘째], [둘째, 셋째], [첫째, 셋째], 복구].every(x => 풀(x) !== 열쇠));
   검('표를 통째로 훔쳐도 계좌 · 글 · 해시가 안 보임', !JSON.stringify(s.db).includes(열쇠) && Object.values(s.db).filter(i => i.gz).every(i => { const b = Buffer.from(i.gz.B, 'base64'); try { zlib.gunzipSync(b); return false; } catch { return b.subarray(0, 4).toString() === 'PJL1'; } }));

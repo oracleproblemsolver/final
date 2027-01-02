@@ -4,7 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { 나눔, 복원, hex } from "@/lib/샤미르";
 import { 새번호, 루트, 경로, 확인 } from "@/lib/식별";
 import { 코드만들기, 검증, 남은초, 설정 as 인증설정 } from "@/lib/인증코드";
+import { 무결성조회 } from "@/lib/은행";
 import s from "./보안.module.css";
+
+/** 지금 이 사이트의 장부 확인 결과 — 서버가 처음부터 다시 계산해 준다. */
+function 장부상태() {
+  const [r, 놓기] = useState(undefined); useEffect(() => { 무결성조회().then((x) => 놓기(x.항목 ? x : null)).catch(() => 놓기(null)); }, []);
+  const 칸 = (이름, 참, 글, k) => <li key={k}><b>{이름}</b> <b className={참 === null ? s.대기 : 참 ? s.참 : s.거짓}>{참 === null ? "꺼짐" : 참 ? "참" : "거짓"}</b><br />{글}</li>;
+  return <section className={s.블록}><h2>지금 이 사이트의 크레딧 장부</h2><p className={s.설명}>체험이 아니라 실제 장부입니다. 크레딧이 움직일 때마다 앞 기록의 해시를 다음 기록에 넣어 잇고, 합계와 결제까지 맞춰 봅니다. 하나라도 거짓이면 크레딧 거래와 환불이 멈춥니다.</p>
+    {r === undefined ? <p role="status">확인 중…</p> : !r ? <p role="status">서버에 연결하지 못해 확인하지 못했습니다.</p> : <ul className={s.목록}>{r.항목.map((x) => 칸(x.질문, x.참, x.해석, x.질문))}{r.바깥 && 칸("옛 장부로 되돌리지 않았음", r.바깥 === "꺼짐" ? null : r.바깥 === "맞음", "마지막 해시를 DB 바깥에도 적어 두고 견준다", "바깥")}</ul>}
+    <p className={s.주}>못 막는 것: 서버 주인의 AWS 계정이 뚫리거나, 서버가 스스로 틀린 규칙으로 계산하는 것은 이 확인만으로 알 수 없습니다.</p></section>;
+}
 
 export default function 보안() {
   // 샤미르 데모
@@ -36,8 +46,9 @@ export default function 보안() {
   return (
     <div className={s.틀}>
       <header className={s.머리}>
-        <p>여기부터는 이 사이트가 쓰는 보안 방식을 직접 해 보는 체험입니다. 올린 파일이나 진짜 열쇠와는 상관없습니다.</p>
+        <p>바로 아래는 이 사이트 장부의 실제 상태이고, ①부터는 보안 방식을 직접 해 보는 체험입니다. 체험은 올린 파일이나 진짜 열쇠와 상관없습니다.</p>
       </header>
+      <장부상태 />
 
       <section className={s.블록}>
         <h2>① 샤미르 금고 — 털어도 가져갈 게 없다</h2>
@@ -63,8 +74,8 @@ export default function 보안() {
       </section>
 
       <section className={s.블록}>
-        <h2>② Merkle 식별 — 개인정보 없이 '나'를 증명</h2>
-        <p className={s.설명}>개인정보 대신 식별번호 하나로, 내 번호가 장부에 있다는 걸 <b>포함증명</b>으로 보입니다. 확인은 몇 단계면 되고, 위조는 장부 전체를 알아야 해요(P-NP 해석).</p>
+        <h2>② Merkle 식별 — 번호 하나로 목록에 있음을 보이기</h2>
+        <p className={s.설명}>이름 대신 식별번호 하나로, 내 번호가 목록에 있다는 걸 <b>포함증명</b>으로 보입니다. 확인은 몇 단계면 됩니다. 위조가 어려운 까닭은 같은 SHA-256 해시가 나오는 다른 값을 찾기 어려워서입니다. 실제 장부는 번호에 크레딧 잔액까지 붙여 같은 방식으로 묶습니다.</p>
         <div className={s.식별칸}><span>내 식별번호</span><code>{나}</code></div>
         <div className={s.식별칸}><span>장부 루트</span><code>{루트값.slice(0, 28)}…</code></div>
         <div className={s.식별칸}><span>포함증명</span><b className={참 ? s.참 : s.거짓}>{참 ? "참" : "거짓"}</b> <small>경로 {길.length}단계 · 장부 {장부.length}개</small></div>
@@ -78,12 +89,12 @@ export default function 보안() {
           <li><b>적게 받기</b> — 아이디와 이메일만 받고 이름은 안 받음. 거래와 장부에서는 회원식별번호로만 구별.</li>
           <li><b>운영자의 범위</b> — 화면에서는 환불 · 신고 · 멈춘 거래만 본다. 서버 주인은 장부를 열 수 있지만, 비밀번호와 토큰의 원문은 거기에도 없다.</li>
         </ul>
-        <p className={s.주}>기밀성·가용성·무결성 세 원칙 — 자세한 건 <a href="/how/">원리</a>와 GitHub.</p>
+        <p className={s.주}>자세한 건 <a href="/how/">원리</a>와 GitHub.</p>
       </section>
 
       <section className={s.블록}>
-        <h2>④ 30초 인증코드 — 식별번호를 '지금 창'으로 검증</h2>
-        <p className={s.설명}>DB·SQL·NoSQL 없이, 식별번호별 비밀을 노드 키스토어에 두고 검증은 <b>30초마다 바뀌는 코드</b>로 합니다(TOTP, HMAC-SHA256). 코드는 저장하지 않고 매 창마다 다시 계산돼요. 시계 오차는 ±1창까지 허용.</p>
+        <h2>④ 30초 인증코드 — 체험용</h2>
+        <p className={s.설명}><b>30초마다 바뀌는 코드</b>(TOTP, HMAC-SHA256)가 어떻게 도는지 보여 줍니다. 이 사이트의 로그인에는 아직 쓰지 않고, 로그인은 아이디와 비밀번호로 합니다. 코드는 저장하지 않고 매 창마다 다시 계산돼요. 시계 오차는 ±1창까지 허용.</p>
         <div className={s.식별칸}><span>내 식별번호</span><code>{나}</code></div>
         <div className={s.식별칸}>
           <span>지금 코드</span>

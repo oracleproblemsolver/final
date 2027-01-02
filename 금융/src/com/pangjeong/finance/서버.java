@@ -84,7 +84,7 @@ public class 서버 {
         s.createContext("/api/크레딧결제", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.크레딧결제(토큰(ex), m.get("받는통화"), 롱(m,"받는금액")); }));
         s.createContext("/api/상환", ex -> 처리(ex, b -> { var m=제이슨.읽기(몸(ex)); return 은.상환(토큰(ex), 롱(m,"금액CHF")); }));
         s.createContext("/api/환율", ex -> { if(옵션(ex)) return; StringBuilder r=new StringBuilder("{\"성공\":true,\"대CHF\":{"); boolean f=true; for(var e:은.환율.대CHF.entrySet()){ if(!f) r.append(","); r.append("\"").append(e.getKey()).append("\":").append(e.getValue()); f=false; } 판정기.결과 v=은.환율.일관(50); r.append("},\"일관\":\"").append(v.있음?(v.증명?"증명":v.반례?"반례":"미결"):"검증기미빌드").append("\"}"); 보냄(ex,200,r.toString()); });
-        s.createContext("/api/무결성", ex -> { if(옵션(ex)) return; 무결성.보고 b=무결성.돌리기(은.계좌목록()); StringBuilder r=new StringBuilder("{\"성공\":true,\"전부참\":"+b.전부참()+",\"항목\":["); for(int i=0;i<b.항목.size();i++){ var p=b.항목.get(i); if(i>0) r.append(","); r.append("{\"질문\":\"").append(p.질문).append("\",\"해석\":\"").append(제이슨.esc(p.해석)).append("\",\"참\":").append(p.참).append(",\"근거\":\"").append(제이슨.esc(p.근거)).append("\"}"); } r.append("],\"cia\":\"").append(제이슨.esc(무결성.cia(은.계좌목록()))).append("\"}"); 보냄(ex,200,r.toString()); });
+        s.createContext("/api/무결성", ex -> { if(옵션(ex)) return; 보냄(ex,200,은.무결성글()); });
         s.setExecutor(null);
         System.out.println("판정뱅크 서버 127.0.0.1:"+port+" (WAS 아님 · 프록시/VPN 뒤)");
         s.start();
